@@ -35,7 +35,9 @@ class SendClinicBroadcastPushJob implements ShouldQueue
         public string $title,
         public string $message,
         public array $data = []
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::NOTIFICATIONS);
+    }
 
     public function handle(): void
     {

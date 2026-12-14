@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Dlinic'),
 
+    // Shows the detail of /health to whoever sends it as X-Health-Token (empty: never).
+    'health_token' => env('HEALTH_TOKEN', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

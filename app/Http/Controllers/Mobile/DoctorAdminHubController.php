@@ -1419,7 +1419,7 @@ class DoctorAdminHubController extends Controller
 
         app(\Modules\Chat\Services\ChatService::class)->markAsRead($conversation, $staff);
 
-        return response()->json(['success' => true]);
+        return $this->mobileApiResponse(['success' => true]);
     }
 
     public function setChatArchived(\Illuminate\Http\Request $request, int $conversationId): \Illuminate\Http\JsonResponse
@@ -1436,7 +1436,7 @@ class DoctorAdminHubController extends Controller
         $archived = $request->boolean('archived', true);
         app(\Modules\Chat\Services\ChatService::class)->setClinicArchived($conversation, $staff, $archived);
 
-        return response()->json(['success' => true, 'archived' => $archived]);
+        return $this->mobileApiResponse(['success' => true, 'archived' => $archived]);
     }
 
     public function chatMessages(int $conversationId): \Illuminate\Http\JsonResponse
@@ -1780,13 +1780,13 @@ class DoctorAdminHubController extends Controller
         if (filter_var($validated['same'], FILTER_VALIDATE_BOOLEAN)) {
             $file->forceFill(['notes' => $notes])->save();
 
-            return response()->json(['success' => true, 'message' => __('تم التأكيد. العائلة تقدر تتابع الملف دلوقتي.')]);
+            return $this->mobileApiResponse(['success' => true, 'message' => __('تم التأكيد. العائلة تقدر تتابع الملف دلوقتي.')]);
         }
 
         // Not the same person: the file goes back to the clinic only.
         $file->forceFill(['notes' => $notes, 'global_profile_id' => null])->save();
 
-        return response()->json(['success' => true, 'message' => __('تم فصل الملف عن حساب العائلة.')]);
+        return $this->mobileApiResponse(['success' => true, 'message' => __('تم فصل الملف عن حساب العائلة.')]);
     }
 
     public function storeWalkInAppointment(Request $request): JsonResponse

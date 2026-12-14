@@ -14,8 +14,8 @@
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.profile')"
-            :title="__('أفراد العائلة')"
-            :subtitle="__('احجز لأهلك وتابع ملفاتهم من حسابك')"
+            :title="__('mobile.family.title')"
+            :subtitle="__('mobile.family.subtitle')"
             :showMenu="true"
             :showThemeToggle="false"
         />
@@ -78,7 +78,7 @@
 
                         @if ($member['sees_medical'])
                             <div class="grid grid-cols-3 gap-1.5">
-                                @foreach (['medical-history' => ['history', __('السجل الطبي')], 'prescriptions' => ['prescriptions', __('الروشتات')], 'lab-reports' => ['science', __('التحاليل')]] as $section => [$icon, $label])
+                                @foreach (['medical-history' => ['history', __('mobile.family.medical_history')], 'prescriptions' => ['prescriptions', __('mobile.family.prescriptions')], 'lab-reports' => ['science', __('mobile.family.lab_reports')]] as $section => [$icon, $label])
                                     <a href="{{ route('mobile.profile.family-members.file', ['link' => $member['link_id'], 'section' => $section]) }}"
                                        class="py-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-[10.5px] font-black flex flex-col items-center gap-0.5 active:scale-95">
                                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">{{ $icon }}</span>
@@ -238,17 +238,17 @@
                     'saved' => __('تم حفظ الرقم القومي.'),
                     'removed' => __('تم الحذف.'),
                     'error' => __('حدث خطأ، حاول مرة أخرى.'),
-                    'invalid_id' => __('الرقم القومي غير صحيح'),
+                    'invalid_id' => __('mobile.family.invalid_id'),
                     'born' => __('مواليد'),
                     'male' => __('ذكر'),
                     'female' => __('أنثى'),
                     'years' => __('سنة'),
-                    'remove_text' => __('هيتشال :name من قائمة عائلتك. ملفه الطبي في العيادة بيفضل محفوظ زي ما هو.'),
+                    'remove_text' => __('mobile.family.remove_text'),
                 ]);
                 const urls = { store: @js(route('mobile.profile.family-members.store')), base: @js(url('/mobile/profile/family-members')) };
                 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @js(csrf_token());
                 const toast = (message, type = 'success') => window.showToast ? window.showToast({ type, message, duration: 3500 }) : alert(message);
-                const digits = (v) => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+                const digits = (v) => String(v || '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0).replace(/\D/g, '');
 
                 async function send(url, method, body) {
                     const res = await fetch(url, {
@@ -305,7 +305,7 @@
                     const noIdFields = document.getElementById('family-no-id-fields');
                     const v = digits(raw);
                     if (!v) {
-                        hint.textContent = @js(__('للأطفال: الرقم القومي مكتوب في شهادة الميلاد المميكنة.'));
+                        hint.textContent = @js(__('mobile.family.child_id_hint'));
                         hint.className = 'text-[10.5px] font-bold text-clinic-muted';
                         noIdFields.classList.remove('hidden');
                         return;

@@ -344,7 +344,7 @@ class ChatService
                         clinicId: (int) $conversation->clinic_id,
                         diskColumn: 'storage_disk',
                         sizeColumn: 'file_size_bytes'
-                    )->onQueue('default');
+                    )->onQueue(\App\Support\Queues::BACKGROUND);
                 } catch (\Throwable $e) {
                     Log::debug('ChatService: CompressVideoJob dispatch skipped: '.$e->getMessage());
                 }
@@ -359,7 +359,7 @@ class ChatService
 
         try {
             SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id, $conversation->clinic_id)
-                ->onQueue('default');
+                ->onQueue(\App\Support\Queues::NOTIFICATIONS);
         } catch (\Throwable $exception) {
             report($exception);
         }
@@ -634,7 +634,7 @@ class ChatService
                             clinicId: (int) $conversation->clinic_id,
                             diskColumn: 'storage_disk',
                             sizeColumn: 'file_size_bytes'
-                        )->onQueue('default');
+                        )->onQueue(\App\Support\Queues::BACKGROUND);
                     } catch (\Throwable $e) {
                         Log::debug('ChatService: CompressVideoJob dispatch skipped: '.$e->getMessage());
                     }
@@ -649,7 +649,7 @@ class ChatService
 
             try {
                 SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id, $conversation->clinic_id)
-                    ->onQueue('default');
+                    ->onQueue(\App\Support\Queues::NOTIFICATIONS);
             } catch (\Throwable $exception) {
                 report($exception);
             }

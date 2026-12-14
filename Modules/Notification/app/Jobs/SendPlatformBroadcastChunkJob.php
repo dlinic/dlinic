@@ -37,7 +37,9 @@ class SendPlatformBroadcastChunkJob implements ShouldQueue
         public array $tokens,
         public string $dispatchedAtIso,
         public ?string $batchId = null,
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::NOTIFICATIONS);
+    }
 
     public function handle(PushNotificationService $pushService, PlatformBroadcastService $broadcastService): void
     {

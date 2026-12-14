@@ -293,7 +293,7 @@
             <div class="relative flex items-center justify-center mb-6">
                 <span class="absolute w-28 h-28 rounded-full opacity-25 animate-ping" style="background-color: var(--lp-primary);"></span>
                 <div class="relative w-24 h-24 rounded-3xl lp-card shadow-2xl flex items-center justify-center p-4">
-                    <img src="{{ asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}" alt="{{ $brandName }}" class="w-full h-full object-contain">
+                    <img src="{{ asset(\App\Support\LandingImage::webp('images/dlinic/Dlinic_Symbol_Transparent.png')) }}" alt="{{ $brandName }}" width="1103" height="727" decoding="async" class="w-full h-full object-contain">
                 </div>
             </div>
 

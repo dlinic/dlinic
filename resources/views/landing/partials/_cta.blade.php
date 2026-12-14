@@ -85,7 +85,7 @@
                         <div class="lp-float rounded-3xl p-6 bg-white/10 border border-white/20 backdrop-blur-xl shadow-2xl space-y-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-14 h-14 rounded-2xl bg-white p-2.5 shadow-lg shrink-0">
-                                    <img src="{{ asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}" alt="{{ $brandName }}" class="w-full h-full object-contain">
+                                    <img src="{{ asset(\App\Support\LandingImage::webp('images/dlinic/Dlinic_Symbol_Transparent.png')) }}" alt="{{ $brandName }}" width="1103" height="727" loading="lazy" decoding="async" class="w-full h-full object-contain">
                                 </div>
                                 <div>
                                     <div class="font-black text-lg text-white">{{ $brandName }}</div>

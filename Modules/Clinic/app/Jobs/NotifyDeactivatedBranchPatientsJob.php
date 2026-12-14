@@ -27,7 +27,9 @@ class NotifyDeactivatedBranchPatientsJob implements ShouldQueue
     public function __construct(
         public readonly int $clinicId,
         public readonly int $branchId,
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::NOTIFICATIONS);
+    }
 
     public function handle(TenantManager $tenantManager, BranchService $branchService): void
     {

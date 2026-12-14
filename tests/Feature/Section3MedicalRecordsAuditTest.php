@@ -622,9 +622,10 @@ class Section3MedicalRecordsAuditTest extends TestCase
     }
 
     /**
-     * 10. Decommissioned Features: Family members and refill requests return 302 Redirect.
+     * 10. Refill requests stay decommissioned (302). Family members came back as their own
+     * feature (guardian-managed profiles) and are covered by FamilyBookingTest.
      */
-    public function test_s3_10_strict_elimination_of_family_members_and_refill_requests(): void
+    public function test_s3_10_strict_elimination_of_refill_requests(): void
     {
         $profileResponse = $this->actingAs($this->patientA1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
@@ -632,17 +633,11 @@ class Section3MedicalRecordsAuditTest extends TestCase
 
         $profileResponse->assertStatus(200);
 
-        // Verify family members and refill request are removed from profile
+        // The old family block and the refill request are not on the profile.
         $profileResponse->assertDontSee('ملفات أفراد العائلة والتابعين', false);
         $profileResponse->assertDontSee('طلب إعادة صرف وتكرار الروشتة', false);
 
-        // Decommissioned screens return 302 redirect
-        $familyRedirect = $this->actingAs($this->patientA1, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->get('/mobile/profile/family-members');
-        $familyRedirect->assertStatus(302);
-        $familyRedirect->assertRedirect(route('mobile.profile'));
-
+        // The decommissioned refill screen redirects
         $refillRedirect = $this->actingAs($this->patientA1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->get('/mobile/profile/refill-request');

@@ -50,7 +50,10 @@ class PatientClinicVideoController extends Controller
         $selectedTab = $request->input('tab', $request->input('category_id'));
         $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
 
-        $data = $this->videoService->getPatientVideosData($clinicId, $patient?->id, $selectedTab, $branchId);
+        $page = max(1, (int) $request->input('page', 1));
+        $perPage = (int) $request->input('per_page', \Modules\ClinicVideo\Services\ClinicVideoService::PATIENT_PAGE_SIZE);
+
+        $data = $this->videoService->getPatientVideosData($clinicId, $patient?->id, $selectedTab, $branchId, $page, $perPage);
 
         return $this->moduleApiResponse([
             'success'   => true,

@@ -30,7 +30,9 @@ class SendChatMessagePushNotification implements ShouldQueue
         public readonly int $conversationId,
         public readonly int $messageId,
         public readonly ?int $clinicId = null,
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::NOTIFICATIONS);
+    }
 
     public function handle(PushNotificationService $push): void
     {

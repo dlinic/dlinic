@@ -42,7 +42,9 @@ class CompressVideoJob implements ShouldQueue, ShouldBeUnique
         public ?int $clinicId = null,
         public ?string $diskColumn = 'storage_disk',
         public ?string $sizeColumn = 'file_size_bytes',
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::BACKGROUND);
+    }
 
     public function uniqueId(): string
     {

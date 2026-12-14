@@ -397,7 +397,7 @@ class StoryService
                     clinicId: $clinicId,
                     diskColumn: null,
                     sizeColumn: null
-                )->onQueue('default');
+                )->onQueue(\App\Support\Queues::BACKGROUND);
             } catch (\Throwable) {
             }
         }

@@ -31,8 +31,8 @@
                 <x-mobile.auth.register.name-field
                     name="name"
                     value=""
-                    :label="__('الاسم رباعي كما في البطاقة') . ' *'"
-                    :placeholder="__('مثال: محمد أحمد محمود علي')"
+                    :label="__('mobile.identity.name_national') . ' *'"
+                    :placeholder="__('mobile.identity.name_example')"
                 />
 
                 <!-- Phone Field -->

@@ -93,9 +93,11 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
 
     // The clinic's videos for the patient: watch, like and save.
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/videos', \App\Http\Controllers\Mobile\MobileClinicVideosController::class)->name('videos');
+    Route::middleware([\App\Http\Middleware\EnsureMobilePatientAccess::class, 'throttle:60,1'])->get('/videos/more', [\App\Http\Controllers\Mobile\MobileClinicVideosController::class, 'more'])->name('videos.more');
 
     // 11_MyAppointmentsScreen (Patient Appointments & Consultations History)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
+    Route::middleware([\App\Http\Middleware\EnsureMobilePatientAccess::class, 'throttle:60,1'])->get('/appointments/more', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'more'])->name('appointments.more');
 
     // Doctor Credentials & Short Media (Public Information)
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');

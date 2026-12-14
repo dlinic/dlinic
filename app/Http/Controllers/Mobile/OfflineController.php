@@ -15,6 +15,8 @@ use Illuminate\View\View;
  */
 class OfflineController extends Controller
 {
+    use \App\Http\Controllers\Concerns\SerializesMobileApiPayload;
+
     /** Kept on the phone by the service worker and shown in place of a page that cannot load. */
     public function page(): View
     {
@@ -36,7 +38,7 @@ class OfflineController extends Controller
                 || $staff->hasPermission('manage_appointments')
             );
 
-            return response()->json($snapshots->forStaff($staff, (bool) $canCheckIn))
+            return $this->mobileApiResponse($snapshots->forStaff($staff, (bool) $canCheckIn))
                 ->header('Cache-Control', 'no-store, private');
         }
 
@@ -45,11 +47,11 @@ class OfflineController extends Controller
             $patient = Patient::withoutGlobalScopes()->find($patient->getKey());
         }
         if ($patient instanceof Patient) {
-            return response()->json($snapshots->forPatient($patient))
+            return $this->mobileApiResponse($snapshots->forPatient($patient))
                 ->header('Cache-Control', 'no-store, private');
         }
 
-        return response()->json(['kind' => 'guest', 'identity' => 'guest'])
+        return $this->mobileApiResponse(['kind' => 'guest', 'identity' => 'guest'])
             ->header('Cache-Control', 'no-store, private');
     }
 }

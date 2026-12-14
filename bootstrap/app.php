@@ -34,6 +34,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Support\Facades\Broadcast::routes(['middleware' => ['web', 'auth:sanctum']]);
             require __DIR__.'/../routes/channels.php';
             // Mobile JS translations as one cacheable script: no session, cookies or auth needed.
+            // Uptime monitor: no session or cookies, so a check every minute writes nothing.
+            Route::get('/health', \App\Http\Controllers\HealthCheckController::class)
+                ->middleware('throttle:60,1')
+                ->name('health');
             Route::get('/mobile-i18n/{locale}', [\App\Http\Controllers\Mobile\MobileTranslationsController::class, 'show'])
                 ->where('locale', '[a-z]{2}')
                 ->name('mobile.i18n');

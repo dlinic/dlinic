@@ -24,7 +24,7 @@ class AppointmentsService
             $patient = $this->resolvePatient();
 
             if ($patient) {
-                $data = $this->appointmentService->getPatientAppointments($patient, $clinicId);
+                $data = $this->appointmentService->getPatientAppointments($patient, $clinicId, AppointmentService::PATIENT_HISTORY_PAGE);
 
                 return $this->localizeAppointmentGroups($data);
             }
@@ -45,7 +45,25 @@ class AppointmentsService
             'upcoming' => [],
             'past' => [],
             'cancelled' => [],
+            'has_more' => ['past' => false, 'cancelled' => false],
         ];
+    }
+
+    /**
+     * The next page of past or cancelled bookings for "عرض المزيد".
+     *
+     * @return array{items: array<int, array>, has_more: bool}
+     */
+    public function getHistoryPage(?int $clinicId, string $group, int $page): array
+    {
+        $patient = $this->resolvePatient();
+        if (! $patient || ! in_array($group, ['past', 'cancelled'], true)) {
+            return ['items' => [], 'has_more' => false];
+        }
+        $result = $this->appointmentService->getPatientAppointmentHistoryPage($patient, $clinicId, $group, $page);
+        $localized = $this->localizeAppointmentGroups([$group => $result['items']]);
+
+        return ['items' => $localized[$group] ?? [], 'has_more' => $result['has_more']];
     }
 
     /**

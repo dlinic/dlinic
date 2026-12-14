@@ -116,67 +116,72 @@ class ClinicVideoService
         })->orderBy('name')->get();
     }
 
+    /** Videos per page on the patient's video list. */
+    public const PATIENT_PAGE_SIZE = 20;
+
     /**
-     * Build grouped videos structure for patient view with tabs, categories, and all_videos.
+     * The patient's video screen: tabs (All + each category, with counts), the categories,
+     * and one page of the selected tab's videos. Each video is sent once; the next page
+     * is asked for with ?page=.
      */
-    public function getPatientVideosData(int $clinicId, ?int $patientId = null, mixed $selectedTab = null, ?int $branchId = null): array
+    public function getPatientVideosData(int $clinicId, ?int $patientId = null, mixed $selectedTab = null, ?int $branchId = null, int $page = 1, int $perPage = self::PATIENT_PAGE_SIZE): array
     {
-        // 1. Fetch all active videos for the clinic
-        $allVideos = $this->listVideos($clinicId, $branchId, true, $patientId);
+        $page = max(1, $page);
+        $perPage = max(1, min(50, $perPage));
 
-        // 2. Fetch categories for this clinic
-        $categories = $this->listCategories($clinicId);
+        $visible = function () use ($clinicId, $branchId) {
+            return ClinicVideo::query()
+                ->where('clinic_id', $clinicId)
+                ->active()
+                ->when($branchId, fn ($q) => $q->where(fn ($w) => $w->where('branch_id', $branchId)->orWhereNull('branch_id')));
+        };
 
-        // 3. Map categories with their videos
-        $categoryGroups = $categories->map(function ($cat) use ($allVideos) {
-            $catVideos = $allVideos->where('video_category_id', $cat->id)->values();
-            return [
-                'id'           => $cat->id,
-                'name'         => method_exists($cat, 'localized') ? $cat->localized('name') : $cat->name,
-                'videos_count' => $catVideos->count(),
-                'videos'       => ClinicVideoResource::collection($catVideos),
-            ];
-        });
+        // Counts straight from the database: no video rows are loaded for them.
+        $countsByCategory = $visible()
+            ->whereNotNull('video_category_id')
+            ->selectRaw('video_category_id, COUNT(*) as aggregate')
+            ->groupBy('video_category_id')
+            ->pluck('aggregate', 'video_category_id');
+        $total = $visible()->count();
 
-        // 4. Construct tabs (All + each category)
-        $tabs = collect([
-            [
-                'id'    => 'all',
-                'name'  => 'الكل',
-                'count' => $allVideos->count(),
-            ],
+        $categoryGroups = $this->listCategories($clinicId)->map(fn ($cat) => [
+            'id' => $cat->id,
+            'name' => method_exists($cat, 'localized') ? $cat->localized('name') : $cat->name,
+            'videos_count' => (int) ($countsByCategory[$cat->id] ?? 0),
         ]);
 
+        $tabs = collect([['id' => 'all', 'name' => 'الكل', 'count' => $total]]);
         foreach ($categoryGroups as $cg) {
-            $tabs->push([
-                'id'    => (string) $cg['id'],
-                'name'  => $cg['name'],
-                'count' => $cg['videos_count'],
-            ]);
+            $tabs->push(['id' => (string) $cg['id'], 'name' => $cg['name'], 'count' => $cg['videos_count']]);
         }
 
-        // 5. Determine filtered videos based on requested tab/category
-        $selectedVideos = $allVideos;
         $activeTab = $selectedTab && $selectedTab !== 'all' ? (string) $selectedTab : 'all';
-
+        $listQuery = ClinicVideo::with(['branch:id,name,name_en,phone', 'category:id,name,name_en'])
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId)
+            ->active()
+            ->when($branchId, fn ($q) => $q->where(fn ($w) => $w->where('branch_id', $branchId)->orWhereNull('branch_id')));
         if ($activeTab !== 'all') {
             $catId = (int) $activeTab;
-            $selectedVideos = $allVideos->where('video_category_id', $catId)->values();
+            $listQuery->where('video_category_id', $catId);
             $categoryGroups = $categoryGroups->where('id', $catId)->values();
         }
 
-        $result = [
+        $paginator = $listQuery->latest('uploaded_at')->latest('id')->paginate($perPage, ['*'], 'page', $page);
+
+        return [
             'active_tab' => $activeTab,
-            'tabs'       => $tabs->values(),
+            'tabs' => $tabs->values(),
             'categories' => $categoryGroups->values(),
-            'videos'     => ClinicVideoResource::collection($selectedVideos),
+            'videos' => ClinicVideoResource::collection(collect($paginator->items())),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'has_more' => $paginator->hasMorePages(),
+                'next_page' => $paginator->hasMorePages() ? $paginator->currentPage() + 1 : null,
+            ],
         ];
-
-        if ($activeTab === 'all') {
-            $result['all_videos'] = ClinicVideoResource::collection($allVideos);
-        }
-
-        return $result;
     }
 
     /**
@@ -552,7 +557,7 @@ class ClinicVideoService
                     clinicId: $clinicId,
                     diskColumn: null,
                     sizeColumn: null
-                )->onQueue('default');
+                )->onQueue(\App\Support\Queues::BACKGROUND);
             } catch (\Throwable) {
             }
         }

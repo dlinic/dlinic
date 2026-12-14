@@ -19,6 +19,11 @@ class RefreshPlatformBroadcastTokenCountsJob implements ShouldQueue, ShouldBeUni
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public function __construct()
+    {
+        $this->onQueue(\App\Support\Queues::BACKGROUND);
+    }
+
     public int $tries = 2;
 
     /** @var array<int, int> */

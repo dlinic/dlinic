@@ -73,7 +73,8 @@ return [
     |
     */
 
-    'connection' => env('SESSION_CONNECTION', env('TENANCY_CENTRAL_CONNECTION', 'central')),
+    // Database sessions live in the central database; Redis sessions use the default Redis connection.
+    'connection' => env('SESSION_CONNECTION', env('SESSION_DRIVER', 'database') === 'redis' ? 'default' : env('TENANCY_CENTRAL_CONNECTION', 'central')),
 
     /*
     |--------------------------------------------------------------------------

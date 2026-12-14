@@ -21,7 +21,9 @@ class RunMediaStorageCleanupJob implements ShouldQueue
 
     public function __construct(
         public readonly string $scope = 'all',
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::BACKGROUND);
+    }
 
     public function handle(): void
     {

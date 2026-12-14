@@ -400,8 +400,11 @@ class LandingPageService
         }
         $filename = Str::uuid()->toString() . '.' . $ext;
         $file->move($dir, $filename);
+        $path = "images/landing/{$subfolder}/{$filename}";
+        // A lighter WebP copy is what the page shows; the upload stays as the original.
+        \App\Support\LandingImage::makeWebp($path);
 
-        return "images/landing/{$subfolder}/{$filename}";
+        return $path;
     }
 
     public function deleteOldUploadedFile(?string $relativePath): void
@@ -414,6 +417,7 @@ class LandingPageService
         if (File::exists($fullPath)) {
             File::delete($fullPath);
         }
+        \App\Support\LandingImage::deleteWebp($relativePath);
     }
 
     public static function forgetCache(): void

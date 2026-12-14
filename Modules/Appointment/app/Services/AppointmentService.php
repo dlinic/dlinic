@@ -2071,65 +2071,113 @@ class AppointmentService
         ];
     }
 
+    /** Past and cancelled bookings per page on the patient's screen ("عرض المزيد" brings more). */
+    public const PATIENT_HISTORY_PAGE = 15;
+
     /**
      * Get categorized appointments for a patient: Upcoming, Past, Cancelled.
+     *
+     * @param  int|null  $historyLimit  past/cancelled rows to return (null: all of them);
+     *                                  upcoming bookings are always returned in full.
      */
-    public function getPatientAppointments(Patient $patient, ?int $clinicId = null): array
+    public function getPatientAppointments(Patient $patient, ?int $clinicId = null, ?int $historyLimit = null): array
     {
         // Own bookings, family members' bookings, and bookings this account made for a member who is now independent.
-        $patientIds = \App\Support\Family\FamilyAccess::bookingPatientIds($patient);
         $ownIds = \App\Support\Family\FamilyAccess::ownPatientIds($patient);
 
-        $query = Appointment::with(['patient', 'branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall'])
-            ->where(fn ($q) => $q->whereIn('patient_id', $patientIds)->orWhereIn('booked_by_patient_id', $ownIds));
-        if ($clinicId) {
-            $query->where('clinic_id', $clinicId);
-        }
+        $upcoming = $this->patientAppointmentsQuery($patient, $clinicId, 'upcoming')->get();
+        $past = $this->patientAppointmentsQuery($patient, $clinicId, 'past')->when($historyLimit, fn ($q) => $q->limit($historyLimit))->get();
+        $cancelled = $this->patientAppointmentsQuery($patient, $clinicId, 'cancelled')->when($historyLimit, fn ($q) => $q->limit($historyLimit))->get();
 
-        $all = $query->get();
-        $today = Carbon::today()->format('Y-m-d');
-        $nowTime = Carbon::now()->format('H:i:s');
-
-        // A booking is over once its day has passed, or it is today and its end time has passed.
-        $isOver = function ($apt) use ($today, $nowTime): bool {
-            $d = is_string($apt->appointment_date) ? substr($apt->appointment_date, 0, 10) : $apt->appointment_date->format('Y-m-d');
-            if ($d !== $today) {
-                return $d < $today;
-            }
-            $end = (string) ($apt->end_time ?: $apt->start_time ?: '');
-
-            return $end !== '' && substr($end, -8) < $nowTime;
-        };
-
-        $upcoming = $all->filter(function ($apt) use ($isOver) {
-            return ! $isOver($apt) && in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
-        })->sortBy([['appointment_date', 'asc'], ['start_time', 'asc']])->values();
-
-        $past = $all->filter(function ($apt) use ($isOver) {
-            if (in_array($apt->status, ['cancelled', 'rejected'], true)) {
-                return false;
-            }
-
-            return $isOver($apt) || in_array($apt->status, ['completed', 'no_show'], true);
-        })->sortByDesc('appointment_date')->values();
-
-        $cancelled = $all->filter(fn ($apt) => in_array($apt->status, ['cancelled', 'rejected'], true))
-            ->sortByDesc('updated_at')->values();
-
-        // A family member's booking says whose it is.
-        $withMember = fn (Appointment $a) => $this->formatAppointmentItem($a) + [
-            'for_member' => in_array((int) $a->patient_id, $ownIds, true) ? null : $a->patient?->name,
-        ];
+        $pastCount = $historyLimit && $past->count() >= $historyLimit
+            ? $this->patientAppointmentsQuery($patient, $clinicId, 'past', false)->count()
+            : $past->count();
+        $cancelledCount = $historyLimit && $cancelled->count() >= $historyLimit
+            ? $this->patientAppointmentsQuery($patient, $clinicId, 'cancelled', false)->count()
+            : $cancelled->count();
 
         return [
             'counts' => [
                 'upcoming' => $upcoming->count(),
-                'past' => $past->count(),
-                'cancelled' => $cancelled->count(),
+                'past' => $pastCount,
+                'cancelled' => $cancelledCount,
             ],
-            'upcoming' => $upcoming->map(fn ($a) => $withMember($a))->all(),
-            'past' => $past->map(fn ($a) => $withMember($a))->all(),
-            'cancelled' => $cancelled->map(fn ($a) => $withMember($a))->all(),
+            'upcoming' => $upcoming->map(fn ($a) => $this->patientAppointmentRow($a, $ownIds))->all(),
+            'past' => $past->map(fn ($a) => $this->patientAppointmentRow($a, $ownIds))->all(),
+            'cancelled' => $cancelled->map(fn ($a) => $this->patientAppointmentRow($a, $ownIds))->all(),
+            'has_more' => [
+                'past' => $historyLimit !== null && $pastCount > $past->count(),
+                'cancelled' => $historyLimit !== null && $cancelledCount > $cancelled->count(),
+            ],
+        ];
+    }
+
+    /**
+     * One more page of the patient's past or cancelled bookings.
+     *
+     * @return array{items: array<int, array>, has_more: bool}
+     */
+    public function getPatientAppointmentHistoryPage(Patient $patient, ?int $clinicId, string $group, int $page, int $perPage = self::PATIENT_HISTORY_PAGE): array
+    {
+        if (! in_array($group, ['past', 'cancelled'], true)) {
+            return ['items' => [], 'has_more' => false];
+        }
+        $ownIds = \App\Support\Family\FamilyAccess::ownPatientIds($patient);
+        $rows = $this->patientAppointmentsQuery($patient, $clinicId, $group)
+            ->offset((max(1, $page) - 1) * $perPage)
+            ->limit($perPage + 1) // one extra tells whether another page follows
+            ->get();
+
+        return [
+            'items' => $rows->take($perPage)->map(fn ($a) => $this->patientAppointmentRow($a, $ownIds))->values()->all(),
+            'has_more' => $rows->count() > $perPage,
+        ];
+    }
+
+    /**
+     * The patient's bookings in one group, in the screen's order. A booking is over once
+     * its day has passed, or it is today and its end (or start) time has passed.
+     * upcoming: still ahead and pending/confirmed/rescheduled, soonest first;
+     * past: over or completed/no-show (never cancelled/rejected), newest day first;
+     * cancelled: cancelled or rejected, most recently changed first.
+     */
+    private function patientAppointmentsQuery(Patient $patient, ?int $clinicId, string $group, bool $withRelations = true)
+    {
+        $patientIds = \App\Support\Family\FamilyAccess::bookingPatientIds($patient);
+        $ownIds = \App\Support\Family\FamilyAccess::ownPatientIds($patient);
+        $today = Carbon::today()->format('Y-m-d');
+        $nowTime = Carbon::now()->format('H:i:s');
+        $endSql = 'COALESCE(end_time, start_time)';
+
+        $notOver = fn ($q) => $q->where(fn ($w) => $w->whereDate('appointment_date', '>', $today)
+            ->orWhere(fn ($t) => $t->whereDate('appointment_date', $today)
+                ->where(fn ($e) => $e->whereRaw("{$endSql} IS NULL")->orWhereRaw("{$endSql} >= ?", [$nowTime]))));
+        $over = fn ($q) => $q->where(fn ($w) => $w->whereDate('appointment_date', '<', $today)
+            ->orWhere(fn ($t) => $t->whereDate('appointment_date', $today)
+                ->whereRaw("{$endSql} IS NOT NULL")->whereRaw("{$endSql} < ?", [$nowTime])));
+
+        $query = Appointment::query()
+            ->when($withRelations, fn ($q) => $q->with(['patient', 'branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall']))
+            ->where(fn ($q) => $q->whereIn('patient_id', $patientIds)->orWhereIn('booked_by_patient_id', $ownIds))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId));
+
+        return match ($group) {
+            'upcoming' => $query->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                ->where($notOver)
+                ->orderBy('appointment_date')->orderBy('start_time')->orderBy('id'),
+            'past' => $query->where(fn ($q) => $q->whereNotIn('status', ['cancelled', 'rejected'])->orWhereNull('status'))
+                ->where(fn ($q) => $q->where($over)->orWhereIn('status', ['completed', 'no_show']))
+                ->orderByDesc('appointment_date')->orderBy('id'),
+            default => $query->whereIn('status', ['cancelled', 'rejected'])
+                ->orderByDesc('updated_at')->orderBy('id'),
+        };
+    }
+
+    /** A row of the patient's list; a family member's booking says whose it is. */
+    private function patientAppointmentRow(Appointment $appointment, array $ownIds): array
+    {
+        return $this->formatAppointmentItem($appointment) + [
+            'for_member' => in_array((int) $appointment->patient_id, $ownIds, true) ? null : $appointment->patient?->name,
         ];
     }
 

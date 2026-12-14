@@ -170,39 +170,27 @@ class PatientClinicVideoTest extends TestCase
                     '*' => ['id', 'name', 'count'],
                 ],
                 'categories' => [
-                    '*' => [
-                        'id',
-                        'name',
-                        'videos_count',
-                        'videos' => [
-                            '*' => [
-                                'id',
-                                'title',
-                                'description',
-                                'video_category_id',
-                                'category_name',
-                                'hashtags',
-                                'duration_seconds',
-                                'views_count',
-                                'likes_count',
-                                'saves_count',
-                                'is_liked',
-                                'is_saved',
-                                'video_url',
-                            ],
-                        ],
-                    ],
+                    '*' => ['id', 'name', 'videos_count'],
                 ],
-                'all_videos' => [
+                // Each video once, a page at a time.
+                'videos' => [
                     '*' => [
                         'id',
                         'title',
+                        'description',
+                        'video_category_id',
+                        'category_name',
+                        'hashtags',
+                        'duration_seconds',
                         'views_count',
                         'likes_count',
+                        'saves_count',
                         'is_liked',
                         'is_saved',
+                        'video_url',
                     ],
                 ],
+                'pagination' => ['current_page', 'per_page', 'total', 'has_more', 'next_page'],
             ],
         ]);
 
@@ -218,10 +206,39 @@ class PatientClinicVideoTest extends TestCase
         $this->assertNotNull($psychCategory);
         $this->assertEquals('صحة نفسية', $psychCategory['name']);
         $this->assertEquals(1, $psychCategory['videos_count']);
-        $this->assertEquals('كيف تتعامل مع التوتر اليومي؟', $psychCategory['videos'][0]['title']);
-        $this->assertEquals(['#صحه_نفسيه', '#قلق'], $psychCategory['videos'][0]['hashtags']);
-        $this->assertEquals(50, $psychCategory['videos'][0]['views_count']);
-        $this->assertEquals(5, $psychCategory['videos'][0]['likes_count']);
+        $this->assertArrayNotHasKey('videos', $psychCategory);
+        $this->assertArrayNotHasKey('all_videos', $response->json('data'));
+
+        $psychVideo = collect($response->json('data.videos'))->firstWhere('video_category_id', $this->categoryPsych->id);
+        $this->assertEquals('كيف تتعامل مع التوتر اليومي؟', $psychVideo['title']);
+        $this->assertEquals(['#صحه_نفسيه', '#قلق'], $psychVideo['hashtags']);
+        $this->assertEquals(50, $psychVideo['views_count']);
+        $this->assertEquals(5, $psychVideo['likes_count']);
+        $this->assertCount(3, $response->json('data.videos'));
+        $this->assertFalse($response->json('data.pagination.has_more'));
+    }
+
+    public function test_patient_videos_come_a_page_at_a_time(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+
+        $first = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/clinic-videos?per_page=2')
+            ->assertOk();
+        $this->assertCount(2, $first->json('data.videos'));
+        $this->assertTrue($first->json('data.pagination.has_more'));
+        $this->assertSame(2, $first->json('data.pagination.next_page'));
+        $this->assertSame(3, $first->json('data.tabs.0.count'));
+
+        $second = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/clinic-videos?per_page=2&page=2')
+            ->assertOk();
+        $this->assertCount(1, $second->json('data.videos'));
+        $this->assertFalse($second->json('data.pagination.has_more'));
+        $this->assertEmpty(array_intersect(
+            array_column($first->json('data.videos'), 'id'),
+            array_column($second->json('data.videos'), 'id')
+        ));
     }
 
     /**

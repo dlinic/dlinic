@@ -132,7 +132,7 @@
              style="background: linear-gradient(135deg, var(--lp-primary), var(--lp-accent));">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-white p-1.5 shadow shrink-0">
-                    <img src="{{ asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}" alt="{{ $brandName }}" class="w-full h-full object-contain">
+                    <img src="{{ asset(\App\Support\LandingImage::webp('images/dlinic/Dlinic_Symbol_Transparent.png')) }}" alt="{{ $brandName }}" width="1103" height="727" loading="lazy" decoding="async" class="w-full h-full object-contain">
                 </div>
                 <div>
                     <div class="font-black text-sm">{{ $isAr ? 'مساعد دلينيك للأطباء' : 'Dlinic Clinic Assistant' }}</div>

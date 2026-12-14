@@ -3,9 +3,9 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {{-- Brand Logo --}}
         <a href="#hero" class="flex items-center gap-3 shrink-0">
-            <img x-show="!dark" src="{{ asset($settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png') }}"
+            <img x-show="!dark" src="{{ asset(\App\Support\LandingImage::webp($settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')) }}" decoding="async"
                  alt="{{ $brandName }}" class="h-10 w-auto object-contain">
-            <img x-show="dark" x-cloak src="{{ asset($settings['landing_logo_dark_path'] ?? $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png') }}"
+            <img x-show="dark" x-cloak src="{{ asset(\App\Support\LandingImage::webp($settings['landing_logo_dark_path'] ?? $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')) }}" loading="lazy" decoding="async"
                  alt="{{ $brandName }}" class="h-10 w-auto object-contain bg-white/95 px-2.5 py-1 rounded-xl">
         </a>
 

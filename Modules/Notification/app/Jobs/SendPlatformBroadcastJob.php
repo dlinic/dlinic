@@ -34,7 +34,9 @@ class SendPlatformBroadcastJob implements ShouldQueue
 
     public function __construct(
         public int $broadcastId,
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::NOTIFICATIONS);
+    }
 
     public function handle(PlatformBroadcastService $broadcastService, TenantManager $tenantManager): void
     {

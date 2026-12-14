@@ -128,6 +128,50 @@ class ClinicMediaPatientSideTest extends TestCase
         $this->assertStringContainsString('01:10', $html);
     }
 
+    public function test_videos_page_shows_a_first_page_and_more_brings_the_rest_once(): void
+    {
+        // 14 more videos, older than the first one: 15 in all, 12 per page.
+        for ($i = 1; $i <= 14; $i++) {
+            ClinicVideo::create(['clinic_id' => $this->clinic->id, 'title' => "فيديو قديم {$i}", 'video_path' => "videos/{$this->clinic->id}/old{$i}.mp4", 'duration_seconds' => 30, 'uploaded_at' => now()->subDays($i), 'expires_at' => now()->addDays(6)]);
+        }
+
+        $html = $this->actingAs($this->patient, 'patient')
+            ->get(route('mobile.videos', ['clinic_id' => $this->clinic->id]))
+            ->assertOk()->getContent();
+        $this->assertSame(12, substr_count($html, 'data-video-card'));
+        $this->assertMatchesRegularExpression('/id="videos-more"[^>]*data-next-page="2"/', $html);
+        $this->assertStringNotContainsString('فيديو قديم 14', $html);
+
+        $more = $this->actingAs($this->patient, 'patient')
+            ->getJson(route('mobile.videos.more', ['clinic_id' => $this->clinic->id, 'page' => 2]))
+            ->assertOk();
+        $this->assertSame(3, $more->json('count'));
+        $this->assertFalse($more->json('has_more'));
+        $this->assertStringContainsString('فيديو قديم 14', $more->json('html'));
+        $this->assertStringNotContainsString('نصائح العناية بالبشرة', $more->json('html'));
+    }
+
+    public function test_a_shared_link_to_an_older_video_still_opens_it(): void
+    {
+        for ($i = 1; $i <= 14; $i++) {
+            $last = ClinicVideo::create(['clinic_id' => $this->clinic->id, 'title' => "فيديو قديم {$i}", 'video_path' => "videos/{$this->clinic->id}/old{$i}.mp4", 'duration_seconds' => 30, 'uploaded_at' => now()->subDays($i), 'expires_at' => now()->addDays(6)]);
+        }
+
+        $html = $this->actingAs($this->patient, 'patient')
+            ->get(route('mobile.videos', ['clinic_id' => $this->clinic->id, 'video' => $last->id]))
+            ->assertOk()->getContent();
+        $this->assertStringContainsString('id="video-'.$last->id.'"', $html);
+    }
+
+    public function test_more_videos_of_another_clinic_are_not_given_by_editing_the_link(): void
+    {
+        $response = $this->actingAs($this->otherPatient, 'patient')
+            ->getJson(route('mobile.videos.more', ['clinic_id' => $this->clinic->id, 'page' => 1]));
+
+        $this->assertContains($response->status(), [200, 403]);
+        $this->assertStringNotContainsString('نصائح العناية بالبشرة', $response->getContent());
+    }
+
     public function test_a_patient_of_another_clinic_cannot_see_its_videos_by_editing_the_link(): void
     {
         $response = $this->actingAs($this->otherPatient, 'patient')

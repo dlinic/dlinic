@@ -601,7 +601,7 @@ class RegisterPage {
     }
 
     static digits(raw) {
-        return String(raw || '').replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[\s-]/g, '').toUpperCase();
+        return String(raw || '').replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\s-]/g, '').toUpperCase();
     }
 
     static wordCount(name) {
@@ -622,15 +622,14 @@ class RegisterPage {
         const nameInput = document.getElementById('register-name-input');
         if (!typeInput || !idInput) return;
 
-        const isAr = getLocale() !== 'en';
         const texts = {
-            national: isAr ? 'الرقم القومي *' : 'National ID *',
-            passport: isAr ? 'رقم جواز السفر *' : 'Passport number *',
-            nameNational: isAr ? 'الاسم رباعي كما في البطاقة *' : 'Full four-part name as on your ID *',
-            namePassport: isAr ? 'الاسم كاملاً كما في جواز السفر *' : 'Full name as in your passport *',
-            born: isAr ? 'مواليد' : 'Born',
-            male: isAr ? 'ذكر' : 'Male',
-            female: isAr ? 'أنثى' : 'Female',
+            national: `${t('identity.national', 'National ID')} *`,
+            passport: `${t('identity.passport', 'Passport number')} *`,
+            nameNational: `${t('identity.name_national', 'Full four-part name as on your ID')} *`,
+            namePassport: `${t('identity.name_passport', 'Full name as in your passport')} *`,
+            born: t('identity.born', 'Born'),
+            male: t('identity.male', 'Male'),
+            female: t('identity.female', 'Female'),
         };
 
         const fillFromId = () => {
@@ -673,7 +672,7 @@ class RegisterPage {
             row?.classList.toggle('hidden', !passport);
             if (birthInput) birthInput.value = '';
             if (genderInput) genderInput.value = '';
-            if (!passport && nameInput) nameInput.placeholder = isAr ? 'مثال: محمد أحمد محمود علي' : 'e.g. Mohamed Ahmed Mahmoud Ali';
+            if (!passport && nameInput) nameInput.placeholder = t('identity.name_example', 'e.g. Mohamed Ahmed Mahmoud Ali');
         };
 
         document.querySelectorAll('.register-id-type-btn').forEach((btn) => {

@@ -284,8 +284,15 @@ class MobileFullLocalizationContractTest extends TestCase
         // 2. Flag enabled with ?lang=en renders EN / LTR across all core patient screens
         config(['clinicapps.multi_language_enabled' => true]);
 
+        // The login screen is for guests: a signed-in patient opening it goes straight home.
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->get('/mobile/login?lang=en')
+            ->assertOk()
+            ->assertSee('<html lang="en" dir="ltr"', false)
+            ->assertSee(__('mobile.login.submit_btn', [], 'en'));
+
         $englishScreens = [
-            '/mobile/login?lang=en' => __('mobile.login.submit_btn', [], 'en'),
             '/mobile/home?lang=en' => __('mobile.home.in_clinic_booking', [], 'en'),
             '/mobile/booking?lang=en' => __('mobile.booking.header_title', [], 'en'),
             '/mobile/appointments?lang=en' => __('mobile.appointments.header_title', [], 'en'),

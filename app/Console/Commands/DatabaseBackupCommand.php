@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\Tenancy\TenantManager;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
+
+/**
+ * Daily database backup: the central database and every clinic database, each as
+ * a compressed mysqldump in BACKUP_PATH/<date>/, keeping BACKUP_KEEP_DAYS days.
+ * With BACKUP_DISK set (a filesystems.php disk, e.g. a private bucket), each file
+ * is also copied there so a lost server does not take the backups with it.
+ * The password reaches mysqldump through its environment, never the command line.
+ */
+class DatabaseBackupCommand extends Command
+{
+    protected $signature = 'db:backup {--keep= : Days to keep (default BACKUP_KEEP_DAYS or 14)}';
+
+    protected $description = 'Back up the central and clinic databases (mysqldump + gzip)';
+
+    public function handle(TenantManager $tenants): int
+    {
+        $base = rtrim((string) (env('BACKUP_PATH') ?: storage_path('app/backups')), '/');
+        $dir = $base.'/'.now()->format('Y-m-d');
+        File::ensureDirectoryExists($dir, 0700);
+
+        $central = config('database.connections.mysql');
+        $tenantConfig = config('database.connections.tenant') ?: $central;
+        $targets = [(string) $central['database'] => $central];
+        foreach ($tenants->getDistinctDatabases() as $database) {
+            $targets[(string) $database] = array_merge($tenantConfig, ['database' => $database]);
+        }
+
+        $failed = 0;
+        foreach ($targets as $database => $connection) {
+            if ($database === '' || ($connection['driver'] ?? 'mysql') !== 'mysql' && ($connection['driver'] ?? '') !== 'mariadb') {
+                continue;
+            }
+            $file = $dir.'/'.$database.'_'.now()->format('His').'.sql.gz';
+            if ($this->dump($connection, $database, $file)) {
+                $this->info("OK {$database} (".round(filesize($file) / 1024).' KB)');
+                $this->copyOffsite($file);
+            } else {
+                $failed++;
+                @unlink($file);
+                $this->error("FAILED {$database}");
+                Log::error('[db:backup] backup failed', ['database' => $database]);
+            }
+        }
+
+        $this->prune($base, (int) ($this->option('keep') ?: env('BACKUP_KEEP_DAYS', 14)));
+
+        return $failed === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    private function dump(array $connection, string $database, string $file): bool
+    {
+        $args = [
+            'mysqldump',
+            '--host='.($connection['host'] ?? '127.0.0.1'),
+            '--port='.($connection['port'] ?? 3306),
+            '--user='.($connection['username'] ?? ''),
+            '--single-transaction', '--quick', '--routines', '--triggers', '--no-tablespaces',
+            '--default-character-set=utf8mb4',
+            $database,
+        ];
+        $command = implode(' ', array_map('escapeshellarg', $args)).' | gzip -c > '.escapeshellarg($file);
+        $process = new Process(['bash', '-o', 'pipefail', '-c', $command], null, ['MYSQL_PWD' => (string) ($connection['password'] ?? '')], null, 3600);
+        $process->run();
+        if (! $process->isSuccessful() || ! is_file($file) || filesize($file) < 100) {
+            Log::error('[db:backup] mysqldump error', ['database' => $database, 'error' => mb_substr($process->getErrorOutput(), 0, 500)]);
+
+            return false;
+        }
+        @chmod($file, 0600);
+
+        // A finished dump ends with "-- Dump completed".
+        $tail = (string) shell_exec('gzip -dc '.escapeshellarg($file).' | tail -c 200');
+
+        return str_contains($tail, 'Dump completed');
+    }
+
+    private function copyOffsite(string $file): void
+    {
+        $disk = (string) env('BACKUP_DISK', '');
+        if ($disk === '') {
+            return;
+        }
+        try {
+            $stream = fopen($file, 'r');
+            Storage::disk($disk)->put('db-backups/'.basename(dirname($file)).'/'.basename($file), $stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        } catch (\Throwable $e) {
+            Log::error('[db:backup] offsite copy failed', ['disk' => $disk, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function prune(string $base, int $keepDays): void
+    {
+        $cutoff = now()->subDays(max(1, $keepDays))->format('Y-m-d');
+        foreach (glob($base.'/*', GLOB_ONLYDIR) ?: [] as $folder) {
+            $name = basename($folder);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $name) && $name < $cutoff) {
+                File::deleteDirectory($folder);
+            }
+        }
+    }
+}

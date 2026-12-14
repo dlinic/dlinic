@@ -42,16 +42,16 @@
                         <div class="rounded-[1.5rem] overflow-hidden aspect-[9/19.5] bg-slate-900">
                             @if($shot->image_path)
                                 <img x-show="!previewDark"
-                                     src="{{ asset($shot->image_path) }}"
+                                     src="{{ asset(\App\Support\LandingImage::webp($shot->image_path)) }}"
                                      alt="{{ $shot->localizedTitle($locale) }}"
-                                     decoding="async"
+                                     width="780" height="1688" loading="lazy" decoding="async"
                                      class="w-full h-full object-cover object-top">
                             @endif
                             @if($shot->image_path_dark || $shot->image_path)
                                 <img x-show="previewDark" x-cloak
-                                     src="{{ asset($shot->image_path_dark ?: $shot->image_path) }}"
+                                     src="{{ asset(\App\Support\LandingImage::webp($shot->image_path_dark ?: $shot->image_path)) }}"
                                      alt="{{ $shot->localizedTitle($locale) }}"
-                                     decoding="async"
+                                     width="780" height="1688" loading="lazy" decoding="async"
                                      class="w-full h-full object-cover object-top">
                             @endif
                         </div>

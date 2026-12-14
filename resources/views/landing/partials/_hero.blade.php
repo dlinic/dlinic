@@ -90,12 +90,14 @@
                         <div class="w-24 h-5 bg-[#0B172A] rounded-b-2xl mx-auto absolute top-3 left-1/2 -translate-x-1/2 z-10"></div>
                         <div class="rounded-[2.1rem] overflow-hidden bg-white dark:bg-slate-950 aspect-[9/19.5]">
                             <img x-show="!dark"
-                                 src="{{ asset($settings['landing_hero_image_light'] ?? 'images/landing/screenshots/onboarding-light.png') }}"
+                                 src="{{ asset(\App\Support\LandingImage::webp($settings['landing_hero_image_light'] ?? 'images/landing/screenshots/onboarding-light.png')) }}"
                                  alt="{{ $brandName }} Light UI"
+                                 width="780" height="1688" fetchpriority="high" decoding="async"
                                  class="w-full h-full object-cover object-top">
                             <img x-show="dark" x-cloak
-                                 src="{{ asset($settings['landing_hero_image_dark'] ?? $settings['landing_hero_image_light'] ?? 'images/landing/screenshots/onboarding-dark.png') }}"
+                                 src="{{ asset(\App\Support\LandingImage::webp($settings['landing_hero_image_dark'] ?? $settings['landing_hero_image_light'] ?? 'images/landing/screenshots/onboarding-dark.png')) }}"
                                  alt="{{ $brandName }} Dark UI"
+                                 width="780" height="1688" loading="lazy" decoding="async"
                                  class="w-full h-full object-cover object-top">
                         </div>
                     </div>

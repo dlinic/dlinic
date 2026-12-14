@@ -5,7 +5,7 @@
         <x-mobile.header
             :showBack="true"
             :backUrl="isset($member) ? route('mobile.profile.family-members') : route('mobile.profile')"
-            :title="isset($member) ? __('ملف :name', ['name' => \Illuminate\Support\Str::before($member['name'].' ', ' ')]) : __('mobile.profile.mh_header_title')"
+            :title="isset($member) ? __('mobile.family.file_of', ['name' => \Illuminate\Support\Str::before($member['name'].' ', ' ')]) : __('mobile.profile.mh_header_title')"
             :subtitle="__('mobile.profile.mh_header_subtitle')"
             :showMenu="true"
             :showThemeToggle="false"

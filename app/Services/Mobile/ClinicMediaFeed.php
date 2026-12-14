@@ -22,6 +22,9 @@ class ClinicMediaFeed
 
     public const HOME_VIDEOS = 6;
 
+    /** Videos per page on the videos page ("عرض المزيد" brings the next ones). */
+    public const PAGE_VIDEOS = 12;
+
     /** @return array{stories: array<int, array>, videos: array<int, array>} */
     public function forHome(?Clinic $clinic, mixed $patient): array
     {
@@ -42,36 +45,73 @@ class ClinicMediaFeed
 
         return [
             'stories' => $this->stories($clinic, $patientId),
-            'videos' => array_slice($this->videos($clinic, $patientId), 0, self::HOME_VIDEOS),
+            'videos' => $this->videos($clinic, $patientId, 0, self::HOME_VIDEOS),
         ];
     }
 
     /** @return array{enabled: bool, videos: array<int, array>, categories: array<int, array>} */
-    public function forVideosPage(?Clinic $clinic, mixed $patient): array
+    public function forVideosPage(?Clinic $clinic, mixed $patient, ?int $focusVideoId = null): array
     {
         if ($clinic === null) {
-            return ['enabled' => false, 'videos' => [], 'categories' => []];
+            return ['enabled' => false, 'videos' => [], 'categories' => [], 'has_more' => false];
         }
 
-        return $this->inClinic($clinic, fn () => $this->videosPageFeed($clinic, $patient));
+        return $this->inClinic($clinic, fn () => $this->videosPageFeed($clinic, $patient, $focusVideoId));
     }
 
-    private function videosPageFeed(Clinic $clinic, mixed $patient): array
+    /**
+     * One more page for "عرض المزيد" (optionally one category only).
+     *
+     * @return array{videos: array<int, array>, has_more: bool}
+     */
+    public function moreVideos(?Clinic $clinic, mixed $patient, int $page, ?int $categoryId = null): array
+    {
+        if ($clinic === null) {
+            return ['videos' => [], 'has_more' => false];
+        }
+
+        return $this->inClinic($clinic, function () use ($clinic, $patient, $page, $categoryId) {
+            $patientId = $this->enabled($clinic) ? $this->patientIdAt($clinic, $patient) : null;
+            if ($patientId === null) {
+                return ['videos' => [], 'has_more' => false];
+            }
+            $offset = (max(1, $page) - 1) * self::PAGE_VIDEOS;
+            // One extra row tells whether another page follows.
+            $rows = $this->videos($clinic, $patientId, $offset, self::PAGE_VIDEOS + 1, $categoryId);
+
+            return ['videos' => array_slice($rows, 0, self::PAGE_VIDEOS), 'has_more' => count($rows) > self::PAGE_VIDEOS];
+        });
+    }
+
+    private function videosPageFeed(Clinic $clinic, mixed $patient, ?int $focusVideoId = null): array
     {
         // Only a clinic the patient has added (a file there); never one reached by editing the link.
         $patientId = $this->enabled($clinic) ? $this->patientIdAt($clinic, $patient) : null;
         if ($patientId === null) {
-            return ['enabled' => false, 'videos' => [], 'categories' => []];
+            return ['enabled' => false, 'videos' => [], 'categories' => [], 'has_more' => false];
         }
-        $videos = $this->videos($clinic, $patientId);
-        $usedCategoryIds = array_values(array_unique(array_filter(array_column($videos, 'category_id'))));
+        $rows = $this->videos($clinic, $patientId, 0, self::PAGE_VIDEOS + 1);
+        $hasMore = count($rows) > self::PAGE_VIDEOS;
+        $videos = array_slice($rows, 0, self::PAGE_VIDEOS);
+        // A shared link to an older video still opens it: it is put first.
+        if ($focusVideoId && ! in_array($focusVideoId, array_column($videos, 'id'), true)) {
+            $focused = $this->videos($clinic, $patientId, 0, 1, null, $focusVideoId);
+            $videos = array_merge($focused, $videos);
+        }
+        $usedCategoryIds = ! TableCheck::exists('clinic_videos') ? [] : ClinicVideo::query()->active()
+            ->where('clinic_id', $clinic->id)
+            ->whereNotNull('video_category_id')
+            ->distinct()
+            ->pluck('video_category_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
         $categories = $usedCategoryIds === [] || ! TableCheck::exists('video_categories')
             ? []
             : VideoCategory::query()->whereIn('id', $usedCategoryIds)->get()
                 ->map(fn ($c) => ['id' => (int) $c->id, 'name' => (string) ($c->localized('name') ?: $c->name)])
                 ->values()->all();
 
-        return ['enabled' => true, 'videos' => $videos, 'categories' => $categories];
+        return ['enabled' => true, 'videos' => $videos, 'categories' => $categories, 'has_more' => $hasMore];
     }
 
     private function inClinic(Clinic $clinic, callable $read): array
@@ -111,7 +151,7 @@ class ClinicMediaFeed
             ->values()->all();
     }
 
-    private function videos(Clinic $clinic, ?int $patientId): array
+    private function videos(Clinic $clinic, ?int $patientId, int $offset = 0, int $limit = self::PAGE_VIDEOS, ?int $categoryId = null, ?int $onlyId = null): array
     {
         if (! TableCheck::exists('clinic_videos')) {
             return [];
@@ -120,9 +160,15 @@ class ClinicMediaFeed
         return ClinicVideo::query()->active()
             ->with('category:id,name,name_en')
             ->where('clinic_id', $clinic->id)
+            ->whereNotNull('video_path')
+            ->where('video_path', '<>', '')
+            ->when($categoryId, fn ($q) => $q->where('video_category_id', $categoryId))
+            ->when($onlyId, fn ($q) => $q->whereKey($onlyId))
             ->withPatientInteractions($patientId)
             ->latest('uploaded_at')
-            ->limit(50)
+            ->latest('id')
+            ->offset(max(0, $offset))
+            ->limit(max(1, $limit))
             ->get()
             ->map(fn (ClinicVideo $video) => [
                 'id' => (int) $video->id,

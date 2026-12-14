@@ -34,7 +34,9 @@ class SendBranchDeactivationPushJob implements ShouldQueue
     public function __construct(
         public readonly int $clinicId,
         public readonly array $notifications,
-    ) {}
+    ) {
+        $this->onQueue(\App\Support\Queues::NOTIFICATIONS);
+    }
 
     public function handle(TenantManager $tenantManager): void
     {

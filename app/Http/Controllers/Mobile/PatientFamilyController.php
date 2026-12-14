@@ -15,6 +15,8 @@ use Modules\Auth\Models\PatientGlobalProfile;
  */
 class PatientFamilyController extends Controller
 {
+    use \App\Http\Controllers\Concerns\SerializesMobileApiPayload;
+
     public function __construct(private readonly FamilyMemberService $family) {}
 
     public function index(Request $request): View
@@ -68,7 +70,7 @@ class PatientFamilyController extends Controller
             (bool) ($validated['remove'] ?? false));
         abort_unless($ok, 404);
 
-        return response()->json(['success' => true, 'message' => __('تم الحفظ.')]);
+        return $this->mobileApiResponse(['success' => true, 'message' => __('تم الحفظ.')]);
     }
 
     public function destroy(Request $request, int $link): JsonResponse
@@ -77,7 +79,7 @@ class PatientFamilyController extends Controller
         abort_unless($guardian, 403);
         abort_unless($this->family->remove($guardian, $link), 404);
 
-        return response()->json(['success' => true, 'message' => __('تم حذف الفرد من قائمة العائلة.')]);
+        return $this->mobileApiResponse(['success' => true, 'message' => __('تم حذف الفرد من قائمة العائلة.')]);
     }
 
     /**
@@ -120,14 +122,14 @@ class PatientFamilyController extends Controller
     private function respond(array $result, int $okStatus = 200): JsonResponse
     {
         if (! $result['ok']) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => false,
                 'message' => reset($result['errors']) ?: __('تحقق من البيانات.'),
                 'errors' => $result['errors'],
             ], 422);
         }
 
-        return response()->json(['success' => true, 'member' => $result['member']], $okStatus);
+        return $this->mobileApiResponse(['success' => true, 'member' => $result['member']], $okStatus);
     }
 
     private function currentPatient(Request $request): ?\Modules\Patient\Models\Patient
