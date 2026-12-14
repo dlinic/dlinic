@@ -91,12 +91,39 @@ class VideoCallAuthorizationService
 
     private function outsideJoinWindow(VideoCall $videoCall, object $appointment): bool
     {
+        $bounds = $this->joinWindow($videoCall, $appointment);
+        if ($bounds === null) {
+            return true;
+        }
+
+        return now(config('app.timezone', 'UTC'))->lt($bounds[0]) || now(config('app.timezone', 'UTC'))->gt($bounds[1]);
+    }
+
+    /**
+     * Has the room's join window already closed (30 minutes after the booked end)?
+     * The doctor's list shows such a call as over instead of offering to join it.
+     */
+    public function joinWindowClosed(VideoCall $videoCall): bool
+    {
+        $appointment = $videoCall->appointment ?? $videoCall;
+        $bounds = $this->joinWindow($videoCall, $appointment);
+
+        return $bounds !== null && now(config('app.timezone', 'UTC'))->gt($bounds[1]);
+    }
+
+    /**
+     * When the room opens (an hour before) and closes (30 minutes after the end).
+     *
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    private function joinWindow(VideoCall $videoCall, object $appointment): ?array
+    {
         $date = $appointment->appointment_date ?: $videoCall->call_date;
         $start = $appointment->start_time ?: $videoCall->start_time;
         $end = $appointment->end_time ?: $videoCall->end_time;
 
         if (! $date || ! $start || ! $end) {
-            return true;
+            return null;
         }
 
         $applicationTimezone = config('app.timezone', 'UTC');
@@ -132,7 +159,7 @@ class VideoCallAuthorizationService
         // The room opens an hour before the consultation (the patient's join button shows then too).
         $opensAt = $startAt->copy()->subHour();
 
-        return now($applicationTimezone)->lt($opensAt) || now($applicationTimezone)->gt($closesAt);
+        return [$opensAt, $closesAt];
     }
 
     /**

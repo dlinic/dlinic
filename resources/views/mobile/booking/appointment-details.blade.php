@@ -42,13 +42,15 @@
                 :qrCode="$data['qr_code']"
             />
 
-            <!-- 🌟 2.2 كارت بيانات الفرع وخريطة الوصول -->
+            <!-- 🌟 2.2 كارت بيانات الفرع وخريطة الوصول (not for an online consultation) -->
+            @unless (! empty($data['is_online']))
             <x-mobile.booking.appointment-details.branch-card
                 :branchName="$data['branch_name']"
                 :branchAddress="$data['branch_address']"
                 :branchPhone="$data['branch_phone']"
                 :mapUrl="$data['map_url']"
             />
+            @endunless
 
             @php
                 $videoCall = $data['video_call'] ?? [];
@@ -102,6 +104,8 @@
                 :statusKey="$data['status_key'] ?? 'confirmed'"
                 :refundedLine="$data['refunded_line'] ?? null"
                 :isOnline="!empty($data['video_call']['is_video_call'])"
+                :canChange="(bool) ($data['can_change'] ?? true)"
+                :changeClosedMessage="$data['change_closed_message'] ?? null"
             />
             @endif
         </div>

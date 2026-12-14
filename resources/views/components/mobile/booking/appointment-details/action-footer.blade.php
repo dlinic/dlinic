@@ -4,6 +4,8 @@
     'statusKey' => 'unknown',
     'refundedLine' => null,
     'isOnline' => false,
+    'canChange' => true,
+    'changeClosedMessage' => null,
 ])
 
 {{--
@@ -37,7 +39,13 @@
         @endunless
 
         <!-- 2. Secondary Actions Grid (Reschedule & Cancel) -->
-        @if (!in_array($statusKey, ['cancelled', 'rejected', 'completed']))
+        @if (!in_array($statusKey, ['cancelled', 'rejected', 'completed']) && ! $canChange)
+            <!-- Past the clinic's online change window: no move or cancel, contact the clinic -->
+            <div class="bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 flex items-start gap-2 text-[11px] text-clinic-muted font-medium leading-relaxed" id="change-window-closed">
+                <span class="material-symbols-outlined text-[17px] text-clinic-primary shrink-0">info</span>
+                <span>{{ $changeClosedMessage }}</span>
+            </div>
+        @elseif (!in_array($statusKey, ['cancelled', 'rejected', 'completed']))
             <div class="grid grid-cols-2 gap-2 text-xs" id="manage-appointment-buttons">
                 <!-- Reschedule Appointment -->
                 <a href="{{ route('mobile.booking.reschedule-cancel', ['appointment_id' => $appointmentId, 'booking_code' => $bookingId, 'action' => 'reschedule']) }}"

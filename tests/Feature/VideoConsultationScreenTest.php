@@ -128,6 +128,29 @@ class VideoConsultationScreenTest extends TestCase
             ->assertDontSee('LATERCALL');
     }
 
+    public function test_a_call_whose_time_passed_shows_as_over_without_a_join_button(): void
+    {
+        [$clinic, $doctor] = $this->approvedDoctorWithVideo();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+        $this->travelTo(now()->setTime(12, 0));
+        $call = fn (string $start, string $end, string $name) => \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()->create([
+            'clinic_id' => $clinic->id, 'clinic_staff_id' => $doctor->id, 'patient_id' => $patient->id,
+            'patient_name' => $name, 'call_date' => today()->toDateString(), 'start_time' => $start,
+            'end_time' => $end, 'room_id' => 'room_'.$name, 'call_token' => 'token_'.$name, 'call_status' => 'confirmed',
+        ]);
+        $call('10:00:00', '10:20:00', 'PASTCALL');
+        $call('12:30:00', '12:50:00', 'NEXTCALL');
+
+        $response = $this->actingAs($doctor, 'staff')
+            ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
+            ->get('/mobile/doctor-admin/video-calls')
+            ->assertOk()
+            ->assertSee('انتهى وقت الاستشارة');
+
+        $this->assertStringNotContainsString('href="'.route('mobile.telehealth.video-call.room', 'room_PASTCALL').'"', $response->getContent());
+        $this->assertStringContainsString('href="'.route('mobile.telehealth.video-call.room', 'room_NEXTCALL').'"', $response->getContent());
+    }
+
     /** @return array{0: Clinic, 1: ClinicStaff} */
     private function approvedDoctorWithVideo(): array
     {

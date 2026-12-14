@@ -1443,6 +1443,9 @@ class DoctorAdminHubService
                 }
 
                 $isCompleted = in_array($call->call_status, ['completed', 'ended']);
+                // Its time passed with no one closing it: over, and the room no longer opens.
+                $timeOver = ! $isCompleted && in_array($call->call_status, ['confirmed', 'ongoing'], true)
+                    && app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)->joinWindowClosed($call);
 
                 return [
                     'id' => $call->id,
@@ -1455,7 +1458,8 @@ class DoctorAdminHubService
                     'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : __('غير محدد'),
                     'date' => $call->call_date?->format('Y-m-d'),
                     'status' => $call->call_status,
-                    'status_label' => match ($call->call_status) {
+                    'time_over' => $timeOver,
+                    'status_label' => $timeOver ? __('انتهى وقتها') : match ($call->call_status) {
                         'completed' => __('مكتملة'),
                         'ended' => __('منتهية'),
                         'ongoing' => __('جارية الآن'),

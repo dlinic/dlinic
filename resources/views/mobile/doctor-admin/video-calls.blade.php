@@ -85,8 +85,13 @@
                                     </div>
                                 </div>
 
+                                @if (!empty($call['time_over']))
+                                <span class="inline-flex items-center gap-1.5 text-[9.5px] font-black px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-clinic-muted"></span>
+                                @else
                                 <span class="inline-flex items-center gap-1.5 text-[9.5px] font-black px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 shadow-2xs">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                @endif
                                     <span>{{ $call['status_label'] }}</span>
                                 </span>
                             </div>
@@ -107,10 +112,17 @@
 
                             <!-- أزرار الإجراء السريع: زر الجريديانت الرئيسي المعتمد + زر واتساب السريع -->
                             <div class="pt-0.5 flex items-center gap-2">
+                                @if (!empty($call['time_over']))
+                                <div class="flex-1 bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl border border-clinic-border flex items-center justify-center gap-2">
+                                    <span class="material-symbols-outlined text-[19px]">event_busy</span>
+                                    <span>{{ __('انتهى وقت الاستشارة') }}</span>
+                                </div>
+                                @else
                                 <a href="{{ $call['call_url'] }}" class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
                                     <span class="material-symbols-outlined text-[19px]">videocam</span>
                                     <span>{{ __('دخول الكشف وبدء الاتصال المرئي') }}</span>
                                 </a>
+                                @endif
 
                                 <a href="https://wa.me/2{{ $call['phone'] }}?text={{ urlencode(__('السلام عليكم، معكم ') . ($data['doctor_name'] ?? __('طبيب العيادة')) . __('. جاهزون لبدء استشارة الفيديو الطبية.')) }}" target="_blank" class="w-11 h-11 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer" title="{{ __('تذكير المريض بالواتساب') }}">
                                     <span class="material-symbols-outlined text-[19px]">chat</span>

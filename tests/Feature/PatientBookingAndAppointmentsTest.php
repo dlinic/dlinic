@@ -432,6 +432,37 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function online_booking_details_have_no_branch_and_no_change_buttons_inside_the_change_window()
+    {
+        \Modules\VideoCall\Models\ClinicVideoSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic->id],
+            ['change_window_days' => 1, 'is_enabled' => true]
+        );
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => now()->addHours(3)->format('Y-m-d'),
+            'start_time' => now()->addHours(3)->format('H:00:00'),
+            'end_time' => now()->addHours(3)->format('H:20:00'),
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'consultation_type' => 'video_call',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id);
+
+        $response->assertStatus(200);
+        $response->assertDontSee('فتح في خرائط Google');
+        $response->assertDontSee('id="manage-appointment-buttons"', false);
+        $response->assertSee('id="change-window-closed"', false);
+        $response->assertSee(__('mobile.booking.guidelines_card.online_room_opens'));
+        $response->assertSee(__('mobile.home.online_consultation'));
+    }
+
+    /** @test */
     public function cancel_sheet_shows_the_clinics_refund_window_and_what_this_booking_gets_back()
     {
         \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(

@@ -3776,7 +3776,7 @@ class AppointmentService
         return Carbon::now()->lt($startsAt->subDays($this->onlineChangeWindowDays((int) $appointment->clinic_id)));
     }
 
-    private function onlineChangeWindowClosedMessage(Appointment $appointment): string
+    public function onlineChangeWindowClosedMessage(Appointment $appointment): string
     {
         $days = $this->onlineChangeWindowDays((int) $appointment->clinic_id);
 

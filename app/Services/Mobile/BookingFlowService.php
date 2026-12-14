@@ -521,10 +521,18 @@ class BookingFlowService
 
             $paymentMethodLabel = $this->paymentStatusLabel($appointment);
 
+            // An online consultation has no service, branch or arrival notes, and the clinic's
+            // online change window decides whether the patient may still move or cancel it.
+            $isOnline = (string) $appointment->consultation_type === 'video_call';
+            $appointmentService = app(\Modules\Appointment\Services\AppointmentService::class);
+            $mayChange = ! $isOnline || $appointmentService->patientMayChangeOnlineConsultation($appointment);
+
             $docAvatar = $appointment->doctor?->avatar_url;
             $docName = $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback');
             $docSpecialty = $appointment->doctor?->localized('title') ?: ($appointment->doctor?->localized('specialty') ?: __('mobile.backend.common.medical_specialty_fallback'));
-            $serviceTitle = $appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback');
+            $serviceTitle = $isOnline
+                ? __('mobile.home.online_consultation')
+                : ($appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback'));
             $branchName = $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified');
             $branchAddress = $appointment->branch?->localized('address');
             $branchPhone = $appointment->branch?->phone;
@@ -556,7 +564,12 @@ class BookingFlowService
                 'fee' => $feeFormatted,
                 'paid_status' => $paymentMethodLabel,
                 'notes' => $appointment->notes,
-                'instructions' => $this->clinicPreparationInstructions((int) $appointment->clinic_id),
+                'instructions' => $isOnline
+                    ? [__('mobile.booking.guidelines_card.online_room_opens'), __('mobile.booking.guidelines_card.online_device_ready')]
+                    : $this->clinicPreparationInstructions((int) $appointment->clinic_id),
+                'is_online' => $isOnline,
+                'can_change' => $mayChange,
+                'change_closed_message' => $mayChange ? null : $appointmentService->onlineChangeWindowClosedMessage($appointment),
                 'qr_code' => \App\Support\BookingQr::svgDataUri($appointment),
                 'is_confirmed_by_patient' => (bool) $appointment->confirmed_by_patient_at,
                 'confirmed_by_patient_at' => $appointment->confirmed_by_patient_at?->format('Y-m-d H:i'),
