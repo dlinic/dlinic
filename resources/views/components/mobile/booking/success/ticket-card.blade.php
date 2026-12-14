@@ -69,14 +69,14 @@
         </div>
 
         <!-- Payment Status Row -->
-        <div class="flex items-center justify-between bg-clinic-bg-subtle/70 p-2.5 rounded-2xl border border-clinic-border/50">
-            <div class="flex items-center gap-2 text-clinic-muted">
+        <div class="flex items-center justify-between gap-2 bg-clinic-bg-subtle/70 p-2.5 rounded-2xl border border-clinic-border/50">
+            <div class="flex items-center gap-2 text-clinic-muted shrink-0">
                 <div class="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-[16px]">payments</span>
                 </div>
                 <span class="font-bold">{{ __('mobile.booking.success_comp.payment_status_label') }}</span>
             </div>
-            <span class="font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20 text-xs whitespace-nowrap">
+            <span class="font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20 text-xs text-center leading-snug min-w-0">
                 {{ $paymentMethod }}
             </span>
         </div>
