@@ -333,7 +333,9 @@ class BookingFlowService
                 'paymob_wallet', 'wallet' => __('mobile.backend.booking.pay_wallet'),
                 'vodafone_cash' => __('mobile.backend.booking.pay_vodafone_cash'),
                 'insta_pay', 'instapay', 'paymob_instapay' => __('mobile.backend.booking.pay_instapay'),
-                'cash' => __('mobile.backend.booking.pay_cash'),
+                'cash' => (string) ($appointment->consultation_type ?? '') === 'video_call'
+                    ? __('mobile.backend.booking.paid_transfer')
+                    : __('mobile.backend.booking.pay_cash'),
                 default => __('mobile.backend.booking.paid_generic'),
             };
         }

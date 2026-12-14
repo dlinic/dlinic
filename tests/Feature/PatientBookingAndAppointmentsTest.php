@@ -476,6 +476,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'end_time' => now()->addHours(3)->format('H:20:00'),
             'status' => 'confirmed',
             'payment_status' => 'paid',
+            'payment_method' => 'cash',
             'consultation_type' => 'video_call',
         ]);
 
@@ -488,6 +489,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
         $response->assertSee('id="change-window-closed"', false);
         $response->assertSee(__('mobile.booking.guidelines_card.online_room_opens'));
         $response->assertSee(__('mobile.home.online_consultation'));
+        $response->assertDontSee(__('mobile.booking.appointment_details.scan_kiosk_note'));
+        $response->assertSee(__('mobile.backend.booking.paid_transfer'));
     }
 
     /** @test */

@@ -2605,6 +2605,7 @@ return [
             'pay_kiosk' => 'Fawry / Aman Cash Kiosk',
             'pay_valu' => 'Medical Installments',
             'paid_generic' => 'Paid',
+            'paid_transfer' => 'Paid (transfer)',
             'partially_paid' => 'Partly paid - :amount still due',
             'deposit_paid' => 'Deposit paid - :amount still due',
             'awaiting_online_payment' => 'Awaiting online payment confirmation',

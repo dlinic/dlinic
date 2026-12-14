@@ -40,6 +40,7 @@
                 :fee="$data['fee']"
                 :paidStatus="$data['paid_status']"
                 :qrCode="$data['qr_code']"
+                :isOnline="!empty($data['is_online'])"
             />
 
             <!-- 🌟 2.2 كارت بيانات الفرع وخريطة الوصول (not for an online consultation) -->

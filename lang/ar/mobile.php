@@ -2605,6 +2605,7 @@ return [
             'pay_kiosk' => 'سداد عبر منافذ فوري / أمان',
             'pay_valu' => 'التقسيط الطبي الميسر',
             'paid_generic' => 'تم السداد',
+            'paid_transfer' => 'تم السداد (تحويل)',
             'partially_paid' => 'مدفوع جزئياً - متبقٍ :amount',
             'deposit_paid' => 'دُفع عربون - متبقٍ :amount',
             'awaiting_online_payment' => 'في انتظار تأكيد الدفع الإلكتروني',

@@ -15,6 +15,7 @@
     'fee' => null,
     'paidStatus' => null,
     'qrCode' => '',
+    'isOnline' => false,
 ])
 
 @php
@@ -147,8 +148,9 @@
             </div>
         </div>
 
-        <!-- 5. VIP Framed QR Scanner Pass (a cancelled booking has nothing to scan) -->
-        @if (in_array($statusKey, ['cancelled', 'rejected'], true))
+        <!-- 5. VIP Framed QR Scanner Pass (a cancelled booking has nothing to scan; an online one has no check-in) -->
+        @if ($isOnline)
+        @elseif (in_array($statusKey, ['cancelled', 'rejected'], true))
         <div class="pt-3 border-t border-clinic-border/50 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-clinic-muted">
             <span class="material-symbols-outlined text-[16px] text-rose-500">qr_code_2</span>
             <span>{{ __('الحجز ده ملغي، فمفيش رمز حضور.') }}</span>
