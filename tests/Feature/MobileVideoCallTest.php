@@ -471,6 +471,31 @@ class MobileVideoCallTest extends TestCase
     /**
      * 9. اختبار عرض الموعد القادم في شاشة الاستشارات الأونلاين
      */
+    public function test_paying_or_refunding_the_booking_updates_the_calls_payment_status(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'consultation_type' => 'video_call',
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '17:00:00',
+            'end_time' => '17:20:00',
+            'status' => 'confirmed',
+            'payment_status' => 'unpaid',
+            'payment_method' => 'cash',
+        ]);
+        $call = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($appointment);
+        $this->assertSame('unpaid', $call->fresh()->payment_status);
+
+        $appointment->update(['payment_status' => 'paid']);
+        $this->assertSame('paid', $call->fresh()->payment_status);
+
+        $appointment->update(['payment_status' => 'refunded']);
+        $this->assertSame('refunded', $call->fresh()->payment_status);
+    }
+
     public function test_telehealth_portal_displays_upcoming_scheduled_video_appointment(): void
     {
         Sanctum::actingAs($this->patient, [], 'patient');

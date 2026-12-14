@@ -41,6 +41,26 @@ class Appointment extends Model
                 ->activeSlotLocks()
                 ->update(['call_status' => $appointment->status]);
         });
+
+        // The call carries a copy of the booking's payment status: keep it in step whichever
+        // way the booking was paid (cash at the clinic, card, transfer) or refunded.
+        static::updated(function (self $appointment): void {
+            if (! $appointment->wasChanged('payment_status') || (string) $appointment->consultation_type !== 'video_call') {
+                return;
+            }
+            $callPayment = match ((string) $appointment->payment_status) {
+                'paid' => 'paid',
+                'refunded' => 'refunded',
+                'unpaid', 'pending' => 'unpaid',
+                default => null,
+            };
+            if ($callPayment === null || ! \App\Support\TableCheck::exists('video_calls')) {
+                return;
+            }
+            VideoCall::where('appointment_id', $appointment->id)
+                ->where('payment_status', '!=', $callPayment)
+                ->update(['payment_status' => $callPayment]);
+        });
     }
 
     protected $table = 'appointments';
