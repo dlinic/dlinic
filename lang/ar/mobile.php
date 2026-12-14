@@ -968,6 +968,8 @@ return [
         'details_title_with_doctor' => 'تذكرة الكشف والباركود - :doctor',
         'details_header_title' => 'تذكرة الكشف والباركود',
         'details_header_subtitle' => 'بيانات الحجز ورمز تسجيل الحضور',
+        'details_header_title_online' => 'تفاصيل الكشف الأونلاين',
+        'details_header_subtitle_online' => 'بيانات الحجز ودخول غرفة الكشف',
         'details_empty_desc' => 'لا يمكن عرض تذكرة أو بيانات دفع قبل فتح موعد مرتبط بحسابك.',
         'start_online_consultation' => 'ابدأ الكشف أونلاين',
         'queue_title_with_doctor' => 'شاشة الطابور اللحظي - :doctor',

@@ -6,8 +6,8 @@
             <x-mobile.header
                 :showBack="true"
                 :backUrl="request('return_url', '/mobile/appointments')"
-                :title="__('mobile.booking.details_header_title')"
-                :subtitle="__('mobile.booking.details_header_subtitle')"
+                :title="!empty($data['is_online']) ? __('mobile.booking.details_header_title_online') : __('mobile.booking.details_header_title')"
+                :subtitle="!empty($data['is_online']) ? __('mobile.booking.details_header_subtitle_online') : __('mobile.booking.details_header_subtitle')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />

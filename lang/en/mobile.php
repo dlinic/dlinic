@@ -968,6 +968,8 @@ return [
         'details_title_with_doctor' => 'Appointment Ticket & QR - :doctor',
         'details_header_title' => 'Ticket & QR Code',
         'details_header_subtitle' => 'Booking details and check-in pass',
+        'details_header_title_online' => 'Online consultation',
+        'details_header_subtitle_online' => 'Booking details and joining the room',
         'details_empty_desc' => 'Ticket and payment details require selecting an appointment linked to your account.',
         'start_online_consultation' => 'Start Online Consultation',
         'queue_title_with_doctor' => 'Live Queue Screen - :doctor',

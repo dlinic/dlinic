@@ -491,6 +491,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
         $response->assertSee(__('mobile.home.online_consultation'));
         $response->assertDontSee(__('mobile.booking.appointment_details.scan_kiosk_note'));
         $response->assertSee(__('mobile.backend.booking.paid_transfer'));
+        $response->assertSee(__('mobile.booking.details_header_title_online'));
     }
 
     /** @test */
