@@ -24,7 +24,7 @@ class DatabaseBackupCommand extends Command
 
     public function handle(TenantManager $tenants): int
     {
-        $base = rtrim((string) (env('BACKUP_PATH') ?: storage_path('app/backups')), '/');
+        $base = rtrim((string) (config('backup.path') ?: storage_path('app/backups')), '/');
         $dir = $base.'/'.now()->format('Y-m-d');
         File::ensureDirectoryExists($dir, 0700);
 
@@ -52,7 +52,7 @@ class DatabaseBackupCommand extends Command
             }
         }
 
-        $this->prune($base, (int) ($this->option('keep') ?: env('BACKUP_KEEP_DAYS', 14)));
+        $this->prune($base, (int) ($this->option('keep') ?: config('backup.keep_days', 14)));
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
@@ -86,7 +86,7 @@ class DatabaseBackupCommand extends Command
 
     private function copyOffsite(string $file): void
     {
-        $disk = (string) env('BACKUP_DISK', '');
+        $disk = (string) config('backup.disk', '');
         if ($disk === '') {
             return;
         }

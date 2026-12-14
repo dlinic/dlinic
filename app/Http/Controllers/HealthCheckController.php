@@ -26,10 +26,12 @@ class HealthCheckController extends Controller
             'database' => $this->check(fn () => DB::connection('mysql')->select('select 1')),
             'clinic_database' => $this->check(fn () => DB::connection('tenant')->select('select 1')),
             'cache' => $this->check(function () {
+                // A random value read back as written (Redis returns numbers as text).
                 $key = 'health:probe';
-                Cache::put($key, 1, 60);
+                $value = bin2hex(random_bytes(4));
+                Cache::put($key, $value, 60);
 
-                return Cache::get($key) === 1;
+                return Cache::get($key) === $value;
             }),
             'scheduler' => $this->check(function () {
                 $beat = (int) Cache::get(self::SCHEDULER_HEARTBEAT_KEY, 0);

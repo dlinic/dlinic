@@ -20,7 +20,7 @@ class CopySessionsToRedisCommand extends Command
     {
         $lifetimeMinutes = (int) config('session.lifetime', 120);
         $table = (string) config('session.table', 'sessions');
-        $dbConnection = (string) env('TENANCY_CENTRAL_CONNECTION', 'central');
+        $dbConnection = 'central';
         if (! config("database.connections.{$dbConnection}")) {
             $dbConnection = (string) config('database.default');
         }
@@ -28,7 +28,9 @@ class CopySessionsToRedisCommand extends Command
         // The Redis session handler, built exactly as the app will use it.
         $handler = app('session')->driver('redis')->getHandler();
         if (method_exists($handler, 'getCache')) {
-            $handler->getCache()->getStore()->setConnection((string) env('SESSION_CONNECTION', 'default'));
+            // Database sessions name a database connection; Redis sessions use the default Redis one.
+            $redisConnection = (string) config('session.connection');
+            $handler->getCache()->getStore()->setConnection(config("database.redis.{$redisConnection}") ? $redisConnection : 'default');
         }
 
         $copied = 0;
