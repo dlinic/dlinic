@@ -16,7 +16,7 @@
         <!-- 🔹 5. Quick Services Row (كشف عيادة، استشارة فيديو، روشتاتي، فحوصات، المزيد) -->
         <x-dlinic.home.specialties-row />
 
-        <!-- 🔹 6. Direct Clinical Services Grid (Services + Store + Smart Waitlist) -->
+        <!-- 🔹 6. Direct Clinical Services Grid -->
         <x-dlinic.home.services-grid />
 
         <!-- 🔹 7. Online Consultation Hero Banner (Dlinic Gradient + Doctor) -->

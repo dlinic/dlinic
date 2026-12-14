@@ -88,6 +88,7 @@ class StorageAndChatSecurityAuditTest extends TestCase
             'specialty_id' => $specialty->id,
             'status' => 'active',
         ]);
+        $this->enableClinicFeatureKeys((int) $this->clinic->id, ['medical-chat']);
 
         $chatPerm = Permission::firstOrCreate(['key' => 'manage_chat'], ['name' => 'المحادثات', 'is_active' => true]);
         $doctorRole = Role::create(['clinic_id' => $this->clinic->id, 'name' => 'طبيب']);

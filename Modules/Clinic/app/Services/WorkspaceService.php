@@ -261,7 +261,7 @@ class WorkspaceService
      *
      * @throws ValidationException
      */
-    public function switchWorkspaceClinic($patient, int $targetClinicId): array
+    public function switchWorkspaceClinic($patient, int $targetClinicId, ?string $password = null): array
     {
         // 1. Staff / Doctor switch
         if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
@@ -277,6 +277,25 @@ class WorkspaceService
                 ]);
             }
 
+            // Another clinic's staff account with the same phone is not proof it is the same
+            // person (any clinic can add a staff member with any phone): that account's own
+            // password is required, and it must be usable (approved, no forced password change).
+            if ((int) $targetStaffRecord->id !== (int) $patient->id) {
+                if ($password === null || $password === ''
+                    || empty($targetStaffRecord->password)
+                    || ! \Illuminate\Support\Facades\Hash::check($password, (string) $targetStaffRecord->password)) {
+                    throw ValidationException::withMessages([
+                        'password' => __('أدخل كلمة مرور حسابك في العيادة الأخرى لتأكيد التبديل.'),
+                    ]);
+                }
+            }
+            if ((string) ($targetStaffRecord->kyc_status ?? 'approved') !== 'approved'
+                || (bool) ($targetStaffRecord->must_change_password ?? false)) {
+                throw ValidationException::withMessages([
+                    'clinic_id' => __('حسابك في هذه العيادة غير مفعّل بعد. سجّل الدخول إليه مباشرة أولاً.'),
+                ]);
+            }
+
             $clinic = Clinic::find($targetClinicId);
             if (! $clinic || $clinic->status !== 'active') {
                 throw ValidationException::withMessages([
@@ -286,12 +305,13 @@ class WorkspaceService
 
             $currentToken = $patient->currentAccessToken();
             if ($currentToken) {
-                $abilities = $currentToken->abilities ?? [];
-                $clinicAbility = "clinic:{$clinic->id}";
-                if (! in_array($clinicAbility, $abilities, true)) {
-                    $abilities[] = $clinicAbility;
-                    $currentToken->abilities = $abilities;
-                }
+                // The token now belongs to the other clinic only: drop the old clinic's ability.
+                $abilities = array_values(array_filter(
+                    (array) ($currentToken->abilities ?? []),
+                    fn ($ability) => ! is_string($ability) || ! str_starts_with($ability, 'clinic:')
+                ));
+                $abilities[] = "clinic:{$clinic->id}";
+                $currentToken->abilities = $abilities;
                 $currentToken->tokenable_type = $targetStaffRecord->getMorphClass();
                 $currentToken->tokenable_id = $targetStaffRecord->id;
                 $currentToken->save();

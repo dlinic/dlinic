@@ -185,6 +185,10 @@ class BranchController extends Controller
             app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
         } catch (\Throwable $e) {}
 
+        if ($limit = \App\Support\ClinicLimits::branchLimitMessage((int) $clinic->id)) {
+            return $this->moduleApiResponse(['success' => false, 'message' => $limit], 422);
+        }
+
         $branch = $this->branchService->createBranch((int) $clinic->id, $request->validated(), $user);
 
         return $this->moduleApiResponse([

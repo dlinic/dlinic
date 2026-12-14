@@ -379,7 +379,6 @@ class DoctorAdminHubService
             'has_vaccines' => false,
             'has_growth_tracker' => $isPediatric,
             'has_weight_dosing' => $isPediatric,
-            'has_store' => (bool) ($featuresFlat['clinic_store'] ?? true),
             'has_telehealth' => (bool) ($featuresFlat['video_consultations'] ?? true),
             'has_chat' => (bool) ($featuresFlat['medical_chat'] ?? true),
             'patient_label_singular' => match ($specialtySlug) {
@@ -1089,7 +1088,6 @@ class DoctorAdminHubService
         $todayVideoCalls = 0;
         $unansweredQa = 0;
         $pendingRefills = 0;
-        $newStoreOrders = 0;
         $sessionSchedule = __('مواعيد العمل: غير محددة');
 
         if ($authorized && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
@@ -1208,16 +1206,6 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $clinic && $this->tableExists('clinic_store_orders')) {
-            try {
-                $newStoreOrders = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()
-                    ->where('clinic_id', $clinicId)
-                    ->whereIn('status', ['pending', 'new'])
-                    ->count();
-            } catch (\Throwable $e) {
-            }
-        }
-
         if ($authorized && $doctor && class_exists(\App\Models\Schedule::class) && $this->tableExists('schedules')) {
             try {
                 $todaySchedule = \App\Models\Schedule::withoutGlobalScopes()
@@ -1324,10 +1312,6 @@ class DoctorAdminHubService
                     ? ['label' => __('إيراد اليوم'), 'value' => number_format($paidToday, $paidToday == (int) $paidToday ? 0 : 2), 'unit' => $clinic?->currency === 'SAR' ? __('ر.س') : __('ج.م'), 'icon' => 'payments', 'trend' => '—']
                     : null,
                 ['label' => __('الطابور الحالي'), 'value' => number_format((int) ($queueData['waiting_count'] ?? 0)), 'unit' => __('بالانتظار'), 'icon' => 'hourglass_top', 'trend' => '—'],
-                // Only when the clinic store is on.
-                $clinic?->hasFeature('store')
-                    ? ['label' => __('طلبات المتجر'), 'value' => number_format($newStoreOrders), 'unit' => __('طلب جديد'), 'icon' => 'shopping_bag', 'trend' => '—']
-                    : null,
             ])),
             'live_queue' => $queueData,
             'telehealth_summary' => [
@@ -2696,6 +2680,50 @@ HTML;
         $this->setClinicFeatureIsActive('video-consultations', $isActive, $clinic);
     }
 
+    /**
+     * Save the doctor's on/off choices from the features screen. Only features the clinic's
+     * package includes can be switched; unknown keys are ignored.
+     *
+     * @param  array<string, mixed>  $data  screen key => on/off
+     */
+    public function saveFeaturesToggle(array $data): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 404, 'message' => __('العيادة غير موجودة.')];
+        }
+
+        $screenKeys = [
+            'smart_queue' => 'smart-queue',
+            'video_consultations' => 'video-consultations',
+            'medical_chat' => 'medical-chat',
+            'electronic_payments' => 'online-payments',
+            'discount_coupons' => 'discount-coupons',
+        ];
+
+        $saved = 0;
+        foreach ($screenKeys as $screenKey => $featureKey) {
+            if (! array_key_exists($screenKey, $data) || ! $this->clinicHasSystemFeature($featureKey, $clinic)) {
+                continue;
+            }
+            $on = filter_var($data[$screenKey], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($on === null) {
+                continue;
+            }
+            $this->setClinicFeatureIsActive($featureKey, $on, $clinic);
+            $saved++;
+        }
+
+        \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, (string) $clinic->slug);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => __('تم حفظ إعدادات الميزات.'),
+            'data' => ['saved' => $saved],
+        ];
+    }
+
     public function getFeaturesToggleData(): array
     {
         $isPediatric = $this->isPediatricClinic();
@@ -2750,7 +2778,7 @@ HTML;
             ];
         }
 
-        // 3. قسم متجر العيادة والمدفوعات
+        // 3. قسم المدفوعات
         $paymentFeatures = [];
         if ($this->clinicHasSystemFeature('online-payments', $clinic)) {
             $paymentFeatures[] = [
@@ -3914,79 +3942,6 @@ HTML;
         ];
     }
 
-    public function updateOrderStatus(string $orderId, string $status): array
-    {
-        $staff = $this->authorizedClinicStaff('manage_store');
-        if (! $staff) {
-            return ['success' => false, 'message' => __('غير مصرح بإدارة طلبات المتجر.'), 'error_code' => 403];
-        }
-        $transitions = [
-            'pending' => ['confirmed', 'cancelled'],
-            'confirmed' => ['preparing', 'cancelled'],
-            'preparing' => ['shipping', 'cancelled'],
-            'shipping' => ['delivered'],
-            'delivered' => [],
-            'cancelled' => [],
-        ];
-        if (! in_array($status, ['confirmed', 'preparing', 'shipping', 'delivered', 'cancelled'], true)) {
-            return ['success' => false, 'message' => __('حالة الطلب المحددة غير صالحة.'), 'error_code' => 422];
-        }
-        if (! $this->tableExists('clinic_store_orders')) {
-            return ['success' => false, 'message' => __('طلب المتجر غير موجود.'), 'error_code' => 404];
-        }
-
-        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($staff, $orderId, $status, $transitions) {
-            $order = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()
-                ->with('items')
-                ->where('clinic_id', $staff->clinic_id)
-                ->where(fn ($query) => $query->where('order_number', $orderId)
-                    ->orWhere('id', ctype_digit($orderId) ? (int) $orderId : 0))
-                ->lockForUpdate()
-                ->first();
-            if (! $order) {
-                return [null, 'missing'];
-            }
-            if (! in_array($status, $transitions[$order->status] ?? [], true)) {
-                return [null, 'invalid_transition'];
-            }
-            if ($status === 'cancelled') {
-                foreach ($order->items as $item) {
-                    if ($item->product_id) {
-                        \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()
-                            ->where('clinic_id', $staff->clinic_id)
-                            ->whereKey($item->product_id)
-                            ->increment('stock', $item->quantity);
-                    }
-                }
-            }
-            $order->update(['status' => $status]);
-
-            return [$order->fresh('items'), null];
-        });
-
-        [$order, $error] = $result;
-        if ($error === 'missing') {
-            return ['success' => false, 'message' => __('طلب المتجر رقم :order_id غير موجود أو لا يتبع لهذه العيادة.', ['order_id' => $orderId]), 'error_code' => 404];
-        }
-        if ($error === 'invalid_transition') {
-            return ['success' => false, 'message' => __('لا يمكن نقل الطلب من حالته الحالية إلى الحالة المطلوبة.'), 'error_code' => 422];
-        }
-
-        $this->logAction('store_order_updated', "تحديث حالة الطلب {$orderId} إلى '{$status}'.");
-        try {
-            $pushService = class_exists(\Modules\Notification\Services\PushNotificationService::class)
-                ? app(\Modules\Notification\Services\PushNotificationService::class)
-                : null;
-            if ($pushService && method_exists($pushService, 'notifyStoreOrderStatusChanged')) {
-                $pushService->notifyStoreOrderStatusChanged($order, $status);
-            }
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
-
-        return ['success' => true, 'message' => __('تم تحديث حالة الطلب :order_id.', ['order_id' => $orderId]), 'order' => $order->toArray()];
-    }
-
     public function storeCoupon(array $input): array
     {
         $staff = $this->authorizedClinicStaff('manage_coupons');
@@ -4071,156 +4026,6 @@ HTML;
         ];
     }
 
-    protected function getStoreProductsStorageKey(): string
-    {
-        $capabilities = $this->getClinicCapabilities();
-        $isPediatric = $capabilities['is_pediatric'];
-        $slug = $isPediatric ? 'ped' : ($capabilities['specialty_slug'] ?: 'general');
-
-        return 'store_products_data_'.$slug;
-    }
-
-    protected function getStoreOrdersStorageKey(): string
-    {
-        $capabilities = $this->getClinicCapabilities();
-        $isPediatric = $capabilities['is_pediatric'];
-        $slug = $isPediatric ? 'ped' : ($capabilities['specialty_slug'] ?: 'general');
-
-        return 'store_orders_data_'.$slug;
-    }
-
-    public function getStoreProductsAdminData(): array
-    {
-        $clinic = $this->getActiveClinic();
-        if (! $clinic || ! $this->tableExists('clinic_store_products')) {
-            return ['products_count' => 0, 'products' => []];
-        }
-
-        $products = \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()
-            ->where('clinic_id', $clinic->id)->orderByDesc('id')->get()
-            ->map(fn ($product) => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'name_en' => $product->name_en,
-                'category' => $product->category,
-                'category_en' => $product->category_en,
-                'description' => $product->description,
-                'description_en' => $product->description_en,
-                'price' => number_format((float) $product->price, 2, '.', '').__(' ج.م'),
-                'stock' => (int) $product->stock,
-                'image' => $product->image,
-                'features' => $product->features ?? [],
-                'features_en' => $product->features_en ?? [],
-                'is_visible' => (bool) $product->is_visible,
-            ])->values()->all();
-
-        return ['products_count' => count($products), 'products' => $products];
-    }
-
-    public function storeProduct(array $input): array
-    {
-        $clinic = $this->getActiveClinic();
-        if (! $clinic || ! $this->tableExists('clinic_store_products')) {
-            return ['success' => false, 'message' => __('قاعدة بيانات متجر العيادة غير جاهزة.'), 'error_code' => 503];
-        }
-        $cleanPrice = str_replace([',', ' ', __('ج.م'), 'EGP'], '', (string) $input['price']);
-        $product = \Modules\Clinic\Models\StoreProduct::create([
-            'clinic_id' => $clinic->id,
-            'name' => $input['name'],
-            'name_en' => \App\Support\LocalizationSanitizer::nullableString($input['name_en'] ?? null),
-            'category' => $input['category'] ?? __('مستلزمات عامة'),
-            'category_en' => \App\Support\LocalizationSanitizer::nullableString($input['category_en'] ?? null),
-            'description' => $input['description'] ?? null,
-            'description_en' => \App\Support\LocalizationSanitizer::nullableString($input['description_en'] ?? null),
-            'price' => (float) $cleanPrice,
-            'stock' => (int) ($input['stock'] ?? 10),
-            'features_en' => $this->normalizeLocalizedList($input['features_en'] ?? null),
-            'is_visible' => true,
-        ]);
-        $price = number_format((float) $product->price, 2).__(' ج.م');
-        $newProduct = ['id' => $product->id, 'name' => $product->name, 'category' => $product->category, 'price' => $price, 'stock' => $product->stock, 'is_visible' => true];
-
-        $this->logAction(
-            'store_product_created',
-            "إضافة منتج جديد لمتجر العيادة: '{$input['name']}' بسعر: '{$price}'."
-        );
-
-        return [
-            'success' => true,
-            'message' => __('تمت إضافة المنتج (:name) بنجاح إلى متجر العيادة 🛍️', ['name' => $input['name']]),
-            'product' => $newProduct,
-        ];
-    }
-
-    public function toggleProductVisibility(int|string $id): array
-    {
-        $clinic = $this->getActiveClinic();
-        $product = $clinic ? \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->whereKey($id)->first() : null;
-        if (! $product) {
-            return [
-                'success' => false,
-                'message' => __('المنتج غير موجود أو تم حذفه.'),
-                'error_code' => 404,
-            ];
-        }
-
-        $product->update(['is_visible' => ! $product->is_visible]);
-        $newStatus = (bool) $product->is_visible;
-        $newName = $product->name;
-        $statusLabel = $newStatus ? __('إظهار بالمتجر') : __('إخفاء من المتجر');
-
-        $this->logAction(
-            'store_product_visibility_toggled',
-            "تعديل حالة عرض المنتج '{$newName}' إلى: {$statusLabel}."
-        );
-
-        return [
-            'success' => true,
-            'message' => __('تم تحديث حالة عرض المنتج بنجاح (:status_label)', ['status_label' => $statusLabel]),
-            'is_visible' => $newStatus,
-        ];
-    }
-
-    public function updateProduct(int|string $id, array $input): array
-    {
-        $clinic = $this->getActiveClinic();
-        $product = $clinic ? \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->whereKey($id)->first() : null;
-        if (! $product) {
-            return ['success' => false, 'message' => __('المنتج غير موجود أو تم حذفه.'), 'error_code' => 404];
-        }
-        $cleanPrice = str_replace([',', ' ', __('ج.م'), 'EGP'], '', (string) $input['price']);
-        $updates = ['price' => (float) $cleanPrice, 'stock' => (int) $input['stock']];
-
-        // Only touch optional English fields when they were explicitly sent.
-        if (array_key_exists('name_en', $input)) {
-            $updates['name_en'] = \App\Support\LocalizationSanitizer::nullableString($input['name_en']);
-        }
-        if (array_key_exists('category_en', $input)) {
-            $updates['category_en'] = \App\Support\LocalizationSanitizer::nullableString($input['category_en']);
-        }
-        if (array_key_exists('description_en', $input)) {
-            $updates['description_en'] = \App\Support\LocalizationSanitizer::nullableString($input['description_en']);
-        }
-        if (array_key_exists('features_en', $input)) {
-            $updates['features_en'] = $this->normalizeLocalizedList($input['features_en']);
-        }
-
-        $product->update($updates);
-        $price = number_format((float) $product->price, 2).__(' ج.م');
-        $updatedProd = ['id' => $product->id, 'name' => $product->name, 'price' => $price, 'stock' => $product->stock, 'is_visible' => $product->is_visible];
-
-        $this->logAction(
-            'store_product_updated',
-            "تحديث سعر ومخزون المنتج '{$updatedProd['name']}' إلى سعر: {$price} ومخزون: {$input['stock']} قطعة."
-        );
-
-        return [
-            'success' => true,
-            'message' => __('تم تحديث بيانات ومخزون المنتج (:name) بنجاح 📦', ['name' => $updatedProd['name']]),
-            'product' => $updatedProd,
-        ];
-    }
-
     /**
      * Normalize an optional localized list from an array or newline-separated string.
      *
@@ -4262,37 +4067,6 @@ HTML;
         }
 
         return $payload;
-    }
-
-    public function getStoreOrdersAdminData(): array
-    {
-        $clinic = $this->getActiveClinic();
-        if ($clinic && $this->tableExists('clinic_store_orders')) {
-            $orders = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
-                ->where('clinic_id', $clinic->id)->latest()->limit(100)->get()
-                ->map(fn ($order) => [
-                    'id' => $order->order_number,
-                    'db_id' => $order->id,
-                    'customer' => $order->customer_name,
-                    'phone' => $order->customer_phone,
-                    'items' => $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->implode(__('، ')),
-                    'total' => number_format((float) $order->total, 2).__(' ج.م'),
-                    'status' => match ($order->status) {
-                        'confirmed' => __('تم تأكيد الطلب'), 'preparing' => __('قيد التجهيز'), 'shipping' => __('خرج للتوصيل'),
-                        'delivered' => __('تم التسليم'), 'cancelled' => __('ملغي'), default => __('بانتظار التأكيد'),
-                    },
-                    'status_key' => $order->status,
-                    'address' => $order->delivery_address,
-                    'date' => $order->created_at?->diffForHumans() ?? __('اليوم'),
-                ])->values()->all();
-
-            return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
-        }
-
-        return [
-            'pending_orders' => 0,
-            'orders' => [],
-        ];
     }
 
     public function getChatInboxData(): array

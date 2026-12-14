@@ -77,6 +77,8 @@
 
                     <form method="POST" action="{{ route('landing.contact') }}" class="space-y-5">
                         @csrf
+                        {{-- Left empty by people; bots that fill it are ignored. --}}
+                        <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><input type="text" name="website" tabindex="-1" autocomplete="off" value=""></div>
                         <div class="grid sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="lp-name" class="block text-xs font-extrabold mb-2">{{ $isAr ? 'الاسم الكامل' : 'Full Name' }} *</label>

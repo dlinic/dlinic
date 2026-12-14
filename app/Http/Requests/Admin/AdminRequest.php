@@ -57,12 +57,14 @@ class AdminRequest extends FormRequest
         $admin = $this->route('admin');
         $adminId = $admin ? $admin->id : null;
         $isEditingSelf = $admin instanceof User && $this->user()?->id === $admin->id;
+        // Email and phone are sign-in identifiers: changing your own needs your current password too.
+        $selfCredentialsChanging = $isEditingSelf && ($this->filled('password') || $this->selfIdentifiersChanging($admin));
 
         return [
             'name'                => ['required', 'string', 'max:91'],
             'email'               => ['required', 'email', 'max:100', Rule::unique(User::class, 'email')->ignore($adminId)],
             'password'            => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
-            'old_password'        => [$isEditingSelf && $this->filled('password') ? 'required' : 'nullable'],
+            'old_password'        => [$selfCredentialsChanging ? 'required' : 'nullable'],
             'phone'               => ['required', 'regex:/^01[0-9]{9}$/', Rule::unique(User::class, 'phone')->ignore($adminId)],
             'suspended'           => ['boolean'],
             'roles' => [$this->isMethod('post') ? 'present' : 'sometimes', 'array'],
@@ -73,8 +75,8 @@ class AdminRequest extends FormRequest
     protected function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            if ($this->filled('password')) {
-                $admin = $this->route('admin');
+            $admin = $this->route('admin');
+            if ($this->filled('password') || ($admin instanceof User && $this->selfIdentifiersChanging($admin))) {
                 $isEditingSelf = $admin instanceof User && $this->user()?->id === $admin->id;
 
                 if ($isEditingSelf && ! Hash::check((string) $this->input('old_password'), $admin->password)) {
@@ -107,4 +109,11 @@ class AdminRequest extends FormRequest
         ];
     }
 
+
+    private function selfIdentifiersChanging(User $admin): bool
+    {
+        return $this->input('email') !== $admin->email
+            || \App\Support\PhoneNormalizer::normalize(is_string($this->input('phone')) ? $this->input('phone') : '')
+                !== \App\Support\PhoneNormalizer::normalize((string) $admin->phone);
+    }
 }

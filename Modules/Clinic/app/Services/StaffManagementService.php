@@ -131,6 +131,10 @@ class StaffManagementService
             return $escalationGuard;
         }
 
+        if ($limit = \App\Support\ClinicLimits::staffLimitMessage((int) $doctor->clinic_id, (array) ($data['branch_ids'] ?? []))) {
+            return ['success' => false, 'status_code' => 422, 'message' => $limit];
+        }
+
         $enabledFeatureIds = $this->roleService->getEnabledFeatureIds((int) $doctor->clinic_id);
 
         $staff = DB::transaction(function () use ($data, $doctor) {
@@ -218,6 +222,11 @@ class StaffManagementService
                 'status_code' => 403,
                 'message'     => __('لا يمكن تعديل حسابات الأطباء من واجهة إدارة الطاقم.'),
             ];
+        }
+
+        if (array_key_exists('branch_ids', $data)
+            && ($limit = \App\Support\ClinicLimits::staffLimitMessage((int) $doctor->clinic_id, (array) ($data['branch_ids'] ?? []), (int) $staff->id))) {
+            return ['success' => false, 'status_code' => 422, 'message' => $limit];
         }
 
         if (isset($data['role_id'])) {
@@ -429,6 +438,12 @@ class StaffManagementService
                 'status_code' => 403,
                 'message'     => __('لا يمكن تعديل صلاحيات حساب الطبيب من هذه الواجهة.'),
             ];
+        }
+
+        // A staff member with "manage staff" can only hand out permissions they hold themselves.
+        // (A role shared with the actor is copied below, so only the permission ceiling applies.)
+        if ($denial = $this->roleService->authorizeRoleMutation($doctor, null, $permissions)) {
+            return $denial;
         }
 
         $enabledFeatureIds = $this->roleService->getEnabledFeatureIds((int) $doctor->clinic_id);

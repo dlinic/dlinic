@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Modules\Appointment\Models\Service;
-use Modules\Clinic\Models\StoreProduct;
 use Modules\ClinicVideo\Models\ClinicVideo;
 use Tests\TestCase;
 
@@ -68,17 +67,6 @@ class HasLocalizedAttributesTest extends TestCase
 
     public function test_array_json_attributes_localize_with_fallback(): void
     {
-        $product = new StoreProduct([
-            'features' => ['عربي 1', 'عربي 2'],
-            'features_en' => ['English 1'],
-        ]);
-
-        $this->assertSame(['English 1'], $product->localized('features', 'en'));
-        $this->assertSame(['عربي 1', 'عربي 2'], $product->localized('features', 'ar'));
-
-        $productWithoutEnglish = new StoreProduct(['features' => ['عربي 1']]);
-        $this->assertSame(['عربي 1'], $productWithoutEnglish->localized('features', 'en'));
-
         $video = new ClinicVideo(['hashtags' => ['#طب'], 'hashtags_en' => ['#medicine']]);
         $this->assertSame(['#medicine'], $video->localized('hashtags', 'en'));
 

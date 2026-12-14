@@ -58,7 +58,7 @@ class ChatController extends Controller
             ], 403);
         }
 
-        $paginated = $this->chatService->listConversations($user, $request->integer('per_page', 20));
+        $paginated = $this->chatService->listConversations($user, max(1, min(100, $request->integer('per_page', 20))));
 
         return $this->moduleApiResponse([
             'success' => true,
@@ -130,7 +130,7 @@ class ChatController extends Controller
         // Mark incoming messages as read when opening the conversation
         $this->chatService->markAsRead($conversation, $user);
 
-        $paginated = $this->chatService->getMessages($conversation, $request->integer('per_page', 30));
+        $paginated = $this->chatService->getMessages($conversation, max(1, min(100, $request->integer('per_page', 30))));
 
         return $this->moduleApiResponse([
             'success' => true,
@@ -421,6 +421,10 @@ class ChatController extends Controller
         }
 
         if ($request->query('format') === 'json') {
+            // Base64 in JSON holds the whole file in memory: refuse anything larger than an upload can be.
+            if ((int) \Illuminate\Support\Facades\Storage::disk($disk)->size($message->attachment_path) > 25 * 1024 * 1024) {
+                abort(413, __('الملف أكبر من أن يُحمَّل بهذه الطريقة.'));
+            }
             return $this->moduleApiResponse([
                 'success' => true,
                 'filename' => $message->file_name,

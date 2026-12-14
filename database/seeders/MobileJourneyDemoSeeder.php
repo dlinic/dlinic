@@ -20,11 +20,6 @@ use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Modules\Clinic\Models\DoctorAward;
 use Modules\Clinic\Models\DoctorCertificate;
 use Modules\Clinic\Models\Role;
-use Modules\Clinic\Models\StoreFavorite;
-use Modules\Clinic\Models\StoreOrder;
-use Modules\Clinic\Models\StoreOrderItem;
-use Modules\Clinic\Models\StoreProduct;
-use Modules\Clinic\Models\StoreReview;
 use Modules\Chat\Models\ChatConversation;
 use Modules\Chat\Models\ChatMessage;
 use Modules\Patient\Models\LabReport;
@@ -51,7 +46,7 @@ class MobileJourneyDemoSeeder extends Seeder
         $tenantManager->switchDatabase($clinic->getDatabaseName());
 
         try {
-            $requiredTables = ['clinic_staff', 'branches', 'services', 'schedules', 'appointments', 'patients', 'prescriptions', 'lab_reports', 'qa_categories', 'qa_questions', 'chat_conversations', 'chat_messages', 'video_calls', 'clinic_store_products', 'clinic_store_orders', 'medication_refill_requests', 'patient_dependents', 'mobile_patient_notifications'];
+            $requiredTables = ['clinic_staff', 'branches', 'services', 'schedules', 'appointments', 'patients', 'prescriptions', 'lab_reports', 'qa_categories', 'qa_questions', 'chat_conversations', 'chat_messages', 'video_calls', 'medication_refill_requests', 'patient_dependents', 'mobile_patient_notifications'];
             $missing = array_values(array_filter($requiredTables, fn (string $table) => ! Schema::connection('tenant')->hasTable($table)));
             if ($missing) {
                 throw new \RuntimeException('Tenant migrations are pending. Run `php artisan tenants:migrate --clinic='.$clinic->slug.'` before this seeder. Missing: '.implode(', ', $missing));
@@ -72,7 +67,6 @@ class MobileJourneyDemoSeeder extends Seeder
             $this->seedAppointments($clinic, $patient, $doctor, $branches->first(), $services->first());
             $this->seedQa($clinic, $patient, $doctor);
             $this->seedChat($clinic, $patient, $doctor);
-            $this->seedStore($clinic, $patient);
             $this->seedNotifications($clinic, $patient);
             $this->seedVideoSchedules($clinic, $doctor);
 
@@ -268,11 +262,6 @@ class MobileJourneyDemoSeeder extends Seeder
         );
     }
 
-    private function seedStore(Clinic $clinic, Patient $patient): void
-    {
-        $this->call(ClinicStoreSeeder::class);
-    }
-
     private function seedVideoSchedules(Clinic $clinic, ClinicStaff $doctor): void
     {
         if (! Schema::hasTable('video_calls_schedules')) {
@@ -340,33 +329,6 @@ class MobileJourneyDemoSeeder extends Seeder
                     'action_label' => 'عرض الوصفات',
                     'icon' => 'prescriptions',
                     'color' => 'indigo',
-                    'read_at' => null,
-                ]
-            );
-        }
-
-        $order = StoreOrder::withoutGlobalScopes()
-            ->where('clinic_id', $clinic->id)
-            ->where('patient_id', $patient->id)
-            ->where('order_number', 'DEMO-'.$clinic->id.'-DELIVERED')
-            ->first();
-
-        if ($order) {
-            MobilePatientNotification::withoutGlobalScopes()->updateOrCreate(
-                [
-                    'clinic_id' => $clinic->id,
-                    'patient_id' => $patient->id,
-                    'type' => 'store',
-                    'reference_type' => 'store_order',
-                    'reference_id' => $order->id,
-                ],
-                [
-                    'title' => 'طلب متجر تجريبي مكتمل',
-                    'message' => 'حالة الطلب '.$order->order_number.' مسجل كـ "'.$order->status.'" في بيانات العرض التجريبية.',
-                    'action_url' => '/mobile/store/orders-history',
-                    'action_label' => 'عرض سجل الطلبات',
-                    'icon' => 'local_shipping',
-                    'color' => 'blue',
                     'read_at' => null,
                 ]
             );

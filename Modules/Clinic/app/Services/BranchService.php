@@ -114,6 +114,9 @@ class BranchService
     public function store(array $data): Branch
     {
         return app(TenantManager::class)->runForClinicId((int) $data['clinic_id'], function () use ($data): Branch {
+            if ($limit = \App\Support\ClinicLimits::branchLimitMessage((int) $data['clinic_id'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['clinic_id' => $limit]);
+            }
             $branch = Branch::create($data);
 
             $this->activityLogService->log(

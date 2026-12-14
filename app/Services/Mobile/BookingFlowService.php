@@ -840,65 +840,6 @@ class BookingFlowService
     }
 
     /**
-     * Get Smart Waitlist Data
-     */
-    public function getWaitlistData(?int $clinicId = null): array
-    {
-        $patient = auth('patient')->user();
-        // A patient's clinical workspace comes from their account, never the query/session selector.
-        $targetClinicId = $patient?->clinic_id ?? $clinicId ?? session('active_clinic_id');
-
-        if ($patient) {
-            $waitlistEntry = \App\Models\AppointmentWaitlist::withoutGlobalScopes()
-                ->where('patient_id', $patient->id)
-                ->when($targetClinicId, fn ($q) => $q->where('clinic_id', $targetClinicId))
-                ->whereIn('status', ['pending', 'notified'])
-                ->latest()
-                ->first();
-
-            if ($waitlistEntry) {
-                $position = \App\Models\AppointmentWaitlist::withoutGlobalScopes()
-                    ->where('clinic_id', $waitlistEntry->clinic_id)
-                    ->when($waitlistEntry->doctor_id, fn ($q) => $q->where('doctor_id', $waitlistEntry->doctor_id))
-                    ->whereDate('preferred_date', $waitlistEntry->preferred_date->toDateString())
-                    ->where('status', 'pending')
-                    ->where('id', '<=', $waitlistEntry->id)
-                    ->count();
-
-                $doctor = $waitlistEntry->doctor;
-                $clinic = $waitlistEntry->clinic;
-
-                return [
-                    'registered' => true,
-                    'waitlist_id' => $waitlistEntry->id,
-                    'doctor_name' => $doctor?->localized('name') ?? $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
-                    'requested_date' => $waitlistEntry->preferred_date->translatedFormat('l d F Y'),
-                    'waitlist_position' => max(1, $position),
-                    'status' => $waitlistEntry->status === 'notified' ? __('mobile.backend.booking.vacant_slot_found') : __('mobile.backend.booking.on_smart_waitlist'),
-                    'alert_policy' => __('mobile.backend.booking.waitlist_notify_policy'),
-                ];
-            }
-        }
-
-        $clinic = $targetClinicId ? \App\Models\Clinic::find($targetClinicId) : \App\Models\Clinic::first();
-        $doctors = $clinic ? $clinic->staff()->where('staff_type', 'doctor')->get(['id', 'name', 'name_en']) : collect();
-        $services = $clinic ? $clinic->services()->where('is_active', true)->get(['id', 'title', 'title_en', 'price']) : collect();
-
-        return [
-            'registered' => false,
-            'waitlist_id' => null,
-            'clinic_id' => $clinic?->id,
-            'doctor_name' => $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
-            'requested_date' => null,
-            'waitlist_position' => null,
-            'status' => __('mobile.backend.booking.not_on_waitlist'),
-            'alert_policy' => __('mobile.backend.booking.waitlist_register_policy'),
-            'doctors' => $doctors,
-            'services' => $services,
-        ];
-    }
-
-    /**
      * Get Reschedule & Cancel Data
      */
     public function getRescheduleCancelData(?string $bookingCode = null, ?int $appointmentId = null): array

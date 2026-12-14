@@ -71,6 +71,12 @@ return [
     'timezone' => env('APP_TIMEZONE', 'Africa/Cairo'),
 
     /*
+    | The proxy in front of the app (Cloudflare, a load balancer): "*" or a comma list of IPs.
+    | Read here so it still works after `php artisan config:cache`.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

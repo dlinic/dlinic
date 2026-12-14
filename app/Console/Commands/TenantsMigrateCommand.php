@@ -52,14 +52,19 @@ class TenantsMigrateCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->info("Found {$clinics->count()} clinic(s) to migrate.");
+        // Many clinics share one database: migrate each database once, not once per clinic.
+        $databases = $clinics->groupBy(fn (Clinic $clinic) => (string) $clinic->getDatabaseName());
+        $this->info("Found {$clinics->count()} clinic(s) in {$databases->count()} database(s) to migrate.");
 
-        foreach ($clinics as $clinic) {
-            $dbName = $clinic->getDatabaseName();
+        $failed = 0;
+        foreach ($databases as $dbName => $clinicsInDb) {
+            $dbName = (string) $dbName;
             $this->line("──────────────────────────────────────────────────");
-            $this->info("Migrating Clinic [ID: {$clinic->id}] '{$clinic->name}' -> Database: '{$dbName}'");
+            $this->info("Migrating database '{$dbName}' ({$clinicsInDb->count()} clinic(s))");
 
             try {
+                $tenantManager->validateDatabaseIdentifier($dbName);
+
                 // Ensure database exists if MySQL
                 if (config('database.default') !== 'sqlite') {
                     DB::connection('central')->statement("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
@@ -70,11 +75,9 @@ class TenantsMigrateCommand extends Command
 
                 $command = $this->option('fresh') ? 'migrate:fresh' : 'migrate';
 
-                $migrationPaths = $tenantManager->getTenantMigrationPaths();
-
                 $params = [
                     '--database' => 'tenant',
-                    '--path'     => $migrationPaths,
+                    '--path'     => $tenantManager->getTenantMigrationPaths(),
                     '--force'    => true,
                 ];
 
@@ -82,17 +85,26 @@ class TenantsMigrateCommand extends Command
                     $params['--seed'] = true;
                 }
 
-                $this->call($command, $params);
+                if ($this->call($command, $params) !== self::SUCCESS) {
+                    throw new \RuntimeException("{$command} did not finish successfully.");
+                }
 
-                $this->info("✓ Successfully migrated database '{$dbName}' for clinic '{$clinic->slug}'.");
+                $this->info("✓ Successfully migrated database '{$dbName}'.");
             } catch (\Throwable $e) {
-                $this->error("✗ Failed migrating clinic '{$clinic->slug}': " . $e->getMessage());
+                $failed++;
+                $this->error("✗ Failed migrating database '{$dbName}': " . $e->getMessage());
             } finally {
                 $tenantManager->switchCentral();
             }
         }
 
         $this->line("──────────────────────────────────────────────────");
+        if ($failed > 0) {
+            // A failed database stops the deploy instead of shipping code against an old schema.
+            $this->error("{$failed} tenant database(s) failed to migrate.");
+
+            return self::FAILURE;
+        }
         $this->info("All tenant migrations completed.");
 
         return self::SUCCESS;

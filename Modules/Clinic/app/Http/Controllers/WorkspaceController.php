@@ -114,7 +114,8 @@ class WorkspaceController extends Controller
         try {
             $result = $this->workspaceService->switchWorkspaceClinic(
                 $user,
-                (int) $request->validated('clinic_id')
+                (int) $request->validated('clinic_id'),
+                $request->validated('password')
             );
         } catch (ValidationException $e) {
             return $this->moduleApiResponse([

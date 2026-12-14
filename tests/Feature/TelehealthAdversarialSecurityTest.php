@@ -161,6 +161,12 @@ class TelehealthAdversarialSecurityTest extends TestCase
             ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
         );
 
+        // Clinic B has video too, so the tests reach the clinic isolation checks themselves.
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinicB->id, 'feature_id' => $videoFeature->id],
+            ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
+
         ClinicVideoSetting::updateOrCreate(
             ['clinic_id' => $this->clinicA->id],
             ['is_enabled' => true, 'consultation_fee' => 300.00, 'duration_minutes' => 30, 'booking_mode' => 'auto_confirm']
@@ -330,5 +336,45 @@ class TelehealthAdversarialSecurityTest extends TestCase
             'payload' => ['sdp' => 'v=0'],
         ]);
         $signalResponse->assertStatus(401);
+    }
+
+    /**
+     * Another patient of the same clinic cannot cancel someone else's call (or read it back).
+     */
+    public function test_another_patient_cannot_cancel_someone_elses_video_call(): void
+    {
+        Sanctum::actingAs($this->patientB, ['*']);
+
+        $this->withHeaders(['X-Clinic-ID' => $this->clinicA->id])
+            ->postJson('/api/v1/video-calls/'.$this->videoCallA->id.'/cancel', ['reason' => 'محاولة إلغاء مكالمة مريض آخر'])
+            ->assertStatus(404)
+            ->assertJsonPath('success', false)
+            ->assertJsonMissingPath('data');
+
+        $this->assertSame('confirmed', $this->videoCallA->refresh()->call_status);
+        $this->assertSame('confirmed', $this->appointmentA->refresh()->status);
+    }
+
+    /**
+     * A staff member without the booking or call permission cannot cancel a call or see its details.
+     */
+    public function test_staff_without_call_permissions_cannot_cancel_or_view_a_call(): void
+    {
+        $role = Role::create(['clinic_id' => $this->clinicA->id, 'name' => 'تمريض', 'slug' => 'nurse-a', 'is_default' => false]);
+        $nurse = ClinicStaff::create([
+            'clinic_id' => $this->clinicA->id, 'role_id' => $role->id, 'name' => 'ممرضة',
+            'phone' => '01055556666', 'password' => bcrypt('password123'), 'staff_type' => 'nurse',
+            'kyc_status' => 'approved', 'is_active' => true,
+        ]);
+        Sanctum::actingAs($nurse, ['*']);
+
+        $this->withHeaders(['X-Clinic-ID' => $this->clinicA->id])
+            ->getJson('/api/v1/video-calls/'.$this->videoCallA->id)
+            ->assertStatus(404);
+        $this->withHeaders(['X-Clinic-ID' => $this->clinicA->id])
+            ->postJson('/api/v1/video-calls/'.$this->videoCallA->id.'/cancel', ['reason' => 'إلغاء بدون صلاحية'])
+            ->assertStatus(404);
+
+        $this->assertSame('confirmed', $this->videoCallA->refresh()->call_status);
     }
 }

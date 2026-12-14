@@ -179,8 +179,24 @@ return [
     */
 
     'custom' => [
-        'attribute-name' => [
-            'rule-name' => 'custom-message',
+        'phone' => [
+            'required' => 'The phone number is required.',
+        ],
+        'password' => [
+            'required' => 'The password is required.',
+            'min' => 'The password must be at least 6 characters.',
+            'confirmed' => 'The password confirmation does not match.',
+        ],
+        'otp_code' => [
+            'required' => 'The verification code is required.',
+            'size' => 'The verification code must be 6 digits.',
+        ],
+        'terms_accepted' => [
+            'required' => 'You must accept the terms and conditions to create an account.',
+            'accepted' => 'You must accept the terms and conditions to create an account.',
+        ],
+        'purpose' => [
+            'in' => 'The selected purpose is not valid.',
         ],
     ],
 
@@ -195,6 +211,23 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'name' => 'name',
+        'phone' => 'phone number',
+        'email' => 'email address',
+        'password' => 'password',
+        'password_confirmation' => 'password confirmation',
+        'otp_code' => 'verification code',
+        'terms_accepted' => 'terms and conditions',
+        'clinic_id' => 'clinic',
+        'purpose' => 'purpose',
+        'token' => 'token',
+        'short_code' => 'short code',
+        'age' => 'age',
+        'gender' => 'gender',
+        'device_token' => 'device ID',
+        'platform' => 'platform',
+        'remember_me' => 'remember me',
+    ],
 
 ];

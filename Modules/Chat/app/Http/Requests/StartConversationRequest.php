@@ -19,7 +19,9 @@ class StartConversationRequest extends FormRequest
         // If the user is ClinicStaff, patient_id is required.
         if ($this->user() instanceof ClinicStaff) {
             return [
-                'patient_id' => ['required', 'integer', 'exists:patients,id'],
+                // Only a patient of the staff member's own clinic.
+                'patient_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('patients', 'id')
+                    ->where('clinic_id', (int) $this->user()->clinic_id)],
             ];
         }
 

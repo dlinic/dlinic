@@ -21,12 +21,24 @@ class EnsureClinicFeatureEnabled
      */
     public function handle(Request $request, Closure $next, string $featureKey): Response
     {
-        // The store is switched off for everyone, even when no clinic is selected.
-        if (in_array($featureKey, ['clinic-store', 'store'], true) && ! config('dlinic.store_enabled', false)) {
+        // The clinic store was removed from the product.
+        if (in_array($featureKey, ['clinic-store', 'store'], true)) {
             abort(404);
         }
 
-        $clinic = $this->resolveCurrentClinic($request);
+        $isApi = $request->is('api/*');
+        // On the API the clinic comes from the signed-in token (never a header the caller picks),
+        // and a request whose clinic is unknown is refused.
+        $tenant = $isApi ? $this->tenantManager->getTenant() : null;
+        $clinic = $tenant instanceof Clinic ? $tenant : ($isApi ? null : $this->resolveCurrentClinic($request));
+        if ($isApi && ! $clinic) {
+            return response()->json([
+                'success' => false,
+                'message' => __('هذه الميزة غير مفعلة في اشتراك العيادة الحالي.'),
+                'code' => 'FEATURE_DISABLED',
+                'feature' => $featureKey,
+            ], 403);
+        }
 
         if ($clinic && ! $clinic->hasFeature($featureKey)) {
             if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {

@@ -123,6 +123,22 @@ abstract class TestCase extends BaseTestCase
         return $response;
     }
 
+    /** Turn on paid features for a clinic, as the clinic's package would. */
+    protected function enableClinicFeatureKeys(int $clinicId, array $keys): void
+    {
+        foreach ($keys as $key) {
+            $feature = \App\Models\Feature::firstOrCreate(
+                ['key' => $key],
+                ['name' => $key, 'description' => $key, 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+            );
+            \App\Models\ClinicFeature::updateOrCreate(
+                ['clinic_id' => $clinicId, 'feature_id' => $feature->id],
+                ['price' => 0, 'is_enabled' => true, 'is_active' => true]
+            );
+        }
+        \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches($clinicId);
+    }
+
     public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
     {
         parent::actingAs($user, $guard);

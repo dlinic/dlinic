@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Modules\Clinic\Models\ClinicFeature;
 use Modules\Clinic\Models\ClinicPolicy;
-use Modules\Clinic\Models\StoreProduct;
 use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
 use Tests\TestCase;
@@ -43,7 +42,6 @@ class BilingualPatientViewsTest extends TestCase
 
     private Service $service;
 
-    private StoreProduct $product;
 
     private QaCategory $qaCategory;
 
@@ -160,21 +158,6 @@ class BilingualPatientViewsTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->product = StoreProduct::create([
-            'clinic_id' => $this->clinic->id,
-            'name' => 'جهاز قياس الضغط',
-            'name_en' => 'Blood Pressure Monitor',
-            'category' => 'أجهزة قياس',
-            'category_en' => 'Measurement Devices',
-            'description' => 'جهاز رقمي لقياس الضغط',
-            'description_en' => 'Digital blood pressure monitor',
-            'features' => ['شاشة كبيرة'],
-            'features_en' => ['Large display'],
-            'price' => 450,
-            'stock' => 10,
-            'is_visible' => true,
-        ]);
-
         $this->qaCategory = QaCategory::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'أسئلة عامة',
@@ -284,11 +267,6 @@ class BilingualPatientViewsTest extends TestCase
             ->assertSee('Main Branch')
             ->assertSee('Dr. Ahmed Salem');
 
-        $this->get($this->uri('/mobile/store'))
-            ->assertOk()
-            ->assertSee('Blood Pressure Monitor')
-            ->assertSee('Measurement Devices');
-
         $this->get($this->uri('/mobile/telehealth/qa'))
             ->assertOk()
             ->assertSee('What is the question?')
@@ -334,12 +312,6 @@ class BilingualPatientViewsTest extends TestCase
             'instructions_en' => null,
         ]);
         $this->category->update(['name_en' => null]);
-        $this->product->update([
-            'name_en' => null,
-            'category_en' => null,
-            'description_en' => null,
-            'features_en' => null,
-        ]);
         $this->qaCategory->update(['name_en' => null]);
         $this->question->update([
             'question_en' => null,
@@ -389,11 +361,6 @@ class BilingualPatientViewsTest extends TestCase
             ->assertSee('سيرة الطبيب')
             ->assertSee('استشارة قلب');
 
-        $this->get($this->uri('/mobile/store'))
-            ->assertOk()
-            ->assertSee('جهاز قياس الضغط')
-            ->assertSee('أجهزة قياس');
-
         $this->get($this->uri('/mobile/telehealth/qa'))
             ->assertOk()
             ->assertSee('ما هو السؤال؟')
@@ -436,11 +403,6 @@ class BilingualPatientViewsTest extends TestCase
             ->assertSee('استشارة قلب')
             ->assertSee('الفرع الرئيسي');
 
-        $this->get($this->uri('/mobile/store', 'ar'))
-            ->assertOk()
-            ->assertSee('جهاز قياس الضغط')
-            ->assertSee('أجهزة قياس');
-
         $this->get($this->uri('/mobile/telehealth/qa', 'ar'))
             ->assertOk()
             ->assertSee('ما هو السؤال؟')
@@ -465,52 +427,6 @@ class BilingualPatientViewsTest extends TestCase
             ->assertSee('<html lang="ar" dir="rtl"', false)
             ->assertSee('عيادة النور')
             ->assertDontSee('Noor Clinic');
-    }
-
-    public function test_store_checkout_snapshots_english_product_name_and_preserves_localized_history(): void
-    {
-        $this->actingAs($this->patient, 'patient');
-
-        $this->postJson('/mobile/store/cart/items', [
-            'clinic_id' => $this->clinic->id,
-            'product_id' => $this->product->id,
-            'quantity' => 2,
-        ])->assertOk()->assertJsonPath('success', true);
-
-        $checkout = $this->postJson('/mobile/store/checkout', [
-            'clinic_id' => $this->clinic->id,
-            'customer_name' => $this->patient->name,
-            'customer_phone' => $this->patient->phone,
-            'delivery_address' => 'Cairo',
-        ]);
-
-        $checkout->assertOk()->assertJsonPath('success', true);
-        $orderNumber = (string) $checkout->json('order.id');
-        $this->assertNotSame('', $orderNumber);
-
-        $orderId = \Modules\Clinic\Models\StoreOrder::where('order_number', $orderNumber)->value('id');
-        $this->assertDatabaseHas('clinic_store_order_items', [
-            'order_id' => $orderId,
-            'product_id' => $this->product->id,
-            'product_name' => 'جهاز قياس الضغط',
-            'product_name_en' => 'Blood Pressure Monitor',
-            'quantity' => 2,
-        ]);
-
-        // Mutating the source catalog must not rewrite the historical order snapshot.
-        $this->product->update([
-            'name' => 'جهاز قياس ضغط محدث',
-            'name_en' => 'Updated Blood Pressure Monitor',
-        ]);
-
-        $this->get('/mobile/store/order-tracking?'.http_build_query([
-            'clinic_id' => $this->clinic->id,
-            'order_id' => $orderNumber,
-            'lang' => 'en',
-        ]))
-            ->assertOk()
-            ->assertSee('Blood Pressure Monitor')
-            ->assertDontSee('Updated Blood Pressure Monitor');
     }
 
     private function uri(string $path, string $lang = 'en'): string

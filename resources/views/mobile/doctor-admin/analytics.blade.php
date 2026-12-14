@@ -178,23 +178,6 @@
                             <div class="bg-indigo-500 h-1.5 rounded-full transition-all" style="width: {{ $data['revenue']['telehealth_percent'] }}%"></div>
                         </div>
                     </div>
-
-                    {{-- مبيعات متجر العيادة والمنتجات الطبية --}}
-                    <div class="space-y-1">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="font-bold text-clinic-text flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                <span>{{ __('متجر العيادة والمستلزمات (') }}{{ $data['revenue']['store_orders_count'] }} {{ __('طلب)') }}</span>
-                            </span>
-                            <div class="flex items-center gap-2">
-                                <span class="font-mono text-clinic-muted text-[10px]">({{ $data['revenue']['store_percent'] }}%)</span>
-                                <span class="font-mono font-bold text-clinic-text">{{ $data['revenue']['store_fmt'] }}</span>
-                            </div>
-                        </div>
-                        <div class="w-full bg-clinic-bg-subtle rounded-full h-1.5 overflow-hidden">
-                            <div class="bg-emerald-500 h-1.5 rounded-full transition-all" style="width: {{ $data['revenue']['store_percent'] }}%"></div>
-                        </div>
-                    </div>
                 </div>
             </div>
 

@@ -212,7 +212,7 @@
                                     </button>
                                     @else
                                     <!-- زر إدخال المريض (أيقونة فقط) -->
-                                    <button type="button" onclick="admitPatientToRoom('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('دخول غرفة الكشف') }}">
+                                    <button type="button" onclick="admitPatientToRoom(@js((string) $qp['ticket']), @js((string) $qp['name']), @js((string) ($qp['id'] ?? '')))" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('دخول غرفة الكشف') }}">
                                         <span class="material-symbols-outlined text-[17px]">meeting_room</span>
                                     </button>
                                     @endif
@@ -449,6 +449,11 @@
             }
         }
 
+        // Patients write their own name, allergies and notes: never put them in HTML unescaped.
+        function qmEsc(value) {
+            return String(value ?? '').replace(/[&<>"'`]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;", "`": "&#96;" }[ch]));
+        }
+
         async function openEmrModal(patientId, patientName) {
             const modal = document.getElementById('emr-modal');
             const card = document.getElementById('emr-modal-card');
@@ -479,7 +484,7 @@
                 const res = await fetch(`/mobile/doctor-admin/patients/${patientId}/emr/quick`);
                 const json = await res.json();
                 if (!json.success || !json.patient) {
-                    content.innerHTML = `<div class="p-4 text-center text-rose-500 text-xs font-bold">${json.message || {{ \Illuminate\Support\Js::from(__('تعذر تحميل الملف السريري.')) }}}</div>`;
+                    content.innerHTML = `<div class="p-4 text-center text-rose-500 text-xs font-bold">${qmEsc(json.message) || {{ \Illuminate\Support\Js::from(__('تعذر تحميل الملف السريري.')) }}}</div>`;
                     return;
                 }
 
@@ -489,7 +494,7 @@
                          <span class="material-symbols-outlined text-[18px] text-rose-600 shrink-0">warning</span>
                          <div>
                             <strong class="font-black block">${ {{ \Illuminate\Support\Js::from(__('تحذير الحساسية الدوائية والغذائية:')) }} }</strong>
-                            <p class="font-bold">${p.allergies}</p>
+                            <p class="font-bold">${qmEsc(p.allergies)}</p>
                          </div>
                        </div>`
                     : `<div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2 flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">
@@ -502,7 +507,7 @@
                     chronicHtml = `<div class="space-y-1">
                         <span class="text-[10px] font-bold text-clinic-muted block">${ {{ \Illuminate\Support\Js::from(__('الأمراض والحالات المزمنة:')) }} }</span>
                         <div class="flex flex-wrap gap-1">
-                            ${p.chronic_conditions.map(c => `<span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 border border-amber-500/20 text-[10px] font-bold">${c}</span>`).join('')}
+                            ${p.chronic_conditions.map(c => `<span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 border border-amber-500/20 text-[10px] font-bold">${qmEsc(c)}</span>`).join('')}
                         </div>
                     </div>`;
                 }
@@ -514,8 +519,8 @@
                         <div class="space-y-1.5 max-h-32 overflow-y-auto">
                             ${json.appointments.slice(0, 3).map(a => `
                                 <div class="bg-clinic-bg-subtle p-2 rounded-xl border border-clinic-border/60 text-[11px] flex items-center justify-between">
-                                    <span class="font-bold text-clinic-text">${a.date}</span>
-                                    <span class="text-[10px] text-clinic-muted">${a.status_label}</span>
+                                    <span class="font-bold text-clinic-text">${qmEsc(a.date)}</span>
+                                    <span class="text-[10px] text-clinic-muted">${qmEsc(a.status_label)}</span>
                                 </div>
                             `).join('')}
                         </div>
@@ -525,9 +530,9 @@
                 content.innerHTML = `
                     <div class="space-y-3">
                         <div class="flex items-center justify-between text-xs font-bold text-clinic-muted border-b border-clinic-border/50 pb-2">
-                            <span>${ {{ \Illuminate\Support\Js::from(__('السن:')) }} } <strong class="text-clinic-text">${p.age}</strong></span>
-                            <span>${ {{ \Illuminate\Support\Js::from(__('الفصيلة:')) }} } <strong class="text-clinic-text">${p.blood_type}</strong></span>
-                            <span>${ {{ \Illuminate\Support\Js::from(__('الهاتف:')) }} } <strong class="text-clinic-text">${p.phone}</strong></span>
+                            <span>${ {{ \Illuminate\Support\Js::from(__('السن:')) }} } <strong class="text-clinic-text">${qmEsc(p.age)}</strong></span>
+                            <span>${ {{ \Illuminate\Support\Js::from(__('الفصيلة:')) }} } <strong class="text-clinic-text">${qmEsc(p.blood_type)}</strong></span>
+                            <span>${ {{ \Illuminate\Support\Js::from(__('الهاتف:')) }} } <strong class="text-clinic-text">${qmEsc(p.phone)}</strong></span>
                         </div>
                         ${allergiesHtml}
                         ${chronicHtml}
@@ -740,7 +745,7 @@
                             <span class="material-symbols-outlined text-[15px]">chat</span>
                             <span>${ {{ \Illuminate\Support\Js::from(__('المحادثة')) }} }</span>
                         </a>` : ''}
-                        <button type="button" onclick="finishExamination('${ticket}', '${name}', '${id || ''}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إنهاء الكشف والخروج')) }} }">
+                        <button type="button" onclick="finishExamination(${qmEsc(JSON.stringify(String(ticket ?? '')))}, ${qmEsc(JSON.stringify(String(name ?? '')))}, ${qmEsc(JSON.stringify(String(id || '')))})" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إنهاء الكشف والخروج')) }} }">
                             <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                         </button>
                     `;

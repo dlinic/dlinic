@@ -28,7 +28,7 @@ Route::get('/landing/locale/{locale}', [\App\Http\Controllers\LandingController:
     ->whereIn('locale', ['ar', 'en'])
     ->name('landing.locale');
 Route::post('/landing/contact', [\App\Http\Controllers\LandingController::class, 'submitContact'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:3,5')
     ->name('landing.contact');
 
 Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
@@ -82,7 +82,7 @@ Route::group([
             Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
             Route::put('/profile', [AdminProfileController::class, 'update'])->middleware('throttle:sensitive-action')->name('profile.update');
             Route::post('/profile/two-factor/prepare', [AdminProfileController::class, 'prepareTwoFactor'])->name('profile.two-factor.prepare');
-            Route::post('/profile/two-factor/confirm', [AdminProfileController::class, 'confirmTwoFactor'])->name('profile.two-factor.confirm');
+            Route::post('/profile/two-factor/confirm', [AdminProfileController::class, 'confirmTwoFactor'])->middleware('throttle:sensitive-action')->name('profile.two-factor.confirm');
             Route::post('/profile/two-factor/recovery-codes', [AdminProfileController::class, 'regenerateRecoveryCodes'])->middleware('throttle:sensitive-action')->name('profile.two-factor.recovery-codes');
             Route::delete('/profile/two-factor', [AdminProfileController::class, 'disableTwoFactor'])->middleware('throttle:sensitive-action')->name('profile.two-factor.disable');
 

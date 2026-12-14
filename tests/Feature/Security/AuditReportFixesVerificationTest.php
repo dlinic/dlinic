@@ -37,6 +37,7 @@ class AuditReportFixesVerificationTest extends TestCase
     private function createClinicFixtures(): array
     {
         $clinic = Clinic::factory()->create(['status' => 'active']);
+        $this->enableClinicFeatureKeys((int) $clinic->id, ['medical-chat', 'video-consultations']);
         $branchA = Branch::factory()->create(['clinic_id' => $clinic->id, 'status' => 'active']);
         $branchB = Branch::factory()->create(['clinic_id' => $clinic->id, 'status' => 'active']);
         $doctor = ClinicStaff::factory()->create([

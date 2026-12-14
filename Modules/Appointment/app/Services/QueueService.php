@@ -914,7 +914,7 @@ class QueueService
         }
 
         // One ring at a time: a double tap does not buzz the patient twice.
-        if (! \Illuminate\Support\Facades\Cache::add('queue_bell:'.$appointment->id, true, 30)) {
+        if (! \Illuminate\Support\Facades\Cache::add('queue_bell:'.(int) $appointment->clinic_id.':'.$appointment->id, true, 30)) {
             return ['success' => false, 'status_code' => 429, 'message' => __('تم تنبيه المريض للتو، انتظر قليلاً قبل التنبيه مرة أخرى.')];
         }
 

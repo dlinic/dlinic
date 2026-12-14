@@ -6,7 +6,6 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * The on/off switches a doctor sets on the "payment methods" screen
@@ -37,7 +36,7 @@ final class ClinicPaymentToggles
         }
 
         try {
-            if (! Schema::hasTable('clinic_settings')) {
+            if (! \App\Support\TableCheck::exists('clinic_settings')) {
                 return [];
             }
             $raw = DB::table('clinic_settings')
@@ -45,8 +44,11 @@ final class ClinicPaymentToggles
                 ->where('key', 'clinic_payment_methods')
                 ->value('value');
             $decoded = is_string($raw) ? json_decode($raw, true) : null;
+            $toggles = is_array($decoded) ? $decoded : [];
+            // Kept like DoctorAdminHubService::setClinicState keeps it (that save replaces it).
+            Cache::put($cacheKey, $toggles, now()->addDays(30));
 
-            return is_array($decoded) ? $decoded : [];
+            return $toggles;
         } catch (\Throwable) {
             return [];
         }

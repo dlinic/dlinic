@@ -968,6 +968,22 @@ class AppointmentService
      */
     public function rejectAppointment(int $id, $actingUser, ?string $reason): array
     {
+        // One rejection at a time per booking: two quick taps must not refund twice.
+        $clinicKey = $actingUser instanceof ClinicStaff ? (int) $actingUser->clinic_id : 0;
+        $lock = Cache::lock('appointment-reject:'.$clinicKey.':'.$id, 60);
+        if (! $lock->get()) {
+            return $this->error(409, __('جاري تنفيذ طلب آخر على هذا الحجز، حاول مرة أخرى بعد لحظات.'));
+        }
+
+        try {
+            return $this->rejectAppointmentLocked($id, $actingUser, $reason);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function rejectAppointmentLocked(int $id, $actingUser, ?string $reason): array
+    {
         $appointment = $this->findForStaff($id, $actingUser);
         if (isset($appointment['success'])) {
             return $appointment;
@@ -1708,6 +1724,7 @@ class AppointmentService
         $moveNeedsApproval = ($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
             && $this->onlineMoveNeedsApproval($appointment);
 
+        try {
         $updated = DB::transaction(function () use (
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
             $newDate, $formattedStart, $formattedEnd, $data,
@@ -1864,7 +1881,8 @@ class AppointmentService
                     'state' => 'booked', 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 if ((int) $inserted !== 1) {
-                    return 'reservation_conflict';
+                    // Roll the whole move back: the appointment and call were already updated above.
+                    throw new \Modules\Appointment\Exceptions\SlotReservationConflictException();
                 }
             }
 
@@ -1935,6 +1953,9 @@ class AppointmentService
 
             return true;
         });
+        } catch (\Modules\Appointment\Exceptions\SlotReservationConflictException) {
+            $updated = 'reservation_conflict';
+        }
 
         if ($updated === 'invalid_state') {
             return $this->error(400, __('لا يمكن إعادة جدولة موعد بهذه الحالة.'));
@@ -4304,7 +4325,7 @@ class AppointmentService
                 ->with(['branch', 'doctor', 'patient', 'clinic'])
                 ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->where('status', 'confirmed')
-                ->whereDate('appointment_date', $tomorrowDate)
+                ->where('appointment_date', $tomorrowDate)
                 ->whereNull('attendance_reminder_24h_sent_at')
                 ->get();
 
@@ -4330,7 +4351,7 @@ class AppointmentService
                 ->with(['branch', 'doctor', 'patient', 'clinic'])
                 ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->where('status', 'confirmed')
-                ->whereDate('appointment_date', $todayDate)
+                ->where('appointment_date', $todayDate)
                 ->when(
                     $maxTimeStr >= $minTimeStr,
                     fn ($q) => $q->whereBetween('start_time', [$minTimeStr, $maxTimeStr]),
@@ -4349,7 +4370,7 @@ class AppointmentService
                     ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                     ->where('status', 'confirmed')
                     ->where('consultation_type', 'video_call')
-                    ->whereDate('appointment_date', $todayDate)
+                    ->where('appointment_date', $todayDate)
                     ->where('start_time', '>', $now->format('H:i:s'))
                     ->whereNull('attendance_reminder_2h_sent_at')
                     ->get();
@@ -4564,9 +4585,11 @@ class AppointmentService
                     return $this->error(422, __('لا يوجد مبلغ مستحق للتحصيل.'));
                 }
 
+                // A deposit already paid online keeps its online method, so a later cancellation
+                // still refunds that deposit through Paymob; only an all-cash booking becomes cash.
                 $appointment->update([
                     'payment_status' => 'paid',
-                    'payment_method' => 'cash',
+                    'payment_method' => $paidAmount > 0.0 ? $appointment->payment_method : 'cash',
                     'paid_amount' => round($paidAmount + $amountDue, 2),
                     'remaining_amount' => 0.0,
                     'payment_deadline_at' => null,

@@ -73,12 +73,14 @@ class VideoCallController extends Controller
         }
 
         if ($request->filled('date')) {
-            $query->whereDate('call_date', $request->date);
+            // A plain comparison keeps the date index usable (DATE() around the column does not).
+            $date = (string) $request->date;
+            preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $query->where('call_date', $date) : $query->whereDate('call_date', $date);
         }
 
         $calls = $query->orderBy('call_date', 'desc')
             ->orderBy('start_time', 'desc')
-            ->paginate((int) $request->input('per_page', 15));
+            ->paginate(max(1, min(100, (int) $request->input('per_page', 15))));
 
         return $this->moduleApiResponse([
             'success' => true,
@@ -111,7 +113,13 @@ class VideoCallController extends Controller
 
         $videoCall = $query->first();
 
-        if (! $videoCall) {
+        // Staff see a call's patient phone, room and payment only with the call or booking permission.
+        $staffMaySee = ! ($user instanceof ClinicStaff)
+            || $user->staff_type === 'doctor'
+            || $user->hasPermission('join_video_calls')
+            || $user->hasPermission('manage_appointments');
+
+        if (! $videoCall || ! $staffMaySee) {
             return $this->moduleApiResponse([
                 'success' => false,
                 'message' => __('تفاصيل مكالمة الفيديو غير موجودة.'),

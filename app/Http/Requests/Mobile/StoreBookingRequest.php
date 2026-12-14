@@ -21,6 +21,11 @@ class StoreBookingRequest extends FormRequest
         if ($this->has('consultation_type') && in_array($this->input('consultation_type'), ['online', 'video'], true)) {
             $this->merge(['consultation_type' => 'video_call']);
         }
+
+        // A phone typed in Arabic digits (٠١٠…) counts as the same number in English digits.
+        if (is_string($this->input('patient_phone')) && trim((string) $this->input('patient_phone')) !== '') {
+            $this->merge(['patient_phone' => \App\Support\PhoneNormalizer::normalize((string) $this->input('patient_phone'))]);
+        }
     }
 
     /**

@@ -459,7 +459,6 @@ class CachingAndProductionReadinessTest extends TestCase
 
         // Converted mobile shortcut redirects & doctor-profile work cleanly
         $this->get('/mobile/doctor-profile')->assertOk();
-        $this->get('/mobile/waitlist')->assertRedirect(route('mobile.booking.waitlist'));
         $this->get('/mobile/reports')->assertRedirect(route('mobile.profile.lab-reports'));
         $this->get('/mobile/nutrition')->assertRedirect(route('mobile.profile.diet-instructions'));
         $this->get('/mobile/branches')->assertRedirect(route('mobile.doctor-profile'));

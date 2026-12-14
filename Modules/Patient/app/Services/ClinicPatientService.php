@@ -72,12 +72,17 @@ class ClinicPatientService
         $latestAppointments = [];
 
         if (! empty($patientIds)) {
-            $latestRows = Appointment::with(['branch:id,name'])
+            // Only each patient's latest appointment is needed: rank them in the database
+            // instead of loading every past visit of 20 patients into memory.
+            $ranked = Appointment::query()
                 ->where('clinic_id', $clinicId)
                 ->whereIn('patient_id', $patientIds)
                 ->when($isDoctor, fn ($appointments) => $access->scopeAppointmentsForDoctor($appointments, $staff, $clinicId))
-                ->orderBy('appointment_date', 'desc')
-                ->orderBy('start_time', 'desc')
+                ->selectRaw('id, ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY appointment_date DESC, start_time DESC) AS visit_rank');
+            $latestIds = \Illuminate\Support\Facades\DB::connection((new Appointment)->getConnectionName())
+                ->query()->fromSub($ranked, 'ranked')->where('visit_rank', 1)->pluck('id');
+            $latestRows = Appointment::with(['branch:id,name'])
+                ->whereIn('id', $latestIds)
                 ->get()
                 ->groupBy('patient_id');
 

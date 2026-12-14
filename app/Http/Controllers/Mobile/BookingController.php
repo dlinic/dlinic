@@ -50,10 +50,13 @@ class BookingController extends Controller
             }
             $actor = auth('patient')->user() ?? $request->user();
             abort_unless($actor instanceof Patient, 401, __('mobile.backend.booking.login_to_reschedule'));
+            // The patient's own booking, or one a guardian made for a family member.
             $rescheduleAppointment = \Modules\Appointment\Models\Appointment::whereKey((int) $rescheduleId)
-                ->where('patient_id', $actor->id)
                 ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
                 ->first();
+            if ($rescheduleAppointment && ! \App\Support\Family\FamilyAccess::canActOnAppointment($actor, $rescheduleAppointment)) {
+                $rescheduleAppointment = null;
+            }
             abort_unless($rescheduleAppointment, 404, __('mobile.backend.booking.appointment_not_reschedulable'));
             $activeClinicId = $rescheduleAppointment->clinic_id;
         }
@@ -301,10 +304,12 @@ class BookingController extends Controller
             $actor = auth('patient')->user() ?? $request->user() ?? auth('sanctum')->user()
                 ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
             if ($actor instanceof Patient) {
-                $excludeAppointmentId = \Modules\Appointment\Models\Appointment::whereKey((int) $rawRescheduleId)
-                    ->where('patient_id', $actor->id)
+                $moving = \Modules\Appointment\Models\Appointment::whereKey((int) $rawRescheduleId)
                     ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
-                    ->value('id');
+                    ->first();
+                $excludeAppointmentId = $moving && \App\Support\Family\FamilyAccess::canActOnAppointment($actor, $moving)
+                    ? (int) $moving->id
+                    : null;
             }
         }
 

@@ -107,10 +107,14 @@
                 method: 'POST',
                 headers: headers,
                 body: JSON.stringify(data)
-            }).then(r => r.json()).then(res => {
+            }).then(r => r.json().then(res => ({ ok: r.ok, res }))).then(({ ok, res }) => {
+                if (!ok || !res || res.success === false) {
+                    if (window.showToast) window.showToast((res && res.message) || {{ \Illuminate\Support\Js::from(__('تعذر حفظ الإعدادات، حاول مرة أخرى.')) }}, 'error');
+                    return;
+                }
                 if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تم حفظ وتحديث إعدادات الميزات بنجاح وتوثيقها ⚙️')) }}, 'success');
             }).catch(() => {
-                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تم حفظ وتحديث إعدادات الميزات بنجاح ⚙️')) }}, 'success');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تعذر حفظ الإعدادات، حاول مرة أخرى.')) }}, 'error');
             });
         }
     </script>

@@ -482,10 +482,27 @@ class VideoCallBookingService
      */
     public function cancelBooking(int $videoCallId, string $cancelledByType, int $cancelledById, string $reason): array
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $reason) {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $reason, $cancelledByType, $cancelledById) {
             $videoCall = VideoCall::where('id', $videoCallId)->lockForUpdate()->first();
             if (!$videoCall) {
                 return ['success' => false, 'message' => __('الموعد غير موجود.'), 'status_code' => 404];
+            }
+
+            // Only the call's own patient (or their guardian), or this clinic's staff allowed to
+            // handle bookings, may cancel it. Anyone else is told it does not exist.
+            $linkedAppointment = $videoCall->appointment_id
+                ? Appointment::withoutGlobalScopes()->find($videoCall->appointment_id)
+                : null;
+            if (! $this->mayCancel($videoCall, $linkedAppointment, $cancelledByType, $cancelledById)) {
+                return ['success' => false, 'message' => __('الموعد غير موجود.'), 'status_code' => 404];
+            }
+            if ($cancelledByType === 'patient' && $linkedAppointment
+                && ! app(\Modules\Appointment\Services\AppointmentService::class)->patientMayChangeOnlineConsultation($linkedAppointment)) {
+                return [
+                    'success' => false,
+                    'message' => app(\Modules\Appointment\Services\AppointmentService::class)->onlineChangeWindowClosedMessage($linkedAppointment),
+                    'status_code' => 422,
+                ];
             }
 
             if (in_array((string) $videoCall->call_status, ['completed', 'cancelled', 'rejected'], true)
@@ -524,5 +541,31 @@ class VideoCallBookingService
                 'data'        => $videoCall,
             ];
         });
+    }
+
+    /**
+     * Whether this patient or staff member may cancel the call: the patient it is for (or the
+     * guardian who books for them), or a staff member of its clinic who handles bookings or calls.
+     */
+    private function mayCancel(VideoCall $videoCall, ?Appointment $appointment, string $actorType, int $actorId): bool
+    {
+        if ($actorType === 'staff') {
+            $staff = ClinicStaff::withoutGlobalScopes()->find($actorId);
+
+            return $staff
+                && (int) $staff->clinic_id === (int) $videoCall->clinic_id
+                && ($staff->staff_type === 'doctor'
+                    || $staff->hasPermission('manage_appointments')
+                    || $staff->hasPermission('join_video_calls'));
+        }
+
+        if ((int) $videoCall->patient_id === $actorId) {
+            return true;
+        }
+
+        $patient = Patient::withoutGlobalScopes()->find($actorId);
+
+        return $patient && $appointment
+            && \App\Support\Family\FamilyAccess::canActOnAppointment($patient, $appointment);
     }
 }

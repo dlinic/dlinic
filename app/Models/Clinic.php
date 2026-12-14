@@ -191,11 +191,6 @@ class Clinic extends Model
                 'model' => \Modules\Payment\Models\Payment::class,
                 'with_trashed' => false,
             ],
-            'store_orders' => [
-                'label' => 'طلبات المتجر',
-                'model' => \Modules\Clinic\Models\StoreOrder::class,
-                'with_trashed' => false,
-            ],
             'support_tickets' => [
                 'label' => 'تذاكر دعم وشكاوى',
                 'model' => SupportTicket::class,
@@ -348,7 +343,8 @@ class Clinic extends Model
 
         $lookupKey = $aliases[$featureKey] ?? $featureKey;
 
-        if ($lookupKey === 'clinic-store' && ! config('dlinic.store_enabled', false)) {
+        if ($lookupKey === 'clinic-store') {
+            // The clinic store was removed from the product.
             return false;
         }
 

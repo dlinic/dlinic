@@ -984,7 +984,7 @@ class UnifiedAuthService
             );
         }
 
-        $attemptsKey = "otp_attempts_{$activeOtp->id}";
+        $attemptsKey = "otp_attempts_".(int) $activeOtp->clinic_id."_{$activeOtp->id}";
         $attempts = (int) Cache::get($attemptsKey, 0);
 
         if ($attempts >= 3) {
@@ -1569,7 +1569,7 @@ class UnifiedAuthService
             }
         }
 
-        $attemptsKey = "otp_attempts_{$activeOtp->id}";
+        $attemptsKey = "otp_attempts_".(int) $activeOtp->clinic_id."_{$activeOtp->id}";
         $attempts = (int) Cache::get($attemptsKey, 0);
 
         if ($attempts >= 3) {
@@ -1804,7 +1804,7 @@ class UnifiedAuthService
         }
 
         if (! $isPreVerified) {
-            $attemptsKey = "otp_attempts_{$activeOtp->id}";
+            $attemptsKey = "otp_attempts_".(int) $activeOtp->clinic_id."_{$activeOtp->id}";
             $attempts = (int) Cache::get($attemptsKey, 0);
 
             if ($attempts >= 3) {
@@ -2384,6 +2384,12 @@ class UnifiedAuthService
                 } elseif (! empty($user->global_profile_id)) {
                     PatientGlobalProfile::whereKey($user->global_profile_id)->update(['password' => $hashedPassword]);
                     Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $user->global_profile_id)->update(['password' => $hashedPassword]);
+                    // The new password applies everywhere, so every other sign-in ends too:
+                    // the shared profile and this patient's files at other clinics.
+                    PatientGlobalProfile::whereKey($user->global_profile_id)->first()?->tokens()->delete();
+                    foreach (Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $user->global_profile_id)->whereKeyNot($user->getKey())->get() as $p) {
+                        $p->tokens()->delete();
+                    }
                 }
 
                 $user->tokens()->delete();
@@ -2431,6 +2437,9 @@ class UnifiedAuthService
         }
 
         $phone = self::normalizePhone($phone);
+        if ($this->isPhoneBlocked($phone)) {
+            return $this->errorResponse('PHONE_BLOCKED', __('تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.'), 'This phone number is blocked.', 403);
+        }
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }
@@ -2556,6 +2565,9 @@ class UnifiedAuthService
         }
 
         $phone = self::normalizePhone($phone);
+        if ($this->isPhoneBlocked($phone)) {
+            return $this->errorResponse('PHONE_BLOCKED', __('تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.'), 'This phone number is blocked.', 403);
+        }
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }
@@ -2595,7 +2607,7 @@ class UnifiedAuthService
             );
         }
 
-        $attemptsKey = "otp_attempts_legacy_{$activeOtp->id}";
+        $attemptsKey = "otp_attempts_legacy_".(int) $activeOtp->clinic_id."_{$activeOtp->id}";
         $attempts = (int) Cache::get($attemptsKey, 0);
 
         if ($attempts >= 3) {
@@ -2675,7 +2687,8 @@ class UnifiedAuthService
             }
 
             $tokenName = 'patient_token_'.$patient->id;
-            $token = $patient->createToken($tokenName)->plainTextToken;
+            // Same limits as the normal sign-in: this clinic only, and it expires.
+            $token = $patient->createToken($tokenName, ['guard:patient', "clinic:{$clinicId}"], now()->addDays(30))->plainTextToken;
 
             if ($isNewRegister && $patient instanceof Patient) {
                 $this->staffNotificationService->notifyNewPatientJoined($patient, 'registration');

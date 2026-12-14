@@ -639,7 +639,11 @@ class MainActivity : FragmentActivity(), WebViewProvider {
             phpBridge.shutdownPersistentRuntime()
         }
 
-        laravelEnv.cleanup()
+        // A release build loads the hosted site and never sets up the local Laravel files:
+        // cleaning them up then would crash the app as it closes.
+        if (::laravelEnv.isInitialized) {
+            laravelEnv.cleanup()
+        }
         phpBridge.shutdown()
     }
 

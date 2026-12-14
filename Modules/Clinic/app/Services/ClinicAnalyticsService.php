@@ -10,7 +10,6 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Modules\Appointment\Models\Appointment;
-use Modules\Clinic\Models\StoreOrder;
 
 class ClinicAnalyticsService
 {
@@ -456,29 +455,7 @@ class ClinicAnalyticsService
 
         $appointmentsRevenue = $inClinicRevenue + $telehealthRevenue;
 
-        // Clinic Store Product Orders Revenue
-        $storeRevenue = 0.0;
-        $storeOrdersCount = 0;
-
-        if (\App\Support\TableCheck::exists('clinic_store_orders')) {
-            try {
-                $orderQuery = StoreOrder::withoutGlobalScopes()
-                    ->where('clinic_id', $clinicId)
-                    ->where(function ($q) {
-                        $q->whereIn('status', ['confirmed', 'preparing', 'shipping', 'delivered', 'completed'])
-                          ->orWhere('payment_status', 'paid');
-                    });
-
-                if ($startDate && $endDate) {
-                    $orderQuery->whereBetween('created_at', [$startDate, $endDate]);
-                }
-
-                $storeRevenue = (float) $orderQuery->sum('total');
-                $storeOrdersCount = (int) $orderQuery->count();
-            } catch (\Throwable $e) {}
-        }
-
-        $totalGrossRevenue = $appointmentsRevenue + $storeRevenue;
+        $totalGrossRevenue = $appointmentsRevenue;
 
         return [
             'gross_total'         => $totalGrossRevenue,
@@ -489,12 +466,8 @@ class ClinicAnalyticsService
             'in_clinic_fmt'       => $formatNumber($inClinicRevenue) . ' ' . $currencyUnit,
             'telehealth_total'    => $telehealthRevenue,
             'telehealth_fmt'      => $formatNumber($telehealthRevenue) . ' ' . $currencyUnit,
-            'store_total'         => $storeRevenue,
-            'store_fmt'           => $formatNumber($storeRevenue) . ' ' . $currencyUnit,
-            'store_orders_count'  => $storeOrdersCount,
             'in_clinic_percent'   => $totalGrossRevenue > 0 ? round(($inClinicRevenue / $totalGrossRevenue) * 100, 1) : 0.0,
             'telehealth_percent'  => $totalGrossRevenue > 0 ? round(($telehealthRevenue / $totalGrossRevenue) * 100, 1) : 0.0,
-            'store_percent'       => $totalGrossRevenue > 0 ? round(($storeRevenue / $totalGrossRevenue) * 100, 1) : 0.0,
         ];
     }
 

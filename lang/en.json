@@ -4354,5 +4354,17 @@
     "المكالمة تكمل": "The call continues",
     "المكالمة تقفل": "The call ends",
     "تطوّل لحد كام دقيقة": "Extend by up to how many minutes",
-    "لو فيه ميعاد محجوز بعدها المكالمة مش هتطوّل وهتقفل في ميعادها. بعد المدة دي المكالمة بتقفل لوحدها": "If another booking follows, the call is not extended and ends on time. After this extra time the call ends on its own"
+    "لو فيه ميعاد محجوز بعدها المكالمة مش هتطوّل وهتقفل في ميعادها. بعد المدة دي المكالمة بتقفل لوحدها": "If another booking follows, the call is not extended and ends on time. After this extra time the call ends on its own",
+    "جاري تنفيذ طلب آخر على هذا الحجز، حاول مرة أخرى بعد لحظات.": "Another action is running on this booking. Please try again in a moment.",
+    "الدور المختار غير صالح أو لا ينتمي لعيادتك.": "The chosen role is not valid or does not belong to your clinic.",
+    "أدخل كلمة مرور حسابك في العيادة الأخرى لتأكيد التبديل.": "Enter the password of your account at the other clinic to confirm the switch.",
+    "حسابك في هذه العيادة غير مفعّل بعد. سجّل الدخول إليه مباشرة أولاً.": "Your account at this clinic is not active yet. Sign in to it directly first.",
+    "الرابط يجب أن يبدأ بـ https:// أو / .": "The link must start with https:// or / .",
+    "الصورة يجب أن تكون PNG أو JPG أو WEBP أو GIF.": "The image must be PNG, JPG, WEBP or GIF.",
+    "تم حفظ إعدادات الميزات.": "Feature settings saved.",
+    "وصلت العيادة للحد الأقصى من الفروع (:max فروع).": "The clinic has reached the maximum number of branches (:max).",
+    "الفرع :branch وصل للحد الأقصى من الموظفين (:max موظفين).": "The :branch branch has reached the maximum number of staff (:max).",
+    "وصلت العيادة للحد الأقصى من الموظفين (:max موظفين لكل فرع).": "The clinic has reached the maximum number of staff (:max per branch).",
+    "تعذر حفظ الإعدادات، حاول مرة أخرى.": "Could not save the settings. Please try again.",
+    "الملف أكبر من أن يُحمَّل بهذه الطريقة.": "This file is too large to load this way."
 }

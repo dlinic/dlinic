@@ -345,14 +345,16 @@
                     throw new Error(json.message || {{ \Illuminate\Support\Js::from(__('تعذر تحميل بيانات المريض.')) }});
                 }
 
+                // Patients write their own name and notes: every text is escaped before it goes into HTML.
+                const ptEsc = (value) => String(value ?? '').replace(/[&<>"'`]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;", "`": "&#96;" }[ch]));
                 const patient = json.data.patient || {};
                 const stats = json.data.statistics || {};
-                const appts = json.data.appointments || [];
+                const appts = (json.data.appointments || []).map((a) => Object.fromEntries(Object.entries(a || {}).map(([k, v]) => [k, typeof v === 'string' ? ptEsc(v) : v])));
 
                 nameEl.textContent = patient.name || {{ \Illuminate\Support\Js::from(__('مريض بالعيادة')) }};
                 phoneEl.textContent = (patient.phone || '') + (patient.email ? ' • ' + patient.email : '');
 
-                if (callBtn) callBtn.href = patient.phone ? `tel:${patient.phone}` : '#';
+                if (callBtn) callBtn.href = patient.phone ? `tel:${String(patient.phone).replace(/[^0-9+]/g, '')}` : '#';
                 if (waBtn) {
                     const cleanPhone = (patient.phone || '').replace(/[^0-9]/g, '');
                     waBtn.href = cleanPhone ? `https://wa.me/${cleanPhone}` : '#';
@@ -384,22 +386,22 @@
                         <div class="grid grid-cols-3 gap-2 text-center">
                             <div class="bg-clinic-bg-subtle p-2 rounded-xl border border-clinic-border/50">
                                 <span class="text-[9.5px] text-clinic-muted block">${ {{ \Illuminate\Support\Js::from(__('إجمالي الكشوفات')) }} }</span>
-                                <span class="text-xs font-black text-clinic-text font-mono">${stats.total_appointments || 0}</span>
+                                <span class="text-xs font-black text-clinic-text font-mono">${Number(stats.total_appointments) || 0}</span>
                             </div>
                             <div class="bg-clinic-bg-subtle p-2 rounded-xl border border-clinic-border/50">
                                 <span class="text-[9.5px] text-clinic-muted block">${ {{ \Illuminate\Support\Js::from(__('كشوفات مكتملة')) }} }</span>
-                                <span class="text-xs font-black text-emerald-600 font-mono">${stats.completed_visits_count || 0}</span>
+                                <span class="text-xs font-black text-emerald-600 font-mono">${Number(stats.completed_visits_count) || 0}</span>
                             </div>
                             <div class="bg-clinic-bg-subtle p-2 rounded-xl border border-clinic-border/50">
                                 <span class="text-[9.5px] text-clinic-muted block">${ {{ \Illuminate\Support\Js::from(__('مواعيد قادمة')) }} }</span>
-                                <span class="text-xs font-black text-sky-600 font-mono">${stats.upcoming_appointments_count || 0}</span>
+                                <span class="text-xs font-black text-sky-600 font-mono">${Number(stats.upcoming_appointments_count) || 0}</span>
                             </div>
                         </div>
 
                         ${patient.notes ? `
                             <div class="bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/50 text-[11px]">
                                 <span class="font-bold text-clinic-text block mb-0.5">${ {{ \Illuminate\Support\Js::from(__('ملاحظات العيادة التشغيلية:')) }} }</span>
-                                <p class="text-clinic-muted">${patient.notes}</p>
+                                <p class="text-clinic-muted">${ptEsc(patient.notes)}</p>
                             </div>
                         ` : ''}
 
@@ -423,7 +425,7 @@
                 content.innerHTML = `
                     <div class="text-center py-6 text-rose-500 space-y-1">
                         <span class="material-symbols-outlined text-2xl">error</span>
-                        <p class="text-xs font-bold">${err.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء تحميل بيانات المريض.')) }}}</p>
+                        <p class="text-xs font-bold">${String(err.message || '').replace(/[&<>"'`]/g, '') || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء تحميل بيانات المريض.')) }}}</p>
                     </div>
                 `;
             }

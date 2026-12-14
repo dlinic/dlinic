@@ -113,9 +113,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
         Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
         Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
-        Route::get('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'waitlist'])->name('booking.waitlist');
-        Route::post('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'joinWaitlist'])->name('booking.waitlist.join');
-        Route::post('/booking/waitlist/cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'cancelWaitlist'])->name('booking.waitlist.cancel');
         Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
     });
 
@@ -216,28 +213,9 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     });
 
     // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
-    Route::get('/waitlist', \App\Http\Controllers\Mobile\MobileWaitlistRedirectController::class)->name('waitlist');
     Route::get('/reports', \App\Http\Controllers\Mobile\MobileReportsRedirectController::class)->name('reports');
     Route::get('/nutrition', \App\Http\Controllers\Mobile\MobileNutritionRedirectController::class)->name('nutrition');
     Route::get('/branches', \App\Http\Controllers\Mobile\MobileBranchesRedirectController::class)->name('branches');
-
-    // Section 5: Clinic Store & Medical Supplies Flow
-    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store'])->group(function () {
-        Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');
-        Route::get('/store/product/{id?}', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'productDetails'])->name('store.product-details');
-        Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
-            Route::get('/store/cart', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cart'])->name('store.cart');
-            Route::post('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'addToCart'])->name('store.cart.add');
-            Route::put('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'updateCartItem'])->name('store.cart.update');
-            Route::post('/store/wishlist', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'toggleFavorite'])->name('store.wishlist.toggle');
-            Route::post('/store/reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'saveReview'])->name('store.reviews.store');
-            Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
-            Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
-            Route::post('/store/orders/{orderId}/cancel', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cancelOrder'])->name('store.order.cancel');
-            Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
-            Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
-        });
-    });
 
     // Section 6: Doctor Admin Hub (24 Comprehensive Management Screens Protected by EnsureDoctorAdminAccess)
     Route::middleware([\App\Http\Middleware\EnsureDoctorAdminAccess::class])->group(function () {
@@ -324,12 +302,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendBroadcast'])->name('doctor-admin.broadcast.send');
         Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
         Route::post('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeCoupon'])->name('doctor-admin.coupons.store');
-        Route::get('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProducts'])->name('doctor-admin.store-products')->middleware(\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store');
-        Route::post('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProduct'])->name('doctor-admin.store-products.store')->middleware(\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store');
-        Route::post('/doctor-admin/store-products/toggle-visibility', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleProductVisibility'])->name('doctor-admin.store-products.toggle')->middleware(\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store');
-        Route::post('/doctor-admin/store-products/{id}/update', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateProduct'])->name('doctor-admin.store-products.update')->middleware(\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store');
-        Route::get('/doctor-admin/store-orders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeOrders'])->name('doctor-admin.store-orders')->middleware(\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store');
-        Route::post('/doctor-admin/store-orders/{id}/status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateOrderStatus'])->name('doctor-admin.store-orders.status')->middleware(\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store');
         Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
         Route::get('/doctor-admin/chat/conversations/{conversationId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatMessages'])->whereNumber('conversationId')->name('doctor-admin.chat.messages');
         Route::get('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'downloadChatAttachment'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.attachment');

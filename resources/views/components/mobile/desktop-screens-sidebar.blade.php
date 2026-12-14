@@ -124,23 +124,6 @@
             ]
         ],
         [
-            'id' => 'sec_store',
-            'title' => 'القسم 5: متجر العيادة والمستلزمات',
-            'icon' => 'shopping_bag',
-            'color' => 'amber',
-            'completed' => 6,
-            'total' => 6,
-            'isOpen' => str_contains($currentUrl, 'store'),
-            'screens' => [
-                ['name' => '01_ClinicStoreCatalogScreen', 'label' => 'كتالوج متجر مستلزمات العيادة', 'url' => '/mobile/store', 'status' => 'completed', 'icon' => 'storefront'],
-                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product', 'status' => 'completed', 'icon' => 'inventory_2'],
-                ['name' => '03_StoreCartCheckoutScreen', 'label' => 'سلة المشتريات وإتمام الطلب', 'url' => '/mobile/store/cart', 'status' => 'completed', 'icon' => 'shopping_cart'],
-                ['name' => '04_StoreOrderTrackingScreen', 'label' => 'تتبع توصيل وشحن الطلب', 'url' => '/mobile/store/order-tracking', 'status' => 'completed', 'icon' => 'local_shipping'],
-                ['name' => '05_StoreOrdersHistoryScreen', 'label' => 'سجل طلباتي السابقة', 'url' => '/mobile/store/orders-history', 'status' => 'completed', 'icon' => 'receipt_long'],
-                ['name' => '06_StoreReviewsWishlistScreen', 'label' => 'قائمة الرغبات وتقييمات المنتجات', 'url' => '/mobile/store/wishlist-reviews', 'status' => 'completed', 'icon' => 'favorite'],
-            ]
-        ],
-        [
             'id' => 'sec_admin',
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
@@ -168,7 +151,6 @@
                 ['name' => '19_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
                 ['name' => '20_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
                 ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
-                ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '25_RolesAndPermissionsScreen', 'label' => 'الأدوار والصلاحيات', 'url' => '/mobile/doctor-admin/roles', 'status' => 'completed', 'icon' => 'admin_panel_settings'],
                 ['name' => '26_ClinicSubscriptionAndPlansScreen', 'label' => 'باقتي والاشتراكات بالمنصة', 'url' => '/mobile/doctor-admin/subscription', 'status' => 'completed', 'icon' => 'workspace_premium'],
                 ['name' => '27_DoctorTermsAndConditionsScreen', 'label' => 'الشروط والأحكام', 'url' => '/mobile/doctor-admin/terms', 'status' => 'completed', 'icon' => 'gavel'],
@@ -180,14 +162,6 @@
         ],
     ];
 
-    // The clinic store is on hold for everyone (config dlinic.store_enabled).
-    if (! config('dlinic.store_enabled')) {
-        $sections = array_values(array_filter($sections, fn ($s) => ($s['id'] ?? '') !== 'sec_store'));
-        foreach ($sections as &$sec) {
-            $sec['screens'] = array_filter($sec['screens'], fn ($s) => ! $s || ! preg_match('#^/mobile/(store|doctor-admin/store-)#', $s['url'] ?? ''));
-        }
-        unset($sec);
-    }
 
     foreach ($sections as &$sec) {
         $sec['screens'] = array_values(array_filter($sec['screens']));
@@ -290,8 +264,7 @@
                             $screenClean = trim($screen['url'], '/');
                             $currentPath = trim(request()->path(), '/');
                             $isCurrent = ($screen['url'] !== '#' && (
-                                $currentPath === $screenClean ||
-                                (str_contains($screenClean, 'product') && str_starts_with($currentPath, 'mobile/store/product'))
+                                $currentPath === $screenClean
                             ));
                             $isCompleted = $screen['status'] === 'completed';
                         @endphp

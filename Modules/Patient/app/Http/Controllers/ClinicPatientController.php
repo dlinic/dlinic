@@ -43,7 +43,7 @@ class ClinicPatientController extends Controller
         $staff = $request->user();
 
         $filters = $request->only(['search', 'sort_by', 'sort_dir']);
-        $perPage = $request->integer('per_page', 15);
+        $perPage = max(1, min(100, $request->integer('per_page', 15)));
 
         $result = $this->patientService->listPatients($staff, $filters, $perPage);
 

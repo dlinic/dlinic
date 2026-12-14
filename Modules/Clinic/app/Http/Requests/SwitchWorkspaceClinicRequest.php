@@ -17,6 +17,8 @@ class SwitchWorkspaceClinicRequest extends FormRequest
     {
         return [
             'clinic_id' => ['required', 'integer', 'exists:clinics,id'],
+            // A staff member proves they own the other clinic's account: the phone alone is not proof.
+            'password' => ['nullable', 'string', 'max:255'],
         ];
     }
 

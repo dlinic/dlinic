@@ -2543,6 +2543,7 @@ return [
             'booking_confirmed' => 'تم تأكيد حجز الموعد بنجاح!',
             'invalid_appointment_date' => 'تاريخ الموعد غير صالح.',
             'appointment_not_found' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.',
+            'appointment_not_payable' => 'هذا الحجز ملغي أو انتهت مهلة دفعه. احجز موعداً جديداً.',
             'choose_appointment_to_pay' => 'يرجى اختيار الموعد المراد سداده أولاً.',
             'no_booking_for_page' => 'لا يوجد حجز مرتبط بهذه الصفحة.',
             'invalid_payment_method' => 'طريقة الدفع غير صالحة.',

@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Modules\Clinic\Models\StoreProduct;
 use Modules\ClinicVideo\Models\ClinicVideo;
 use Modules\ClinicVideo\Models\Story;
 use Modules\ClinicVideo\Models\VideoCategory;
@@ -143,64 +142,6 @@ class BilingualDoctorMediaQaStoreTest extends TestCase
             'guard:clinic_staff',
             'clinic:'.$this->clinic->id,
         ])->plainTextToken;
-    }
-
-    public function test_store_products_persist_english_fields_and_update_non_destructively(): void
-    {
-        $this->actingAs($this->doctor, 'staff')
-            ->withSession($this->doctorSession())
-            ->postJson('/mobile/doctor-admin/store-products', [
-                'name' => 'جهاز قياس الضغط',
-                'name_en' => '  Blood Pressure Monitor  ',
-                'category' => 'أجهزة قياس',
-                'category_en' => 'Measurement Devices',
-                'description_en' => 'Digital blood pressure monitor.',
-                'features_en' => "Large display\nMemory for 60 readings",
-                'price' => '450',
-                'stock' => 12,
-            ])
-            ->assertOk()
-            ->assertJsonPath('success', true);
-
-        $product = StoreProduct::withoutGlobalScopes()
-            ->where('clinic_id', $this->clinic->id)
-            ->where('name', 'جهاز قياس الضغط')
-            ->firstOrFail();
-
-        $this->assertSame('Blood Pressure Monitor', $product->name_en);
-        $this->assertSame('Measurement Devices', $product->category_en);
-        $this->assertSame('Digital blood pressure monitor.', $product->description_en);
-        $this->assertSame(['Large display', 'Memory for 60 readings'], $product->features_en);
-
-        $this->actingAs($this->doctor, 'staff')
-            ->withSession($this->doctorSession())
-            ->postJson('/mobile/doctor-admin/store-products/'.$product->id.'/update', [
-                'price' => '500',
-                'stock' => 10,
-            ])
-            ->assertOk();
-
-        $product->refresh();
-        $this->assertSame('Blood Pressure Monitor', $product->name_en);
-        $this->assertSame('Measurement Devices', $product->category_en);
-        $this->assertSame('Digital blood pressure monitor.', $product->description_en);
-        $this->assertSame(['Large display', 'Memory for 60 readings'], $product->features_en);
-
-        // Blank English input must sanitize to null instead of an empty string.
-        $this->actingAs($this->doctor, 'staff')
-            ->withSession($this->doctorSession())
-            ->postJson('/mobile/doctor-admin/store-products/'.$product->id.'/update', [
-                'price' => '500',
-                'stock' => 10,
-                'name_en' => '   ',
-                'features_en' => "\n  \n",
-            ])
-            ->assertOk();
-
-        $product->refresh();
-        $this->assertNull($product->name_en);
-        $this->assertNull($product->features_en);
-        $this->assertSame('Measurement Devices', $product->category_en);
     }
 
     public function test_qa_hub_and_staff_api_persist_english_fields_non_destructively(): void
@@ -425,13 +366,6 @@ class BilingualDoctorMediaQaStoreTest extends TestCase
     private function bilingualViewFields(): array
     {
         return [
-            '/mobile/doctor-admin/store-products' => [
-                'new-product-name-en',
-                'new-product-cat-en',
-                'new-product-description-en',
-                'new-product-features-en',
-                'edit-product-name-en',
-            ],
             '/mobile/doctor-admin/qa-management' => ['edit-faq-answer-en'],
             '/mobile/doctor-admin/video-categories' => ['category-name-en-input'],
             '/mobile/doctor-admin/videos-upload' => [

@@ -323,9 +323,14 @@ class RoleManagementService
 
         $role = Role::where('clinic_id', $actor->clinic_id)->find($roleId);
 
-        if (! $role) {
-            // Invalid role ids are rejected by the FormRequest exists rule.
-            return null;
+        // Fail closed: a role outside this clinic, or the doctor's own (default) role, is never
+        // assignable by a staff member, whatever the request validation let through.
+        if (! $role || $role->is_default) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => __('الدور المختار غير صالح أو لا ينتمي لعيادتك.'),
+            ];
         }
 
         $roleKeys = $role->permissions()->where('is_active', true)->pluck('key')->all();

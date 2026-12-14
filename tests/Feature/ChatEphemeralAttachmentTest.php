@@ -72,6 +72,7 @@ class ChatEphemeralAttachmentTest extends TestCase
             'specialty_id' => $specialty->id,
             'status' => 'active',
         ]);
+        $this->enableClinicFeatureKeys((int) $this->clinic->id, ['medical-chat']);
 
         $chatPerm = Permission::firstOrCreate(
             ['key' => 'manage_chat'],

@@ -2543,6 +2543,7 @@ return [
             'booking_confirmed' => 'Appointment booked successfully!',
             'invalid_appointment_date' => 'Invalid appointment date.',
             'appointment_not_found' => 'Appointment not found or you do not have access to it.',
+            'appointment_not_payable' => 'This booking was cancelled or its payment time ran out. Please book a new appointment.',
             'choose_appointment_to_pay' => 'Please select the appointment to pay for first.',
             'no_booking_for_page' => 'No booking is associated with this page.',
             'invalid_payment_method' => 'Invalid payment method.',

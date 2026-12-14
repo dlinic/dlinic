@@ -46,6 +46,8 @@ class LandingPageController extends Controller
             'landing_google_play_url' => ['nullable', 'url', 'max:500'],
             'landing_app_store_url' => ['nullable', 'url', 'max:500'],
             'landing_direct_apk_url' => ['nullable', 'url', 'max:500'],
+            'landing_privacy_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
+            'landing_terms_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
             'landing_color_primary' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'landing_color_primary_hover' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'landing_color_accent' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
@@ -103,7 +105,7 @@ class LandingPageController extends Controller
             'description_ar' => ['nullable', 'string', 'max:2000'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'icon' => ['nullable', 'string', 'max:100'],
-            'link_url' => ['nullable', 'string', 'max:500'],
+            'link_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
             'image_file' => ['nullable', 'image', 'max:4096'],
@@ -152,7 +154,7 @@ class LandingPageController extends Controller
             'description_ar' => ['nullable', 'string', 'max:2000'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'icon' => ['nullable', 'string', 'max:100'],
-            'link_url' => ['nullable', 'string', 'max:500'],
+            'link_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
             'image_file' => ['nullable', 'image', 'max:4096'],
@@ -231,5 +233,24 @@ class LandingPageController extends Controller
         return redirect()
             ->route('admin.landing-page.index', ['tab' => $tab])
             ->with('success', app()->getLocale() === 'ar' ? 'تمت استعادة الإعدادات الافتراضية.' : 'Default settings restored.');
+    }
+
+    /**
+     * A link shown on the public page: a path on this site or an http(s) address, never a
+     * "javascript:" or "data:" link that would run code in a visitor's browser.
+     */
+    private static function safeLinkRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            $link = trim((string) $value);
+            if ($link === '' || $link === '#' || str_starts_with($link, '#')) {
+                return;
+            }
+            $isPath = str_starts_with($link, '/') && ! str_starts_with($link, '//');
+            $isWeb = (bool) preg_match('~^https?://[^\s]+$~i', $link);
+            if (! $isPath && ! $isWeb) {
+                $fail(__('الرابط يجب أن يبدأ بـ https:// أو / .'));
+            }
+        };
     }
 }

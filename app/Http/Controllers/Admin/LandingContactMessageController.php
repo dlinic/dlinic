@@ -24,6 +24,8 @@ class LandingContactMessageController extends Controller
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
+            // %, _ and backslash typed in the search box are matched as plain text.
+            $search = addcslashes($search, '\\%_');
             $query->where(function ($q) use ($search): void {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")

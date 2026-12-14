@@ -96,7 +96,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->roleService->storeRole($request->user(), $request->validated());
 
-        return $this->respond($request, $result, 201);
+        return $this->respond($request, $result, ($result['success'] ?? false) ? 201 : ($result['status_code'] ?? 422));
     }
 
     /**

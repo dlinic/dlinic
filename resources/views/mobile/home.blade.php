@@ -73,7 +73,6 @@
             :labReportCountUnavailable="$labReportCountUnavailable"
             :clinicId="$clinic?->id"
             :hasVideoEnabled="$clinic ? ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) : false"
-            :hasStoreEnabled="$clinic ? $clinic->hasFeature('clinic-store') : false"
         />
 
         <!-- 🔹 Money still owed on partly paid bookings (deposit, or a move to a pricier service) -->

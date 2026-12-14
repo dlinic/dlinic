@@ -196,7 +196,7 @@ class ScheduleManagementService
         $query = Appointment::withoutGlobalScopes()
             ->where('branch_id', $branchId)
             ->whereDate('appointment_date', $date)
-            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->with(['patient', 'branch']);
 

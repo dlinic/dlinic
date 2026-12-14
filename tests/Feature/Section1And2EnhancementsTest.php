@@ -337,39 +337,6 @@ class Section1And2EnhancementsTest extends TestCase
     }
 
     /**
-     * Test 13: Patient can join and cancel appointment waitlist with database persistence.
-     */
-    public function test_patient_can_join_and_cancel_smart_waitlist(): void
-    {
-        $this->actingAs($this->patient, 'patient');
-
-        // Join waitlist
-        $joinResponse = $this->post('/mobile/booking/waitlist', [
-            'preferred_date' => Carbon::tomorrow()->format('Y-m-d'),
-            'notes' => 'يرجى إبلاغي عند توفر موعد مسائي',
-        ]);
-
-        $joinResponse->assertRedirect(route('mobile.booking.waitlist'));
-
-        $this->assertDatabaseHas('appointment_waitlists', [
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patient->id,
-            'status' => 'pending',
-            'notes' => 'يرجى إبلاغي عند توفر موعد مسائي',
-        ]);
-
-        // Cancel waitlist
-        $cancelResponse = $this->post('/mobile/booking/waitlist/cancel');
-        $cancelResponse->assertRedirect(route('mobile.booking.waitlist'));
-
-        $this->assertDatabaseHas('appointment_waitlists', [
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patient->id,
-            'status' => 'cancelled',
-        ]);
-    }
-
-    /**
      * Test 14: Accessing /mobile/booking/payment without appointment redirects to appointments.
      */
     public function test_payment_screen_redirects_to_appointments_when_no_appointment_specified(): void

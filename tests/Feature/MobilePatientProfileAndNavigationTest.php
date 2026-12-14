@@ -201,7 +201,7 @@ class MobilePatientProfileAndNavigationTest extends TestCase
         $response->assertSee('/mobile/profile/prescriptions');
         $response->assertSee('/mobile/profile/lab-reports');
         $response->assertSee('/mobile/booking');
-        $response->assertSee('/mobile/store');
+        $response->assertDontSee('/mobile/store');
         $response->assertSee('/mobile/telehealth/video-call');
     }
 

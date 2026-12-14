@@ -174,23 +174,6 @@ class DoctorAdminOperationsTest extends TestCase
         ]);
     }
 
-    public function test_non_existent_store_order_status_update_returns_404_json(): void
-    {
-        $response = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-NON-EXISTING-999'), [
-                'status' => 'delivered',
-            ]);
-
-        $response->assertStatus(404)
-            ->assertJson([
-                'success' => false,
-                'error_code' => 404,
-            ]);
-    }
-
     public function test_non_existent_qa_reply_returns_404_json(): void
     {
         $response = $this->withSession([
@@ -333,71 +316,6 @@ class DoctorAdminOperationsTest extends TestCase
             ]);
     }
 
-    public function test_store_product_creation_and_visibility_toggle(): void
-    {
-        $createResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-products.store'), [
-                'name' => 'جهاز قياس ضغط الدم للأطفال',
-                'category' => 'أجهزة قياس الحرارة',
-                'price' => '850',
-                'stock' => 15,
-            ]);
-
-        $createResponse->assertOk()
-            ->assertJson([
-                'success' => true,
-            ]);
-
-        $toggleResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-products.toggle'), [
-                // The created product's real id: MySQL ids keep counting across tests.
-                'id' => $createResponse->json('product.id'),
-            ]);
-
-        $toggleResponse->assertOk()
-            ->assertJsonStructure([
-                'success',
-                'message',
-                'is_visible',
-            ]);
-    }
-
-    public function test_store_order_status_progression(): void
-    {
-        $order = \Modules\Clinic\Models\StoreOrder::create([
-            'clinic_id' => $this->clinicA->id,
-            'order_number' => 'ORD-9480',
-            'customer_name' => 'أحمد محمود سالم',
-            'customer_phone' => '01000000001',
-            'delivery_address' => 'القاهرة',
-            'subtotal' => 500,
-            'shipping' => 50,
-            'total' => 550,
-            'payment_method' => 'cod',
-            'payment_status' => 'pending',
-            'status' => 'preparing',
-        ]);
-
-        $statusResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-9480'), [
-                'status' => 'shipping',
-            ]);
-
-        $statusResponse->assertOk()
-            ->assertJson([
-                'success' => true,
-            ]);
-    }
-
     public function test_story_upload_requires_video_file_and_validates_input(): void
     {
         $storyResponse = $this->withSession([
@@ -487,67 +405,6 @@ class DoctorAdminOperationsTest extends TestCase
         // All 5 patients of clinicA (patientA + the 4 above) must be targeted
         $this->assertEquals(5, $allResponse->json('targeted_count'));
         $this->assertEquals(5, $allResponse->json('total'));
-    }
-
-    public function test_store_product_update_persists_in_state(): void
-    {
-        $product = \Modules\Clinic\Models\StoreProduct::create([
-            'clinic_id' => $this->clinicA->id,
-            'name' => 'جهاز قياس ضغط الدم للأطفال',
-            'category' => 'أجهزة طبية',
-            'price' => 1500,
-            'stock' => 10,
-            'is_visible' => true,
-        ]);
-
-        $updateResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-products.update', $product->id), [
-                'price' => '1,890',
-                'stock' => 25,
-            ]);
-
-        $updateResponse->assertOk()
-            ->assertJson([
-                'success' => true,
-                'product' => [
-                    'id' => $product->id,
-                    'stock' => 25,
-                ],
-            ]);
-
-        // Non-existent product ID returns 404
-        $notFoundResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-products.update', 99999), [
-                'price' => '500',
-                'stock' => 5,
-            ]);
-
-        $notFoundResponse->assertStatus(404)
-            ->assertJson([
-                'success' => false,
-                'error_code' => 404,
-            ]);
-    }
-
-    public function test_store_product_price_validation_rejects_negative_or_invalid(): void
-    {
-        $invalidResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-            ->postJson(route('mobile.doctor-admin.store-products.update', 1), [
-                'price' => '-250',
-                'stock' => 5,
-            ]);
-
-        $invalidResponse->assertStatus(422)
-            ->assertJsonValidationErrors(['price']);
     }
 
     public function test_story_upload_with_file_creates_story_model_with_24h_expiry(): void
@@ -1064,7 +921,7 @@ class DoctorAdminOperationsTest extends TestCase
             'qa-management',
             'staff', 'schedules', 'services-pricing', 'service-categories',
             'features-toggle', 'branding', 'stories-upload', 'finance', 'broadcast',
-            'coupons', 'store-products',
+            'coupons',
         ];
 
         foreach ($screens as $screen) {
@@ -1084,11 +941,6 @@ class DoctorAdminOperationsTest extends TestCase
             ->get(route('mobile.doctor-admin.settings'));
         $settings->assertOk()
             ->assertDontSee('رسالة التنبيه التي تظهر لأولياء الأمور');
-
-        $store = $this->withSession($authSession)->actingAs($dentalDoctor, 'staff')
-            ->get(route('mobile.doctor-admin.store-products'));
-        $store->assertOk()
-            ->assertDontSee('متجر الأمهات');
 
         $video = $this->withSession($authSession)->actingAs($dentalDoctor, 'staff')
             ->get(route('mobile.doctor-admin.video-calls'));
@@ -1220,12 +1072,14 @@ class DoctorAdminOperationsTest extends TestCase
             'status' => 'confirmed',
             'queue_status' => 'waiting',
             'queue_number' => 1,
+            // Arrived at the clinic: only then can the doctor call them in.
+            'checked_in_at' => now(),
         ]);
         $queueScreen = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
             ->get(route('mobile.doctor-admin.queue-manager'));
         $queueScreen->assertOk()
             ->assertSee('إدارة وتنظيم طابور العيادة')
-            ->assertSee('حجز مباشر بالعيادة (Walk-in)')
+            ->assertSee('حجز مباشر بالعيادة <bdi class="whitespace-nowrap">(Walk-in)</bdi>', false)
             ->assertSee('id="walkin-modal"', false)
             ->assertSee('drag_indicator')
             ->assertSee('meeting_room')
@@ -1286,8 +1140,8 @@ class DoctorAdminOperationsTest extends TestCase
             'coupons', 'doctor-certificates', 'features-toggle', 'finance', 'lab-reports', 'patients',
             'payment-methods', 'payments', 'pending-approvals', 'prescriptions', 'prescriptions/create',
             'qa-management', 'queue-manager', 'referrals', 'refills', 'revenue-report', 'roles', 'schedules',
-            'service-categories', 'services-pricing', 'settings', 'branding', 'staff', 'store-orders',
-            'store-products', 'stories', 'subscription', 'subscription/plans', 'subscription/renew',
+            'service-categories', 'services-pricing', 'settings', 'branding', 'staff',
+            'stories', 'subscription', 'subscription/plans', 'subscription/renew',
             'video-calls', 'video-categories', 'videos-upload',
         ];
 

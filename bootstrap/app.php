@@ -54,9 +54,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Trust the reverse proxy / tunnel in front of the app when explicitly
         // configured (Cloudflare, Cloudflare Tunnel, load balancer). This keeps
         // generated redirects on HTTPS and preserves the client IP.
-        if ($trustedProxies = env('TRUSTED_PROXIES')) {
-            $middleware->trustProxies(at: $trustedProxies === '*' ? '*' : explode(',', (string) $trustedProxies));
-        }
+        // The list itself is read from config('app.trusted_proxies') in AppServiceProvider::boot,
+        // so it keeps working after `config:cache` (env() is empty then).
 
         // NativePHP raw-body normalization must stay global so CSRF / validation see parsed input.
         $middleware->append(\App\Http\Middleware\NormalizeNativeRequestBody::class);
@@ -76,7 +75,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\EnforceMobilePlatformPolicies::class,
         ];
         $middleware->web(append: [\App\Http\Middleware\EnsureUserSession::class, \App\Http\Middleware\EnsureAdminSession::class, ...$tenantStack]);
-        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class], append: $tenantStack);
+        // A suspended clinic is stopped on the API too, not only on the app's screens.
+        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class], append: [...$tenantStack, \App\Http\Middleware\EnsureClinicIsActive::class]);
 
         // Tenant resolution (and the platform maintenance gate, as before) must run right
         // after the session starts and before authentication, throttling and implicit route-model

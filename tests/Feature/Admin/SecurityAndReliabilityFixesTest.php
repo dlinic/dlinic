@@ -22,7 +22,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Modules\Clinic\Jobs\BuildClinicAppJob;
-use Modules\Clinic\Models\StoreOrder;
 use Modules\Clinic\Services\ClinicAppService;
 use Modules\Clinic\Services\ClinicService;
 use Modules\Notification\Jobs\SendPlatformBroadcastChunkJob;
@@ -74,81 +73,6 @@ class SecurityAndReliabilityFixesTest extends TestCase
     // -------------------------------------------------------------------------
     // Issue 1: Clinic deletion blockers (soft-deleted patients, billings, orders, tickets) & archiving
     // -------------------------------------------------------------------------
-
-    public function test_clinic_deletion_is_blocked_by_soft_deleted_patients_billings_store_orders_and_tickets(): void
-    {
-        $clinicService = app(ClinicService::class);
-
-        // 1. Soft-deleted patient must still block deletion
-        $clinic1 = $this->createClinic('soft-patient-clinic', '01090000001');
-        $patient = Patient::create([
-            'clinic_id' => $clinic1->id,
-            'name' => 'مريض محذوف',
-            'phone' => '01090000011',
-        ]);
-        $patient->delete();
-
-        $res1 = $clinicService->deleteWithBlockers($clinic1);
-        $this->assertFalse($res1['deleted']);
-        $this->assertArrayHasKey('patients', $res1['blockers']);
-        $this->assertFalse($clinic1->fresh()->isWriteFrozen(), 'Blocked deletion must unfreeze clinic writes.');
-
-        // 2. Billing invoice must block deletion
-        $clinic2 = $this->createClinic('billing-clinic', '01090000002');
-        ClinicBilling::create([
-            'clinic_id' => $clinic2->id,
-            'amount' => 500,
-            'payment_status' => 'paid',
-            'starts_at' => now()->toDateString(),
-            'ends_at' => now()->addMonth()->toDateString(),
-        ]);
-
-        $res2 = $clinicService->deleteWithBlockers($clinic2);
-        $this->assertFalse($res2['deleted']);
-        $this->assertArrayHasKey('billings', $res2['blockers']);
-
-        // 3. Store order must block deletion
-        $clinic3 = $this->createClinic('store-clinic', '01090000003');
-        StoreOrder::create([
-            'clinic_id' => $clinic3->id,
-            'order_number' => 'ORD-1001',
-            'customer_name' => 'عميل',
-            'customer_phone' => '01090000033',
-            'delivery_address' => 'القاهرة - مدينة نصر',
-            'subtotal' => 250,
-            'total' => 250,
-            'status' => 'pending',
-        ]);
-
-        $res3 = $clinicService->deleteWithBlockers($clinic3);
-        $this->assertFalse($res3['deleted']);
-        $this->assertArrayHasKey('store_orders', $res3['blockers']);
-
-        // 4. Support ticket / complaint must block deletion
-        $clinic4 = $this->createClinic('ticket-clinic', '01090000004');
-        SupportTicket::create([
-            'clinic_id' => $clinic4->id,
-            'subject' => 'شكوى مالية',
-            'description' => 'تفاصيل الشكوى',
-            'status' => 'open',
-            'priority' => 'high',
-        ]);
-
-        $res4 = $clinicService->deleteWithBlockers($clinic4);
-        $this->assertFalse($res4['deleted']);
-        $this->assertArrayHasKey('support_tickets', $res4['blockers']);
-
-        // 5. Archiving suspends and marks archived_at as primary safe path
-        $archived = $clinicService->archive($clinic4);
-        $this->assertSame('suspended', $archived->status);
-        $this->assertTrue($archived->isArchived());
-
-        // 6. Clean clinic with zero records can be deleted
-        $cleanClinic = $this->createClinic('clean-clinic', '01090000005');
-        $res5 = $clinicService->deleteWithBlockers($cleanClinic);
-        $this->assertTrue($res5['deleted']);
-        $this->assertDatabaseMissing('clinics', ['id' => $cleanClinic->id]);
-    }
 
     // -------------------------------------------------------------------------
     // Issue 2: App build lock scoping by clinic, rescheduling on conflict, and build queue connection

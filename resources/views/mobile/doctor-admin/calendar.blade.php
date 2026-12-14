@@ -868,6 +868,17 @@
             await selectCalendarDate(currentSelectedDate, null);
         }
 
+        function calEsc(value) {
+            return String(value ?? '').replace(/[&<>"'`]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;", "`": "&#96;" }[ch]));
+        }
+
+        // A copy of an appointment with every text value HTML-escaped (numbers and flags kept).
+        function calSafe(apt) {
+            const out = {};
+            Object.keys(apt || {}).forEach((key) => { out[key] = typeof apt[key] === 'string' ? calEsc(apt[key]) : apt[key]; });
+            return out;
+        }
+
         async function selectCalendarDate(dateStr, cellEl) {
             currentSelectedDate = dateStr;
 
@@ -939,7 +950,11 @@
                                 </div>
                             `;
                         } else {
-                            listContainer.innerHTML = res.appointments.map(apt => {
+                            listContainer.innerHTML = res.appointments.map(rawApt => {
+                                // Every text the patient can write is escaped before it goes into HTML;
+                                // values passed to click handlers go in as JSON instead.
+                                const apt = calSafe(rawApt);
+                                const jsArg = (value) => calEsc(JSON.stringify(String(value ?? '')));
                                 const badgeColor = 
                                     apt.status === 'confirmed' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' :
                                     apt.status === 'pending' ? 'bg-amber-500/10 text-amber-600 border-amber-500/20' :
@@ -954,31 +969,31 @@
 
                                 const phoneActions = apt.patient_phone
                                     ? `<div class="flex items-center gap-1 shrink-0">
-                                           <a href="tel:${apt.patient_phone}" class="w-7 h-7 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border/60 flex items-center justify-center"><span class="material-symbols-outlined text-[15px]">call</span></a>
-                                           <a href="https://wa.me/${apt.patient_phone.replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center justify-center"><span class="material-symbols-outlined text-[15px]">chat</span></a>
+                                           <a href="tel:${String(rawApt.patient_phone).replace(/[^0-9+]/g, '')}" class="w-7 h-7 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border/60 flex items-center justify-center"><span class="material-symbols-outlined text-[15px]">call</span></a>
+                                           <a href="https://wa.me/${String(rawApt.patient_phone).replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center justify-center"><span class="material-symbols-outlined text-[15px]">chat</span></a>
                                        </div>`
                                     : '';
 
                                 const isInactive = ['completed', 'cancelled', 'rejected', 'no_show'].includes(apt.status);
                                 let actionButtons = '';
                                 if (!isInactive) {
-                                    const safeName = (apt.patient_name || '').replace(/'/g, "\\'");
+                                    const safeName = jsArg(rawApt.patient_name);
                                     actionButtons = `
                                         <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-dashed border-clinic-border/50">
                                             ${apt.can_no_show ? `
-                                                <button type="button" onclick="markAppointmentNoShow(${apt.id}, '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('تسجيل المريض كغائب لم يحضر')) }} }">
+                                                <button type="button" onclick="markAppointmentNoShow(${Number(rawApt.id)}, ${safeName})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('تسجيل المريض كغائب لم يحضر')) }} }">
                                                     <span class="material-symbols-outlined text-[13px]">person_off</span>
                                                     <span>${ {{ \Illuminate\Support\Js::from(__('عدم حضور')) }} }</span>
                                                 </button>
                                             ` : ''}
                                             ${apt.can_reschedule ? `
-                                                <button type="button" onclick="openRescheduleModal(${apt.id}, '${apt.appointment_date}', '${apt.start_time}', '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('تغيير موعد الكشف')) }} }">
+                                                <button type="button" onclick="openRescheduleModal(${Number(rawApt.id)}, ${jsArg(rawApt.appointment_date)}, ${jsArg(rawApt.start_time)}, ${safeName})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('تغيير موعد الكشف')) }} }">
                                                     <span class="material-symbols-outlined text-[13px]">edit_calendar</span>
                                                     <span>${ {{ \Illuminate\Support\Js::from(__('تغيير الميعاد')) }} }</span>
                                                 </button>
                                             ` : ''}
                                             ${apt.can_cancel ? `
-                                                <button type="button" onclick="openCancelModal(${apt.id}, '${safeName}', '${apt.booking_code}', ${apt.is_paid ? 'true' : 'false'}, ${apt.paid_amount || 0})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إلغاء الموعد لظرف طارئ مع استرداد المبلغ')) }} }">
+                                                <button type="button" onclick="openCancelModal(${Number(rawApt.id)}, ${safeName}, ${jsArg(rawApt.booking_code)}, ${rawApt.is_paid ? 'true' : 'false'}, ${Number(rawApt.paid_amount) || 0})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إلغاء الموعد لظرف طارئ مع استرداد المبلغ')) }} }">
                                                     <span class="material-symbols-outlined text-[13px]">close</span>
                                                     <span>${ {{ \Illuminate\Support\Js::from(__('إلغاء الموعد')) }} }</span>
                                                 </button>
@@ -1007,7 +1022,7 @@
                                         <div class="flex items-start justify-between gap-2">
                                             <div class="flex items-center gap-2.5 min-w-0">
                                                 <div class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-primary flex items-center justify-center font-black text-xs shrink-0 border border-clinic-border">
-                                                    ${apt.patient_name.charAt(0)}
+                                                    ${calEsc(String(rawApt.patient_name || '').charAt(0))}
                                                 </div>
                                                 <div class="min-w-0">
                                                     <h5 class="text-xs font-black text-clinic-text truncate">${apt.patient_name}</h5>

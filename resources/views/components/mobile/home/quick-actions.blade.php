@@ -6,7 +6,6 @@
     'labReportCountUnavailable' => false,
     'clinicId' => null,
     'hasVideoEnabled' => true,
-    'hasStoreEnabled' => false,
 ])
 
 @php
@@ -87,25 +86,6 @@
             </div>
         </a>
 
-        @if ($hasStoreEnabled)
-        <a href="{{ route('mobile.store', ['clinic_id' => $clinicId]) }}" class="bg-gradient-to-l from-blue-600/15 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-blue-500/25 hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/25 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-clinic-text font-bold">{{ __('mobile.home.clinic_store_title') }}</span>
-                        <span class="px-1.5 py-0.2 rounded-md bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[8px] font-bold">{{ __('mobile.home.from_clinic_badge') }}</span>
-                    </div>
-                    <p class="text-[10px] text-clinic-muted truncate mt-0.5">{{ __('mobile.home.clinic_store_desc', ['doctor' => $doctorName]) }}</p>
-                </div>
-            </div>
-            <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-all">
-                <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_back</span>
-            </div>
-        </a>
-        @endif
 
     </div>
 </section>

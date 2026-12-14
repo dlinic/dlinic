@@ -199,12 +199,11 @@ class DoctorAdminHubController extends Controller
         $authUser = auth('staff')->user() ?? $doctor;
         abort_unless($authUser instanceof \Modules\Clinic\Models\ClinicStaff, 401, __('يجب تسجيل الدخول كطبيب أو موظف مصرح.'));
 
+        // A prescription is a medical act: only the clinic's (approved) doctor issues one,
+        // like the other prescription screens.
         abort_unless(
-            $authUser->staff_type === 'doctor' ||
-            $authUser->hasPermission('join_video_calls') ||
-            $authUser->hasPermission('manage_patients') ||
-            $authUser->hasPermission('manage_appointments') ||
-            $authUser->hasPermission('manage_clinic_settings'),
+            $authUser->staff_type === 'doctor'
+                && (string) ($authUser->kyc_status ?? 'approved') === 'approved',
             403,
             __('غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية.')
         );
@@ -332,7 +331,9 @@ class DoctorAdminHubController extends Controller
         );
 
         $validated = $request->validate([
-            'role_id' => 'required|exists:roles,id',
+            // Only this clinic's own roles, never the doctor's (default) role, and only its branches.
+            'role_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('roles', 'id')
+                ->where('clinic_id', (int) $authUser->clinic_id)->where('is_default', false)],
             'staff_type' => 'required|in:secretary,nurse,assistant_doctor,accountant,other',
             'name' => 'required|string|max:100',
             'name_en' => 'nullable|string|max:100',
@@ -343,7 +344,8 @@ class DoctorAdminHubController extends Controller
             'email' => 'nullable|email|max:100',
             'password' => 'required|string|min:6',
             'branch_ids' => 'nullable|array',
-            'branch_ids.*' => 'integer|exists:branches,id',
+            'branch_ids.*' => ['integer', \Illuminate\Validation\Rule::exists('branches', 'id')
+                ->where('clinic_id', (int) $authUser->clinic_id)],
             'shift_start_time' => 'nullable|date_format:H:i',
             'shift_end_time' => 'nullable|date_format:H:i',
             'shift_days' => 'nullable|array',
@@ -1088,20 +1090,6 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.coupons', compact('data'));
     }
 
-    public function storeProducts(): View
-    {
-        $data = $this->adminHubService->getStoreProductsAdminData();
-
-        return view('mobile.doctor-admin.store-products', compact('data'));
-    }
-
-    public function storeOrders(): View
-    {
-        $data = $this->adminHubService->getStoreOrdersAdminData();
-
-        return view('mobile.doctor-admin.store-orders', compact('data'));
-    }
-
     public function chatInbox(): View
     {
         $data = $this->adminHubService->getChatInboxData();
@@ -1496,6 +1484,10 @@ class DoctorAdminHubController extends Controller
         $servedMime = $safeInline ? $mimeType : 'application/octet-stream';
 
         if ($request->query('format') === 'json') {
+            // Base64 in JSON holds the whole file in memory: refuse anything larger than an upload can be.
+            if ((int) \Illuminate\Support\Facades\Storage::disk($disk)->size($message->attachment_path) > 25 * 1024 * 1024) {
+                abort(413, __('الملف أكبر من أن يُحمَّل بهذه الطريقة.'));
+            }
             $content = \Illuminate\Support\Facades\Storage::disk($disk)->get($message->attachment_path);
 
             return $this->mobileApiResponse([
@@ -1587,113 +1579,6 @@ class DoctorAdminHubController extends Controller
         }
 
         return $this->adminHubService->canStaffAccessConversation($staff, $conversation);
-    }
-
-    public function storeProduct(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $rawPrice = $request->input('price');
-        $cleanPrice = is_string($rawPrice) ? str_replace([',', ' ', 'ج.م', 'EGP', 'LE'], '', $rawPrice) : $rawPrice;
-        $request->merge(['price' => $cleanPrice]);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'name_en' => 'nullable|string|max:160',
-            'category' => 'required|string|max:100',
-            'category_en' => 'nullable|string|max:100',
-            'description_en' => 'nullable|string|max:2000',
-            'features_en' => 'nullable',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-        ], [
-            'name.required' => __('اسم المنتج مطلوب.'),
-            'price.required' => __('سعر المنتج مطلوب.'),
-            'price.numeric' => __('سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.'),
-            'price.min' => __('سعر المنتج لا يمكن أن يكون سالباً.'),
-            'stock.required' => __('كمية المخزون مطلوبة.'),
-            'stock.integer' => __('كمية المخزون يجب أن تكون عدداً صحيحاً.'),
-            'stock.min' => __('كمية المخزون لا يمكن أن تكون سالبة.'),
-        ]);
-
-        $res = $this->adminHubService->storeProduct($validated);
-        if ($request->expectsJson() || $request->ajax()) {
-            $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
-
-            return $this->mobileApiResponse($res, $code);
-        }
-        if (empty($res['success'])) {
-            return redirect()->back()->with('error', $res['message']);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function toggleProductVisibility(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'id' => 'required',
-        ]);
-        $res = $this->adminHubService->toggleProductVisibility($validated['id']);
-        if ($request->expectsJson() || $request->ajax()) {
-            $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
-
-            return $this->mobileApiResponse($res, $code);
-        }
-        if (empty($res['success'])) {
-            return redirect()->back()->with('error', $res['message']);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function updateProduct(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $rawPrice = $request->input('price');
-        $cleanPrice = is_string($rawPrice) ? str_replace([',', ' ', 'ج.م', 'EGP', 'LE'], '', $rawPrice) : $rawPrice;
-        $request->merge(['price' => $cleanPrice]);
-
-        $validated = $request->validate([
-            'name_en' => 'nullable|string|max:160',
-            'category_en' => 'nullable|string|max:100',
-            'description_en' => 'nullable|string|max:2000',
-            'features_en' => 'nullable',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-        ], [
-            'price.required' => __('سعر المنتج مطلوب.'),
-            'price.numeric' => __('سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.'),
-            'price.min' => __('سعر المنتج لا يمكن أن يكون سالباً.'),
-            'stock.required' => __('كمية المخزون مطلوبة.'),
-            'stock.integer' => __('كمية المخزون يجب أن تكون عدداً صحيحاً.'),
-            'stock.min' => __('كمية المخزون لا يمكن أن تكون سالبة.'),
-        ]);
-
-        $res = $this->adminHubService->updateProduct($id, $validated);
-        if ($request->expectsJson() || $request->ajax()) {
-            $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
-
-            return $this->mobileApiResponse($res, $code);
-        }
-        if (empty($res['success'])) {
-            return redirect()->back()->with('error', $res['message']);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function updateOrderStatus(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $status = $request->input('status', 'delivered');
-        $res = $this->adminHubService->updateOrderStatus($id, $status);
-        if ($request->expectsJson() || $request->ajax()) {
-            $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
-
-            return $this->mobileApiResponse($res, $code);
-        }
-        if (empty($res['success'])) {
-            return redirect()->back()->with('error', $res['message']);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
     }
 
     /**

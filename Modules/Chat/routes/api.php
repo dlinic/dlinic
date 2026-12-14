@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Chat\Http\Controllers\ChatController;
 
-Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'clinic.feature:medical-chat'])->group(function () {
     // Both patients and staff: start or retrieve a conversation.
     // Staff must provide patient_id; controller enforces manage_chat for ClinicStaff.
     Route::post('/v1/chat/conversations', [ChatController::class, 'start']);

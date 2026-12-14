@@ -240,8 +240,8 @@ class SystemWideLinksAndArchitectureTest extends TestCase
         $response->assertOk();
 
         // Features should now be visible!
-        $response->assertSee('/mobile/store');
-        $response->assertSee('متجر مستلزمات العيادة');
+        $response->assertDontSee('/mobile/store');
+        $response->assertDontSee('متجر مستلزمات العيادة');
         $response->assertSee('استشارة فيديو أونلاين');
     }
 

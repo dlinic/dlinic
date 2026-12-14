@@ -61,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
     {
         RouteServiceProvider::loadCachedRoutesUsing(fn () => $this->loadCachedRoutes());
 
+        if ($trustedProxies = config('app.trusted_proxies')) {
+            \Illuminate\Http\Middleware\TrustProxies::at($trustedProxies === '*' ? '*' : array_map('trim', explode(',', (string) $trustedProxies)));
+        }
+
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
 
         // A deleted video/story/prescription/... takes its patient notifications with it.

@@ -31,9 +31,15 @@ class LandingController extends Controller
         return $this->renderLanding($request);
     }
 
-    public function preview(Request $request): View
+    public function preview(Request $request): \Symfony\Component\HttpFoundation\Response
     {
-        return $this->renderLanding($request);
+        // While the landing page is turned off, only a signed-in admin can preview it.
+        if (! LandingPageService::isLandingEnabled() && ! auth('web')->check()) {
+            return response()->view('public.app-only', [], 200);
+        }
+
+        // The same page lives at "/": the preview copy is never indexed.
+        return response($this->renderLanding($request))->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function switchLocale(Request $request, string $locale): RedirectResponse
@@ -42,8 +48,14 @@ class LandingController extends Controller
         session(['landing_locale' => $resolved]);
         cookie()->queue('landing_locale', $resolved, 60 * 24 * 365);
 
+        // Back to the page the visitor came from, only if it is on this site.
         $redirectTo = url()->previous();
-        if (! $redirectTo || str_contains($redirectTo, '/landing/locale/')) {
+        $scheme = strtolower((string) parse_url((string) $redirectTo, PHP_URL_SCHEME));
+        $host = strtolower((string) parse_url((string) $redirectTo, PHP_URL_HOST));
+        if (! $redirectTo
+            || str_contains($redirectTo, '/landing/locale/')
+            || ! in_array($scheme, ['http', 'https'], true)
+            || $host !== strtolower($request->getHost())) {
             $redirectTo = route('landing.home');
         }
 
@@ -54,6 +66,16 @@ class LandingController extends Controller
     {
         $locale = $this->resolveLocale($request);
         app()->setLocale($locale);
+
+        // The form is off (or the whole page is): nothing is saved.
+        $settings = $this->landingPageService->getSettings();
+        if (! LandingPageService::isLandingEnabled() || (string) ($settings['landing_contact_form_enabled'] ?? '1') !== '1') {
+            abort(404);
+        }
+        // Hidden field that people never fill: a bot that fills it gets a silent "thank you".
+        if (trim((string) $request->input('website', '')) !== '') {
+            return redirect()->to(route('landing.home').'#contact');
+        }
 
         $validated = $request->validate([
             'name'    => ['required', 'string', 'min:2', 'max:120'],
@@ -79,7 +101,7 @@ class LandingController extends Controller
             ? 'تم استلام رسالتك بنجاح! سيتواصل معك فريق دلينيك قريباً.'
             : 'Thank you! Your message has been received and our team will reply soon.';
 
-        return redirect()->to(url()->previous() . '#contact')->with('landing_contact_success', $successMsg);
+        return redirect()->to(route('landing.home').'#contact')->with('landing_contact_success', $successMsg);
     }
 
     private function renderLanding(Request $request): View

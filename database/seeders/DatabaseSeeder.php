@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
             ClinicPoliciesSeeder::class,
             StorySeeder::class,
             QaCategoriesSeeder::class,
-            ClinicStoreSeeder::class,
             DemoPaymentGatewaySeeder::class,
         ]);
 

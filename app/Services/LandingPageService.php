@@ -391,7 +391,13 @@ class LandingPageService
         $dir = public_path("images/landing/{$subfolder}");
         File::ensureDirectoryExists($dir);
 
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        // The extension comes from the file's real content, from a short list of images only:
+        // a ".html" or ".svg" upload must never be served from the site itself.
+        $ext = strtolower((string) $file->guessExtension());
+        $ext = $ext === 'jpeg' ? 'jpg' : $ext;
+        if (! in_array($ext, ['png', 'jpg', 'webp', 'gif'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['image' => __('الصورة يجب أن تكون PNG أو JPG أو WEBP أو GIF.')]);
+        }
         $filename = Str::uuid()->toString() . '.' . $ext;
         $file->move($dir, $filename);
 

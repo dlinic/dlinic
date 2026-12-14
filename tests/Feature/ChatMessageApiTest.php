@@ -50,6 +50,7 @@ class ChatMessageApiTest extends TestCase
             'specialty_id' => $specialty->id,
             'status' => 'active',
         ]);
+        $this->enableClinicFeatureKeys((int) $this->clinic->id, ['medical-chat']);
 
         $this->patient = Patient::create([
             'clinic_id' => $this->clinic->id,

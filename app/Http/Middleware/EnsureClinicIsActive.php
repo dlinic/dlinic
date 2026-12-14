@@ -100,6 +100,13 @@ class EnsureClinicIsActive
             return true;
         }
 
+        // Signing in and out, and the platform billing return page, stay open so the clinic
+        // can be reached and its subscription renewed.
+        if ($request->is('api/v1/auth/*') || $request->is('api/staff/*') || $request->is('api/patient/*')
+            || $request->is('api/v1/billing/*') || $request->is('api/health')) {
+            return true;
+        }
+
         // Cross-workspace discovery and switching routes operate across clinics
         if ($request->is('api/v1/workspace/*') || $request->is('api/v1/auth/workspace/*')) {
             return true;

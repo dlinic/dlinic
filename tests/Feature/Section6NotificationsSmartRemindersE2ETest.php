@@ -16,8 +16,6 @@ use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Modules\Clinic\Models\StoreOrder;
-use Modules\Clinic\Models\StoreProduct;
 use Modules\Notification\Models\MobilePatientNotification;
 use Modules\Notification\Services\PushNotificationService;
 use Tests\TestCase;
@@ -508,58 +506,6 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
             'clinic_id' => $this->clinic->id,
             'patient_id' => $this->patient->id,
             'type' => 'payment_deadline_reminder',
-        ]);
-    }
-
-    public function test_store_order_flow_notifies_doctor_and_patient(): void
-    {
-        $product = StoreProduct::create([
-            'clinic_id' => $this->clinic->id,
-            'name' => 'فيتامين د3 للأطفال',
-            'price' => 180.00,
-            'stock' => 15,
-            'is_visible' => true,
-        ]);
-
-        // 1. Patient places order
-        $order = StoreOrder::create([
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patient->id,
-            'order_number' => 'ORD-TEST-9988',
-            'customer_name' => 'كريم مجدي',
-            'customer_phone' => '01099887711',
-            'delivery_address' => 'القاهرة، النزهة',
-            'subtotal' => 180.00,
-            'shipping' => 0.00,
-            'total' => 180.00,
-            'payment_method' => 'cash_on_delivery',
-            'payment_status' => 'unpaid',
-            'status' => 'pending',
-        ]);
-
-        $pushService = app(PushNotificationService::class);
-        $pushService->notifyNewStoreOrder($order);
-
-        // Verify doctor received notification
-        $this->assertDatabaseHas('notifications', [
-            'notifiable_type' => ClinicStaff::class,
-            'notifiable_id' => $this->doctor->id,
-            'type' => 'App\Notifications\Staff\NewStoreOrderNotification',
-        ]);
-
-        // 2. Doctor updates order status to 'confirmed'
-        $doctorAdminHubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        $doctorAdminHubService->setActiveDoctorContext($this->clinic, $this->doctor);
-        $updateResult = $doctorAdminHubService->updateOrderStatus('ORD-TEST-9988', 'confirmed');
-
-        $this->assertTrue($updateResult['success']);
-
-        // Verify patient received store order in-app notification
-        $this->assertDatabaseHas('mobile_patient_notifications', [
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patient->id,
-            'type' => 'store_order_status_update',
-            'action_label' => 'تتبع الطلب',
         ]);
     }
 

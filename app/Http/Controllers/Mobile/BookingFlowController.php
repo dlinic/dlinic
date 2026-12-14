@@ -104,6 +104,15 @@ class BookingFlowController extends Controller
             return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.appointment_not_found')], 404);
         }
 
+        // A cancelled, finished or expired booking cannot be paid (or revived by a 100% coupon):
+        // its time may already belong to someone else.
+        $paymentDeadlinePassed = $appointment->payment_status !== 'paid'
+            && $appointment->payment_deadline_at !== null
+            && $appointment->payment_deadline_at->isPast();
+        if (in_array((string) $appointment->status, ['cancelled', 'rejected', 'completed', 'no_show'], true) || $paymentDeadlinePassed) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.appointment_not_payable')], 422);
+        }
+
         // Electronic payment methods must be configured on this exact doctor's Paymob account.
         $clinic = $appointment->clinic;
         if ($method === 'cash' && $clinic && ! collect(app(\Modules\Payment\Services\PaymentManager::class)
@@ -215,11 +224,8 @@ class BookingFlowController extends Controller
      */
     private function priceBeforeCoupon(\Modules\Appointment\Models\Appointment $appointment): float
     {
-        if ((string) $appointment->consultation_type === 'video_call') {
-            return app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment);
-        }
-
-        return (float) ($appointment->service?->price ?? 0);
+        // Same price the booking was made at (a follow-up costs the follow-up fee).
+        return app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment);
     }
 
     public function validateCoupon(Request $request): JsonResponse
@@ -265,79 +271,6 @@ class BookingFlowController extends Controller
         }
 
         return view('mobile.booking.queue-tracker', compact('data'));
-    }
-
-    public function waitlist(Request $request): View
-    {
-        $patient = auth('patient')->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
-
-        $data = $this->bookingFlowService->getWaitlistData((int) $patient->clinic_id);
-
-        return view('mobile.booking.waitlist', compact('data'));
-    }
-
-    public function joinWaitlist(Request $request): \Illuminate\Http\RedirectResponse
-    {
-        $patient = auth('patient')->user();
-        if (! $patient instanceof \App\Models\Patient) {
-            return redirect()->route('mobile.login')->with('warning', __('mobile.backend.booking.login_for_waitlist'));
-        }
-
-        $clinicId = (int) $patient->clinic_id;
-        abort_if($clinicId < 1, 422, __('mobile.backend.common.no_linked_clinic'));
-
-        $validated = $request->validate([
-            'preferred_date' => ['required', 'date', 'after_or_equal:today'],
-            'doctor_id' => [
-                'nullable',
-                'integer',
-                \Illuminate\Validation\Rule::exists('clinic_staff', 'id')
-                    ->where('clinic_id', $clinicId)
-                    ->where('staff_type', 'doctor')
-                    ->where('is_active', true),
-            ],
-            'service_id' => [
-                'nullable',
-                'integer',
-                \Illuminate\Validation\Rule::exists('services', 'id')
-                    ->where('clinic_id', $clinicId)
-                    ->where('is_active', true),
-            ],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        \App\Models\AppointmentWaitlist::withoutGlobalScopes()->updateOrCreate(
-            [
-                'clinic_id' => $clinicId,
-                'patient_id' => $patient->id,
-                'status' => 'pending',
-            ],
-            [
-                'doctor_id' => $validated['doctor_id'] ?? null,
-                'service_id' => $validated['service_id'] ?? null,
-                'preferred_date' => $validated['preferred_date'],
-                'notes' => $validated['notes'] ?? null,
-            ]
-        );
-
-        return redirect()->route('mobile.booking.waitlist')->with('success', __('mobile.backend.booking.waitlist_joined'));
-    }
-
-    public function cancelWaitlist(Request $request): \Illuminate\Http\RedirectResponse
-    {
-        $patient = auth('patient')->user();
-        if (! $patient instanceof \App\Models\Patient) {
-            return redirect()->route('mobile.login')->with('warning', __('mobile.backend.common.login_first'));
-        }
-
-        \App\Models\AppointmentWaitlist::withoutGlobalScopes()
-            ->where('clinic_id', $patient->clinic_id)
-            ->where('patient_id', $patient->id)
-            ->whereIn('status', ['pending', 'notified'])
-            ->update(['status' => 'cancelled']);
-
-        return redirect()->route('mobile.booking.waitlist')->with('info', __('mobile.backend.booking.waitlist_cancelled'));
     }
 
     public function rescheduleCancel(BookingFlowQueryRequest $request): View

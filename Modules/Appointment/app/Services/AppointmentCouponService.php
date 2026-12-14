@@ -40,7 +40,7 @@ class AppointmentCouponService
                 return;
             }
 
-            $coupon = $this->findValidCoupon((int) $lockedAppointment->clinic_id, $code, true);
+            $coupon = $this->findValidCoupon((int) $lockedAppointment->clinic_id, $code, true, (int) $lockedAppointment->getKey());
             $lockedAppointment->coupon_id = $coupon->id;
             $lockedAppointment->coupon_code = $coupon->code;
             $lockedAppointment->coupon_discount = $this->discount($coupon, $this->baseAmount($lockedAppointment));
@@ -60,6 +60,13 @@ class AppointmentCouponService
             if (! $lockedAppointment || ! $lockedAppointment->coupon_id || $lockedAppointment->coupon_used_at) return;
             $coupon = ClinicCoupon::query()->whereKey($lockedAppointment->coupon_id)->lockForUpdate()->first();
             if (! $coupon) return;
+            // The use limit was reserved when the coupon was applied; never count past it.
+            if ($coupon->max_uses !== null && (int) $coupon->used_count >= (int) $coupon->max_uses) {
+                $lockedAppointment->coupon_used_at = now();
+                $lockedAppointment->save();
+
+                return;
+            }
             $coupon->increment('used_count');
             $lockedAppointment->coupon_used_at = now();
             $lockedAppointment->save();
@@ -71,24 +78,44 @@ class AppointmentCouponService
         return round((float) ($appointment->service?->price ?? 0), 2);
     }
 
-    private function findValidCoupon(int $clinicId, string $code, bool $lock = false): ClinicCoupon
+    private function findValidCoupon(int $clinicId, string $code, bool $lock = false, ?int $forAppointmentId = null): ClinicCoupon
     {
         $query = ClinicCoupon::query()->where('clinic_id', $clinicId)->whereRaw('UPPER(code) = ?', [mb_strtoupper(trim($code))]);
         if ($lock) $query->lockForUpdate();
         $coupon = $query->first();
-        if (! $coupon || ! $this->valid($coupon)) {
+        if (! $coupon || ! $this->valid($coupon, $lock ? $forAppointmentId : null)) {
             throw ValidationException::withMessages(['coupon_code' => __('الكوبون غير صالح أو منتهي أو اكتمل حد استخدامه.')]);
         }
         return $coupon;
     }
 
-    private function valid(ClinicCoupon $coupon): bool
+    /**
+     * When applying (under the coupon's lock), other open bookings already holding the coupon
+     * count too: otherwise a coupon for one use could be put on several online bookings
+     * before any of them is paid.
+     */
+    private function valid(ClinicCoupon $coupon, ?int $forAppointmentId = null): bool
     {
         $today = now()->toDateString();
-        return $coupon->is_active
-            && (! $coupon->start_date || $coupon->start_date->toDateString() <= $today)
-            && (! $coupon->expires_at || $coupon->expires_at->toDateString() >= $today)
-            && ($coupon->max_uses === null || $coupon->used_count < $coupon->max_uses);
+        if (! $coupon->is_active
+            || ($coupon->start_date && $coupon->start_date->toDateString() > $today)
+            || ($coupon->expires_at && $coupon->expires_at->toDateString() < $today)) {
+            return false;
+        }
+        if ($coupon->max_uses === null) {
+            return true;
+        }
+        $taken = (int) $coupon->used_count;
+        if ($forAppointmentId !== null) {
+            $taken += Appointment::query()
+                ->where('coupon_id', $coupon->id)
+                ->whereNull('coupon_used_at')
+                ->whereKeyNot($forAppointmentId)
+                ->whereNotIn('status', ['cancelled', 'rejected', 'no_show', 'completed'])
+                ->count();
+        }
+
+        return $taken < (int) $coupon->max_uses;
     }
 
     private function discount(ClinicCoupon $coupon, float $base): float

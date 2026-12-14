@@ -6,7 +6,6 @@ namespace Tests\Unit\Seeders;
 
 use Database\Seeders\AdminTableSeeder;
 use Database\Seeders\ClinicSeeder;
-use Database\Seeders\ClinicStoreSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\FeatureSeeder;
 use Database\Seeders\PackageSeeder;
@@ -37,7 +36,6 @@ class ComprehensiveSeedersAuditTest extends TestCase
             ClinicSeeder::class,
             StorySeeder::class,
             QaCategoriesSeeder::class,
-            ClinicStoreSeeder::class,
             PaymentSeeder::class,
         ];
 
@@ -65,7 +63,6 @@ class ComprehensiveSeedersAuditTest extends TestCase
             'ClinicSeeder::class',
             'StorySeeder::class',
             'QaCategoriesSeeder::class',
-            'ClinicStoreSeeder::class',
         ];
 
         foreach ($expectedSeeders as $expected) {

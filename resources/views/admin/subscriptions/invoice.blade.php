@@ -34,7 +34,8 @@
                             <address>
                                 <strong>Dlinic</strong><br>
                                 {{ __('subscriptions.cairo_egypt') }}<br>
-                                {{ __('subscriptions.technical_support') }} info.dinic@gmail.com<br>
+                                {{-- The platform's contact email from the landing page settings. --}}
+                                {{ __('subscriptions.technical_support') }} {{ app(\App\Services\LandingPageService::class)->getSettings()['landing_contact_email'] ?? '' }}<br>
                                 {{ __('subscriptions.phone') }} 01015949894
                             </address>
                         </div>

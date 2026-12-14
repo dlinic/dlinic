@@ -16,7 +16,6 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Appointment\Models\Appointment;
 use Modules\Appointment\Models\Service;
-use Modules\Clinic\Models\StoreOrder;
 use Tests\TestCase;
 
 class Section10ClinicAnalyticsAndBIE2ETest extends TestCase
@@ -450,68 +449,6 @@ class Section10ClinicAnalyticsAndBIE2ETest extends TestCase
         $this->assertEquals(50.0, $retention['returning_patients_rate']);
     }
 
-    public function test_multi_channel_revenue_aggregates_clinic_telehealth_and_store_orders(): void
-    {
-        $today = Carbon::today()->toDateString();
-
-        // 1. In-clinic consultation: 400.00
-        Appointment::create([
-            'clinic_id' => $this->clinicA->id,
-            'branch_id' => $this->branchA1->id,
-            'patient_id' => $this->patientA->id,
-            'consultation_type' => 'in_clinic',
-            'appointment_date' => $today,
-            'start_time' => '10:00',
-            'end_time' => '10:30',
-            'status' => 'completed',
-            'payment_status' => 'paid',
-            'paid_amount' => 400.00,
-        ]);
-
-        // 2. Telehealth consultation: 250.00
-        Appointment::create([
-            'clinic_id' => $this->clinicA->id,
-            'branch_id' => $this->branchA1->id,
-            'patient_id' => $this->patientB->id,
-            'consultation_type' => 'video',
-            'appointment_date' => $today,
-            'start_time' => '12:00',
-            'end_time' => '12:30',
-            'status' => 'completed',
-            'payment_status' => 'paid',
-            'paid_amount' => 250.00,
-        ]);
-
-        // 3. Clinic Store product order: 150.00
-        StoreOrder::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'order_number' => 'ORD-TEST-1001',
-            'customer_name' => 'محمد أحمد الصابر',
-            'customer_phone' => '01011112222',
-            'delivery_address' => 'شارع النصر، المعادي، القاهرة',
-            'subtotal' => 120.00,
-            'shipping' => 30.00,
-            'total' => 150.00,
-            'payment_method' => 'cash',
-            'payment_status' => 'paid',
-            'status' => 'delivered',
-        ]);
-
-        $response = $this->actingAs($this->doctorStaffA, 'staff')
-            ->getJson(route('mobile.doctor-admin.analytics', ['period' => 'all']));
-
-        $response->assertOk();
-        $rev = $response->json('data.revenue');
-
-        $this->assertEquals(400.00, $rev['in_clinic_total']);
-        $this->assertEquals(250.00, $rev['telehealth_total']);
-        $this->assertEquals(650.00, $rev['appointments_total']);
-        $this->assertEquals(150.00, $rev['store_total']);
-        $this->assertEquals(800.00, $rev['gross_total']);
-        $this->assertEquals(1, $rev['store_orders_count']);
-    }
-
     public function test_branch_filter_isolates_branch_specific_analytics(): void
     {
         $today = Carbon::today()->toDateString();
@@ -653,7 +590,6 @@ class Section10ClinicAnalyticsAndBIE2ETest extends TestCase
                     'gross_total_fmt',
                     'in_clinic_total',
                     'telehealth_total',
-                    'store_total',
                 ],
                 'top_services',
                 'branch_performance',

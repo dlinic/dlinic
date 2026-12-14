@@ -49,28 +49,6 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
-        @if (config('dlinic.store_enabled'))
-        <a href="/mobile/store/orders-history"
-           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
-            <div class="flex items-center gap-3 min-w-0">
-                <div
-                    class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 group-hover:scale-110 transition-transform">
-                    <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
-                </div>
-                <div class="text-start min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.store_orders_title') }}</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.store_orders_desc') }}</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                    {{ __('mobile.profile.components.store_badge') }}
-                </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
-            </div>
-        </a>
-        @endif
-
         <button type="button"
                 onclick="window.openBackgroundGuide && window.openBackgroundGuide()"
                 class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer text-start bg-transparent border-0">
