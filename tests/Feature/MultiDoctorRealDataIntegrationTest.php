@@ -187,6 +187,9 @@ class MultiDoctorRealDataIntegrationTest extends TestCase
             'start_time' => '10:00:00',
             'end_time' => '10:30:00',
             'status' => 'confirmed',
+            // Arrived (checked in): the dashboard queue lists only arrived patients.
+            'queue_status' => 'checked_in',
+            'checked_in_at' => now(),
             'patient_name' => $this->patient1->name,
             'patient_phone' => $this->patient1->phone,
         ]);
@@ -202,6 +205,9 @@ class MultiDoctorRealDataIntegrationTest extends TestCase
             'start_time' => '11:00:00',
             'end_time' => '11:30:00',
             'status' => 'confirmed',
+            // Arrived (checked in): the dashboard queue lists only arrived patients.
+            'queue_status' => 'checked_in',
+            'checked_in_at' => now(),
             'patient_name' => $this->patient2->name,
             'patient_phone' => $this->patient2->phone,
         ]);
