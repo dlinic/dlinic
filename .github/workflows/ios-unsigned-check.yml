@@ -68,6 +68,9 @@ jobs:
           test -s nativephp/ios/Libraries/iphoneos/libphp.a
           test -d nativephp/ios/NativePHP.xcodeproj
           ruby fastlane/clinic_ios_check.rb xcode
+          # The camera / microphone / photo reasons (config/nativephp.php ios.usage_descriptions).
+          php artisan native:sync-ios-permissions --no-interaction
+          php artisan native:sync-ios-permissions --check --no-interaction
           cmp "$GITHUB_WORKSPACE/clinic-icon.png" nativephp/ios/NativePHP/Assets.xcassets/AppIcon.appiconset/icon.png
           cmp "$GITHUB_WORKSPACE/clinic-splash.png" nativephp/ios/NativePHP/Assets.xcassets/LaunchImage.imageset/splash.png
 
@@ -107,7 +110,7 @@ jobs:
           fi
           plist="$RUNNER_TEMP/dlinic-ios-derived/Build/Products/Release-iphoneos/NativePHP.app/Info.plist"
           expect() {
-            actual="$(/usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>&1)"
+            actual="$(/usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>&1 || true)"
             if [ "$actual" != "$2" ]; then echo "::error::$1 is '$actual', expected '$2'"; exit 1; fi
           }
           expect CFBundleIdentifier 'com.dlinic.clinicqa'
@@ -116,7 +119,7 @@ jobs:
           expect CFBundleVersion '7'
           # iOS closes the app on first camera / microphone / photo use without these reasons.
           for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
-            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null)"
+            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null || true)"
             test -n "$value" || { echo "::error::Missing $key in the built app"; exit 1; }
             echo "$key: $value"
           done
