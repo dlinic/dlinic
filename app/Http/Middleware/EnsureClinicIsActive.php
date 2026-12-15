@@ -149,9 +149,10 @@ class EnsureClinicIsActive
         }
 
         $clinicId = $request->header('X-Clinic-ID')
-            ?? $request->cookie('active_clinic_id')
+            // The server-side session first; the cookie (which the browser can change) only as a fallback.
             ?? session('active_clinic_id')
             ?? session(MobileBrowserSession::CLINIC_ID_KEY)
+            ?? $request->cookie('active_clinic_id')
             ?? $request->route('clinic_id')
             ?? $request->input('clinic_id')
             ?? $request->query('clinic_id');

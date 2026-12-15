@@ -30,6 +30,15 @@ return [
 
     'disks'   => [
 
+        // Images the platform admin uploads for the landing page (served by the site itself);
+        // a disk only so the nightly files backup copies them.
+        'landing_uploads' => [
+            'driver' => 'local',
+            'root' => public_path('images/landing/uploads'),
+            'throw' => false,
+        ],
+
+
         'local'    => [
             'driver' => 'local',
             'root'   => storage_path('app/private'),

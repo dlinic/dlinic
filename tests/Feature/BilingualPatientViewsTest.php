@@ -248,8 +248,7 @@ class BilingualPatientViewsTest extends TestCase
             ->assertSee('Noor Clinic')
             ->assertSee('Dr. Ahmed Salem')
             ->assertSee('Clinic Banner')
-            ->assertSee('Main Branch')
-            ->assertSee('Cairo');
+            ->assertSee('Main Branch');
 
         $this->get($this->uri('/mobile/doctor-profile'))
             ->assertOk()

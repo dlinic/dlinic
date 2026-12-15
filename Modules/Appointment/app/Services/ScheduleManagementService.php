@@ -161,7 +161,7 @@ class ScheduleManagementService
 
         $exception = ScheduleException::where('branch_id', $branchId)
             ->where('clinic_staff_id', $clinicStaffId)
-            ->whereDate('date', $data['date'])
+            ->where('date', \App\Support\DayValue::of($data['date']))
             ->first();
 
         if ($exception) {

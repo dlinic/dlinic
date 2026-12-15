@@ -199,25 +199,32 @@ class ClinicVideoService
             ];
         }
 
-        $existingLike = ClinicVideoLike::where('clinic_video_id', $videoId)
-            ->where('patient_id', $patientId)
-            ->first();
+        // Two quick taps must not both add (or both remove): the video row is locked while the
+        // patient's mark is checked and changed, and the count moves only when a row really changed.
+        $isLiked = \Illuminate\Support\Facades\DB::connection($video->getConnectionName())->transaction(function () use ($video, $clinicId, $videoId, $patientId): bool {
+            $video->newQuery()->whereKey($video->getKey())->lockForUpdate()->first(['id']);
+            $existingLike = ClinicVideoLike::where('clinic_video_id', $videoId)
+                ->where('patient_id', $patientId)
+                ->first();
 
-        if ($existingLike) {
-            $existingLike->delete();
-            $video->decrement('likes_count');
-            $isLiked = false;
-            $message = __('تم إلغاء الإعجاب بالفيديو.');
-        } else {
+            if ($existingLike) {
+                if (ClinicVideoLike::whereKey($existingLike->getKey())->delete() > 0) {
+                    $video->newQuery()->whereKey($video->getKey())->where('likes_count', '>', 0)->decrement('likes_count');
+                }
+
+                return false;
+            }
+
             ClinicVideoLike::create([
                 'clinic_id'       => $clinicId,
                 'clinic_video_id' => $videoId,
                 'patient_id'      => $patientId,
             ]);
-            $video->increment('likes_count');
-            $isLiked = true;
-            $message = __('تم تسجيل الإعجاب بالفيديو بنجاح.');
-        }
+            $video->newQuery()->whereKey($video->getKey())->increment('likes_count');
+
+            return true;
+        });
+        $message = $isLiked ? __('تم تسجيل الإعجاب بالفيديو بنجاح.') : __('تم إلغاء الإعجاب بالفيديو.');
 
         $freshVideo = $video->fresh();
         $likesCount = max(0, (int) $freshVideo->likes_count);
@@ -249,25 +256,32 @@ class ClinicVideoService
             ];
         }
 
-        $existingSave = ClinicVideoSave::where('clinic_video_id', $videoId)
-            ->where('patient_id', $patientId)
-            ->first();
+        // Two quick taps must not both add (or both remove): the video row is locked while the
+        // patient's mark is checked and changed, and the count moves only when a row really changed.
+        $isSaved = \Illuminate\Support\Facades\DB::connection($video->getConnectionName())->transaction(function () use ($video, $clinicId, $videoId, $patientId): bool {
+            $video->newQuery()->whereKey($video->getKey())->lockForUpdate()->first(['id']);
+            $existingSave = ClinicVideoSave::where('clinic_video_id', $videoId)
+                ->where('patient_id', $patientId)
+                ->first();
 
-        if ($existingSave) {
-            $existingSave->delete();
-            $video->decrement('saves_count');
-            $isSaved = false;
-            $message = __('تمت إزالة الفيديو من قائمة المحفوظات.');
-        } else {
+            if ($existingSave) {
+                if (ClinicVideoSave::whereKey($existingSave->getKey())->delete() > 0) {
+                    $video->newQuery()->whereKey($video->getKey())->where('saves_count', '>', 0)->decrement('saves_count');
+                }
+
+                return false;
+            }
+
             ClinicVideoSave::create([
                 'clinic_id'       => $clinicId,
                 'clinic_video_id' => $videoId,
                 'patient_id'      => $patientId,
             ]);
-            $video->increment('saves_count');
-            $isSaved = true;
-            $message = __('تم حفظ الفيديو في القائمة بنجاح.');
-        }
+            $video->newQuery()->whereKey($video->getKey())->increment('saves_count');
+
+            return true;
+        });
+        $message = $isSaved ? __('تم حفظ الفيديو في القائمة بنجاح.') : __('تمت إزالة الفيديو من قائمة المحفوظات.');
 
         $freshVideo = $video->fresh();
         $savesCount = max(0, (int) $freshVideo->saves_count);

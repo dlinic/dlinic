@@ -35,7 +35,8 @@ Route::prefix('v1/auth')->group(function () {
         Route::post('/change-password', [UnifiedAuthController::class, 'changePassword'])
             ->middleware('throttle:auth-login');
         Route::match(['post', 'patch', 'put'], '/user-preferences', [UnifiedAuthController::class, 'updatePreferences']);
-        Route::post('/workspace/join', [UnifiedAuthController::class, 'joinWorkspaceClinic']);
+        // Rate limited: clinic codes are short and must not be guessable by trying many.
+        Route::post('/workspace/join', [UnifiedAuthController::class, 'joinWorkspaceClinic'])->middleware('throttle:10,1');
         Route::post('/logout', [UnifiedAuthController::class, 'logout']);
         Route::post('/account-deletion-request', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'store'])->name('api.v1.auth.account-deletion-request');
     });
@@ -43,23 +44,24 @@ Route::prefix('v1/auth')->group(function () {
     // Authenticated Endpoints (Sanctum + Workspace checking)
     Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/patient-complete-profile', [UnifiedAuthController::class, 'completePatientProfile']);
-        Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken']);
-        Route::delete('/device-token', [UnifiedAuthController::class, 'removeDeviceToken']);
+        Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken'])->middleware('throttle:20,1');
+        Route::delete('/device-token', [UnifiedAuthController::class, 'removeDeviceToken'])->middleware('throttle:20,1');
     });
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---
+// Old clients only: answers carry Deprecation / Sunset headers that name the new route.
 Route::post('/staff/login', [StaffAuthController::class, 'login'])
-    ->middleware('throttle:auth-login');
+    ->middleware(['throttle:auth-login', 'deprecated:/api/v1/auth/staff-login']);
 
 Route::middleware('auth:staff')->group(function () {
-    Route::post('/staff/logout', [StaffAuthController::class, 'logout']);
+    Route::post('/staff/logout', [StaffAuthController::class, 'logout'])->middleware('deprecated:/api/v1/auth/logout');
 
-    Route::get('/staff/me', StaffMeController::class);
+    Route::get('/staff/me', StaffMeController::class)->middleware('deprecated');
 });
 
 Route::middleware('auth:patient')->group(function () {
-    Route::post('/patient/logout', [PatientAuthController::class, 'logout']);
+    Route::post('/patient/logout', [PatientAuthController::class, 'logout'])->middleware('deprecated:/api/v1/auth/logout');
 
-    Route::get('/patient/me', PatientMeController::class);
+    Route::get('/patient/me', PatientMeController::class)->middleware('deprecated');
 });

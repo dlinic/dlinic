@@ -257,7 +257,8 @@ class ClinicService
             $packageId = $filters['package_id'];
             if ($isMultiDb) {
                 $matchingClinicIds = [];
-                $tenantManager->forEachDatabase(function () use ($packageId, &$matchingClinicIds): void {
+                // A read only: the lock-free sweep (no clinic operation lock per database).
+                $tenantManager->forEachDatabaseReadOnly(function () use ($packageId, &$matchingClinicIds): void {
                     $ids = ClinicBilling::withoutGlobalScopes()
                         ->where('package_id', $packageId)
                         ->pluck('clinic_id')

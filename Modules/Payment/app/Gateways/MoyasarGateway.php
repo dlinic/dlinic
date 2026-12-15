@@ -212,6 +212,7 @@ class MoyasarGateway implements PaymentGatewayInterface
             // Moyasar Invoices API creates a ready-to-pay checkout page with Apple Pay & Mada support
             $response = Http::withBasicAuth($apiKey, '')
                 ->timeout(15)
+                ->connectTimeout(5)
                 ->post("{$this->baseUrl}/invoices", [
                     'amount' => $amountHalalas,
                     'currency' => $currency,
@@ -340,6 +341,7 @@ class MoyasarGateway implements PaymentGatewayInterface
         try {
             $response = Http::withBasicAuth($apiKey, '')
                 ->timeout(10)
+                ->connectTimeout(5)
                 ->get("{$this->baseUrl}/payments", ['limit' => 1]);
 
             if ($response->successful()) {
@@ -385,6 +387,7 @@ class MoyasarGateway implements PaymentGatewayInterface
             $amountHalalas = (int) round($amount * 100);
             $response = Http::withBasicAuth($apiKey, '')
                 ->timeout(15)
+                ->connectTimeout(5)
                 ->post("{$this->baseUrl}/payments/{$transactionId}/refund", [
                     'amount' => $amountHalalas,
                     'reason' => $reason ?? 'طلب استرداد حجز موعد',
@@ -427,6 +430,7 @@ class MoyasarGateway implements PaymentGatewayInterface
         try {
             $response = Http::withBasicAuth($apiKey, '')
                 ->timeout(10)
+                ->connectTimeout(5)
                 ->get("{$this->baseUrl}/payments/{$transactionId}");
 
             return $response->successful() ? $response->json() : null;

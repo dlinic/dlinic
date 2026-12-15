@@ -98,7 +98,7 @@ class WhiteLabelAppResolver
             $app = $this->tenantManager->runForRequiredClinicReadOnly((int) $clinic->id, fn () => ClinicApp::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
                 ->where(fn ($query) => $query->where('android_package_name', $package)->orWhere('ios_bundle_id', $package))
-                ->first(['id', 'clinic_id', 'app_name', 'app_mode', 'version', 'build_number', 'status',
+                ->first(['id', 'clinic_id', 'app_name', 'app_mode', 'version', 'min_supported_version', 'build_number', 'status',
                     'google_play_url', 'app_store_url', 'icon']));
         } catch (\Throwable $exception) {
             Log::warning('White-label app lookup failed.', ['clinic_id' => $clinic->id, 'error' => $exception->getMessage()]);
@@ -116,6 +116,7 @@ class WhiteLabelAppResolver
             'app_id' => (int) $app->id,
             'app_name' => (string) $app->app_name,
             'version' => $app->version !== null ? (string) $app->version : null,
+            'min_supported_version' => $app->min_supported_version ? (string) $app->min_supported_version : null,
             'build_number' => $app->build_number !== null ? (int) $app->build_number : null,
             'status' => $app->status !== null ? (string) $app->status : null,
             'google_play_url' => $app->google_play_url ?: null,

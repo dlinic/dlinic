@@ -16,6 +16,8 @@ class DoctorStoriesScreenTest extends TestCase
     public function test_doctor_stories_screen_renders_successfully(): void
     {
         $clinic = Clinic::factory()->create(['status' => 'active']);
+        // The stories screen belongs to the clinic-stories-video plan feature.
+        $this->enableClinicFeatureKeys((int) $clinic->id, ['clinic-stories-video']);
         $session = ['active_clinic_id' => $clinic->id];
 
         $empty = $this->withSession($session)->get('/mobile/booking/doctor-stories');

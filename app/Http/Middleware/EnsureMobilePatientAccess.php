@@ -30,7 +30,8 @@ class EnsureMobilePatientAccess
         $patient = auth('patient')->user();
 
         if (! $this->isPatient($patient)) {
-            $rawToken = $request->bearerToken() ?: ($request->query('token') ? (string) $request->query('token') : null);
+            // Header only: a token in the link would be kept in browser history, server logs and Referer headers.
+            $rawToken = $request->bearerToken();
             if ($rawToken) {
                 $accessToken = PersonalAccessToken::findToken($rawToken);
                 if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {

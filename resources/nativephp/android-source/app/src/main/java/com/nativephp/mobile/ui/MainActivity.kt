@@ -679,10 +679,16 @@ class MainActivity : FragmentActivity(), WebViewProvider {
 
         // A release build loads the hosted site and never sets up the local Laravel files:
         // cleaning them up then would crash the app as it closes.
+        // The same holds for the embedded PHP: it only runs when the app serves its own local
+        // Laravel, so the native shutdown is called only then (on a never-started runtime it can crash).
         if (::laravelEnv.isInitialized) {
             laravelEnv.cleanup()
+            try {
+                phpBridge.shutdown()
+            } catch (e: Throwable) {
+                Log.w("MainActivity", "PHP shutdown failed: ${e.message}")
+            }
         }
-        phpBridge.shutdown()
     }
 
     override fun getWebView(): WebView {

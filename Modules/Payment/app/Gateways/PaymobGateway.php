@@ -1248,7 +1248,7 @@ class PaymobGateway implements PaymentGatewayInterface
         }
 
         try {
-            $authResponse = Http::timeout(10)->withoutRedirecting()->post("{$this->baseUrl}/auth/tokens", [
+            $authResponse = Http::timeout(10)->connectTimeout(5)->withoutRedirecting()->post("{$this->baseUrl}/auth/tokens", [
                 'api_key' => $creds['api_key'],
             ]);
 
@@ -1258,7 +1258,7 @@ class PaymobGateway implements PaymentGatewayInterface
 
             $token = $authResponse->json('token');
 
-            $response = Http::timeout(10)->withoutRedirecting()->get("{$this->baseUrl}/acceptance/transactions/{$transactionId}", [
+            $response = Http::timeout(10)->connectTimeout(5)->withoutRedirecting()->get("{$this->baseUrl}/acceptance/transactions/{$transactionId}", [
                 'token' => $token,
             ]);
 

@@ -132,6 +132,38 @@ class PushNotificationService
         return $report;
     }
 
+    /** Tests can force the web-request behaviour (true) or direct sending (false). */
+    public static ?bool $sendInBackground = null;
+
+    private bool $deliveringFromQueue = false;
+
+    private function shouldSendInBackground(): bool
+    {
+        if ($this->deliveringFromQueue) {
+            return false;
+        }
+        if (self::$sendInBackground !== null) {
+            return self::$sendInBackground;
+        }
+
+        return ! app()->runningInConsole() && config('queue.default') !== 'sync';
+    }
+
+    /**
+     * Send now, from the background job (DeliverPushNotificationJob).
+     *
+     * @param  string[]  $tokens
+     */
+    public function deliverNow(array $tokens, string $title, string $body, array $data = []): array
+    {
+        $this->deliveringFromQueue = true;
+        try {
+            return $this->sendPlainWithReport($tokens, $title, $body, $data);
+        } finally {
+            $this->deliveringFromQueue = false;
+        }
+    }
+
     private function sendPlainWithReport(
         array $tokens,
         string $title,
@@ -146,6 +178,18 @@ class PushNotificationService
                 'failed_tokens' => [],
                 'all_succeeded' => false,
             ];
+        }
+
+        // During a web request the push goes to the notifications queue: the patient or doctor
+        // does not wait for Firebase. Jobs and commands (already in the background) send directly,
+        // and keep the per-token report they use for partial retries.
+        if ($this->shouldSendInBackground()) {
+            \App\Jobs\DeliverPushNotificationJob::dispatch(
+                $cleanTokens, $title, $body, $data,
+                rescue(fn () => \Illuminate\Support\Facades\DB::connection(config('tenancy.tenant_connection', 'tenant'))->getDatabaseName(), null, false)
+            );
+
+            return ['succeeded_tokens' => $cleanTokens, 'failed_tokens' => [], 'all_succeeded' => true, 'queued' => true];
         }
 
         $report = $this->deliver($cleanTokens, $title, $body, $data);
@@ -252,6 +296,19 @@ class PushNotificationService
         $failedTokens = [];
         $unknownTokens = [];
 
+        // Firebase unreachable several times in a row: skip it for a minute instead of waiting
+        // for the timeout on every push. Tokens count as "unknown" (never removed as invalid).
+        if (\App\Support\CircuitBreaker::isOpen('fcm')) {
+            Log::warning('[PushNotification] Firebase paused by the circuit breaker; push skipped.', ['tokens' => count($tokens)]);
+
+            return [
+                'succeeded_tokens' => [],
+                'failed_tokens' => [],
+                'unknown_tokens' => array_values($tokens),
+                'all_succeeded' => false,
+            ];
+        }
+
         $buildPayload = static function (string $token) use ($title, $body, $formattedData): array {
             $payload = [
                 'message' => [
@@ -309,7 +366,7 @@ class PushNotificationService
                 $response = Http::withHeaders([
                     'Authorization' => "Bearer {$accessToken}",
                     'Content-Type' => 'application/json',
-                ])->timeout(10)->post($endpoint, $buildPayload($token));
+                ])->timeout(10)->connectTimeout(5)->post($endpoint, $buildPayload($token));
 
                 if ($response->failed()) {
                     $failedTokens[] = $token;
@@ -323,6 +380,8 @@ class PushNotificationService
                     'exception' => $e,
                 ]);
             }
+
+            $this->recordFcmHealth($succeededTokens, $failedTokens, $unknownTokens);
 
             return [
                 'succeeded_tokens' => $succeededTokens,
@@ -342,6 +401,7 @@ class PushNotificationService
                                 'Content-Type' => 'application/json',
                             ])
                             ->timeout(10)
+                            ->connectTimeout(5)
                             ->post($endpoint, $buildPayload($token));
                     }
                 });
@@ -376,12 +436,30 @@ class PushNotificationService
             }
         }
 
+        $this->recordFcmHealth($succeededTokens, $failedTokens, $unknownTokens);
+
         return [
             'succeeded_tokens' => $succeededTokens,
             'failed_tokens' => $failedTokens,
             'unknown_tokens' => $unknownTokens,
             'all_succeeded' => $failedTokens === [] && $unknownTokens === [],
         ];
+    }
+
+    /**
+     * Firebase answered (even "invalid token"): healthy. Nothing answered at all: a failure.
+     *
+     * @param  list<string>  $succeeded
+     * @param  list<string>  $failed
+     * @param  list<string>  $unknown
+     */
+    private function recordFcmHealth(array $succeeded, array $failed, array $unknown): void
+    {
+        if ($succeeded !== [] || $failed !== []) {
+            \App\Support\CircuitBreaker::recordSuccess('fcm');
+        } elseif ($unknown !== []) {
+            \App\Support\CircuitBreaker::recordFailure('fcm');
+        }
     }
 
     /**
@@ -489,7 +567,7 @@ class PushNotificationService
                 $response = Http::withHeaders([
                     'Authorization' => "key={$serverKey}",
                     'Content-Type' => 'application/json',
-                ])->timeout(10)->post(self::FCM_LEGACY_ENDPOINT, $legacyPayload);
+                ])->timeout(10)->connectTimeout(5)->post(self::FCM_LEGACY_ENDPOINT, $legacyPayload);
 
                 if ($response->failed()) {
                     array_push($failed, ...$tokenChunk);

@@ -36,13 +36,19 @@ final class ClinicPaymentToggles
         }
 
         try {
-            if (! \App\Support\TableCheck::exists('clinic_settings')) {
-                return [];
-            }
-            $raw = DB::table('clinic_settings')
-                ->where('clinic_id', $clinicId)
-                ->where('key', 'clinic_payment_methods')
-                ->value('value');
+            // The doctor saves the switches inside the clinic's own database: read them there,
+            // also from a webhook or a command that runs outside that clinic.
+            $raw = app(\App\Services\Tenancy\TenantManager::class)->runForRequiredClinicReadOnly($clinicId, function () use ($clinicId) {
+                $connection = config('tenancy.tenant_connection', 'tenant');
+                if (! \App\Support\TableCheck::exists('clinic_settings')) {
+                    return null;
+                }
+
+                return DB::connection($connection)->table('clinic_settings')
+                    ->where('clinic_id', $clinicId)
+                    ->where('key', 'clinic_payment_methods')
+                    ->value('value');
+            });
             $decoded = is_string($raw) ? json_decode($raw, true) : null;
             $toggles = is_array($decoded) ? $decoded : [];
             // Kept like DoctorAdminHubService::setClinicState keeps it (that save replaces it).
@@ -50,6 +56,7 @@ final class ClinicPaymentToggles
 
             return $toggles;
         } catch (\Throwable) {
+            // Not cached: a passing database error must not switch methods off or on for 30 days.
             return [];
         }
     }

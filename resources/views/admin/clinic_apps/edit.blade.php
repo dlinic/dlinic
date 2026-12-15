@@ -74,6 +74,16 @@
                                 @enderror
                             </div>
 
+                            <!-- Minimum supported version: older installs must update to continue -->
+                            <div class="col-md-3 form-group">
+                                <label for="min_supported_version" class="control-label"><strong>{{ __('apps.min_supported_version') }}</strong></label>
+                                <input type="text" name="min_supported_version" id="min_supported_version" class="form-control @error('min_supported_version') is-invalid @enderror" value="{{ old('min_supported_version', $app->min_supported_version) }}" placeholder="1.0.0">
+                                <small class="form-text text-muted">{{ __('apps.min_supported_version_hint') }}</small>
+                                @error('min_supported_version')
+                                    <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
                             <!-- Build Number: Read-only دائمًا. يتحكم فيه النظام تلقائيًا فقط
                                  عبر triggerBuild()، لمنع تعارض ترقيم البناء مع المتاجر. -->
                             <div class="col-md-3 form-group">

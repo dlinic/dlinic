@@ -60,7 +60,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         ->name('auth.session');
 
     // Mobile Push Notification Device Token Sync (Automatic device registration on mobile)
-    Route::post('/device-token', [\App\Http\Controllers\Mobile\MobileDeviceTokenController::class, 'store'])->name('device-token.store');
+    Route::post('/device-token', [\App\Http\Controllers\Mobile\MobileDeviceTokenController::class, 'store'])->middleware('throttle:20,1')->name('device-token.store');
     Route::delete('/device-token', [\App\Http\Controllers\Mobile\MobileDeviceTokenController::class, 'destroy'])->name('device-token.destroy');
 
     // 07_LoginOtpScreen (OTP Verification)

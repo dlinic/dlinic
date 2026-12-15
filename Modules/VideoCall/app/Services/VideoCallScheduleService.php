@@ -144,7 +144,7 @@ class VideoCallScheduleService
 
         $existingBookings = VideoCall::where('clinic_id', $clinicId)
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
-            ->whereDate('call_date', $date)
+            ->where('call_date', \App\Support\DayValue::of($date))
             ->activeSlotLocks()
             ->get(['start_time', 'end_time']);
 
@@ -232,7 +232,7 @@ class VideoCallScheduleService
         // 2. Video Call clashing check
         $videoClash = VideoCall::where('clinic_id', $clinicId)
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
-            ->whereDate('call_date', $date)
+            ->where('call_date', \App\Support\DayValue::of($date))
             ->activeSlotLocks()
             ->when($excludeAppointmentId, fn($q) => $q->where(fn($w) => $w->whereNull('appointment_id')->orWhere('appointment_id', '!=', $excludeAppointmentId)))
             ->where('start_time', '<', $formattedEnd)

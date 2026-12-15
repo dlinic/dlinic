@@ -384,6 +384,8 @@ class BilingualApiLocalizationTest extends TestCase
 
     public function test_clinic_videos_and_stories_localize(): void
     {
+        // Stories are a package feature: this clinic has it (the lock itself is tested elsewhere).
+        $this->enableClinicFeatureKeys((int) $this->clinic->id, ['clinic-stories-video']);
         Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $videos = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)

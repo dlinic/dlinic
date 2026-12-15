@@ -68,6 +68,9 @@ jobs:
           test -s nativephp/ios/Libraries/iphoneos/libphp.a
           test -d nativephp/ios/NativePHP.xcodeproj
           ruby fastlane/clinic_ios_check.rb xcode
+          # The camera / microphone / photo reasons (config/nativephp.php ios.usage_descriptions).
+          php artisan native:sync-ios-permissions --no-interaction
+          php artisan native:sync-ios-permissions --check --no-interaction
           cmp "$GITHUB_WORKSPACE/clinic-icon.png" nativephp/ios/NativePHP/Assets.xcassets/AppIcon.appiconset/icon.png
           cmp "$GITHUB_WORKSPACE/clinic-splash.png" nativephp/ios/NativePHP/Assets.xcassets/LaunchImage.imageset/splash.png
 
@@ -96,19 +99,28 @@ jobs:
         env:
           NATIVEPHP_CLI_BUILD: '1'
         run: |
-          xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP \
+          # Failures are also written as annotations (::error::), readable without signing in.
+          if ! xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/dlinic-ios-derived" \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcodebuild-release.log" 2>&1; then
+            grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/xcodebuild-release.log" | head -n 15 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -n 60 "$RUNNER_TEMP/xcodebuild-release.log"
+            exit 1
+          fi
           plist="$RUNNER_TEMP/dlinic-ios-derived/Build/Products/Release-iphoneos/NativePHP.app/Info.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = 'com.dlinic.clinicqa'
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = 'Dlinic Clinic QA'
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = '1.2.3'
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = '7'
+          expect() {
+            actual="$(/usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>&1 || true)"
+            if [ "$actual" != "$2" ]; then echo "::error::$1 is '$actual', expected '$2'"; exit 1; fi
+          }
+          expect CFBundleIdentifier 'com.dlinic.clinicqa'
+          expect CFBundleDisplayName 'Dlinic Clinic QA'
+          expect CFBundleShortVersionString '1.2.3'
+          expect CFBundleVersion '7'
           # iOS closes the app on first camera / microphone / photo use without these reasons.
           for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
-            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist")"
-            test -n "$value" || { echo "Missing $key in the built app" >&2; exit 1; }
+            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null || true)"
+            test -n "$value" || { echo "::error::Missing $key in the built app"; exit 1; }
             echo "$key: $value"
           done
 

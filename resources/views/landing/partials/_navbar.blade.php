@@ -3,10 +3,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {{-- Brand Logo --}}
         <a href="#hero" class="flex items-center gap-3 shrink-0">
-            <img x-show="!dark" src="{{ asset(\App\Support\LandingImage::webp($settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')) }}" decoding="async"
-                 alt="{{ $brandName }}" class="h-10 w-auto object-contain">
-            <img x-show="dark" x-cloak src="{{ asset(\App\Support\LandingImage::webp($settings['landing_logo_dark_path'] ?? $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')) }}" loading="lazy" decoding="async"
-                 alt="{{ $brandName }}" class="h-10 w-auto object-contain bg-white/95 px-2.5 py-1 rounded-xl">
+            @php($lpLogo = $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')
+            @php($lpLogoDark = $settings['landing_logo_dark_path'] ?? $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')
+            {{-- One logo per theme, picked by the class on <html> (only the visible one loads). --}}
+            <img src="{{ asset(\App\Support\LandingImage::webp($lpLogo)) }}" {!! \App\Support\LandingImage::sizeAttributes($lpLogo) !!} loading="lazy" decoding="async"
+                 alt="{{ $brandName }}" class="h-10 w-auto object-contain dark:hidden">
+            <img src="{{ asset(\App\Support\LandingImage::webp($lpLogoDark)) }}" {!! \App\Support\LandingImage::sizeAttributes($lpLogoDark) !!} loading="lazy" decoding="async"
+                 alt="{{ $brandName }}" class="h-10 w-auto object-contain bg-white/95 px-2.5 py-1 rounded-xl hidden dark:block">
         </a>
 
         {{-- Desktop Navigation --}}

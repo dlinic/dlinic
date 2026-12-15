@@ -24,7 +24,7 @@ return [
     'files_path' => env('BACKUP_FILES_PATH', $filesRoot.'/files'),
 
     // Disks whose files are copied (only new or changed files are fetched each night).
-    'file_disks' => array_values(array_filter(array_map('trim', explode(',', (string) env('BACKUP_FILE_DISKS', 'r2_private,r2_public,public,local'))))),
+    'file_disks' => array_values(array_filter(array_map('trim', explode(',', (string) env('BACKUP_FILE_DISKS', 'r2_private,r2_public,public,local,landing_uploads'))))),
 
     // Secret files the app cannot run without (booking QR signing key, Firebase service account).
     'keys_path' => env('BACKUP_KEYS_PATH', $filesRoot.'/keys'),

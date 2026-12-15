@@ -20,6 +20,7 @@ class QueueTrackerScreenTest extends TestCase
     {
         $clinic = Clinic::factory()->create();
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+        $this->enableClinicFeatureKeys((int) $clinic->id, ['smart-queue']);
 
         $response = $this->actingAs($patient, 'patient')
             ->get('/mobile/booking/queue-tracker');

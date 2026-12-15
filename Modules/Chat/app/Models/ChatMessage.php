@@ -17,6 +17,7 @@ class ChatMessage extends Model
     protected $table = 'chat_messages';
 
     protected $fillable = [
+        'clinic_id',
         'chat_conversation_id',
         'sender_type',
         'sender_id',
@@ -100,6 +101,24 @@ class ChatMessage extends Model
     /**
      * Relationship: ChatMessage belongs to ChatConversation.
      */
+    /** Whether this database has chat_messages.clinic_id yet (it is added by a migration). */
+    private static array $hasClinicColumn = [];
+
+    protected static function booted(): void
+    {
+        // Every message records its conversation's clinic.
+        static::creating(static function (self $message): void {
+            if ($message->clinic_id || ! $message->chat_conversation_id) {
+                return;
+            }
+            $connection = $message->getConnectionName() ?? config('database.default');
+            $hasColumn = self::$hasClinicColumn[$connection] ??= \Illuminate\Support\Facades\Schema::connection($connection)->hasColumn('chat_messages', 'clinic_id');
+            if ($hasColumn) {
+                $message->clinic_id = ChatConversation::withoutGlobalScopes()->whereKey($message->chat_conversation_id)->value('clinic_id');
+            }
+        });
+    }
+
     public function conversation()
     {
         return $this->belongsTo(ChatConversation::class, 'chat_conversation_id');

@@ -34,5 +34,19 @@ class ClinicAppObserver
             : ($clinicId > 0 ? \App\Models\Clinic::whereKey($clinicId)->value('slug') : null);
 
         ClinicFeatureService::forgetClinicCaches($clinicId, $slug);
+
+        // The clinic app's identity (version, store links, status) is cached for the running apps:
+        // drop it, under the current and the previous package / bundle id, so updates show at once.
+        if ($slug) {
+            $identifiers = array_filter(array_unique([
+                (string) $clinicApp->android_package_name,
+                (string) $clinicApp->ios_bundle_id,
+                (string) $clinicApp->getOriginal('android_package_name'),
+                (string) $clinicApp->getOriginal('ios_bundle_id'),
+            ]));
+            foreach ($identifiers as $identifier) {
+                \App\Services\Mobile\WhiteLabelAppResolver::forget($identifier, (string) $slug);
+            }
+        }
     }
 }

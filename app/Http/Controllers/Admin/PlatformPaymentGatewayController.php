@@ -208,7 +208,7 @@ class PlatformPaymentGatewayController extends Controller
         try {
             // Never follow redirects: the API key is in the request body and must only ever be
             // delivered to Paymob's own endpoint.
-            $response = Http::timeout(10)
+            $response = Http::timeout(10)->connectTimeout(5)
                 ->withoutRedirecting()
                 ->post('https://accept.paymob.com/api/auth/tokens', [
                     'api_key' => $apiKey,

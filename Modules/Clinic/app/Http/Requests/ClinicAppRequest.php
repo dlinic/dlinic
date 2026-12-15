@@ -32,6 +32,13 @@ class ClinicAppRequest extends FormRequest
             }],
             'ios_bundle_id'        => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
             'version'              => ['required', 'string', 'max:50', 'regex:/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/'],
+            // Installs older than this are asked to update before they continue (empty: none).
+            'min_supported_version' => ['nullable', 'string', 'max:50', 'regex:/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/', function ($attribute, $value, $fail) {
+                $version = (string) $this->input('version');
+                if ($value && preg_match('/^\d+\.\d+\.\d+$/', $version) && version_compare((string) $value, $version, '>')) {
+                    $fail(__('apps.min_version_above_version'));
+                }
+            }],
             // ملحوظة: لا يوجد build_number هنا عمدًا. هذا الحقل يُدار حصريًا من
             // السيرفر عبر ClinicAppService::triggerBuild()، ولا يُقبل أبدًا من أي
             // Request خارجي (Create/Update) — راجع 1.6، قاعدة "Build Number Read-only".

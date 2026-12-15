@@ -74,6 +74,7 @@ class VideoConsultationScreenTest extends TestCase
             'kyc_status' => 'approved',
             'is_active' => true,
         ]);
+        $this->enableClinicFeatureKeys((int) $clinic->id, ['video-consultations']);
 
         $response = $this->actingAs($doctor, 'staff')
             ->withSession([

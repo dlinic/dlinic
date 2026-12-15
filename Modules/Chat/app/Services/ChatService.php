@@ -672,7 +672,7 @@ class ChatService
         [$actorType] = $this->resolveSenderInfo($actor);
         $conn = $conversation->getConnectionName();
 
-        return DB::connection($conn)->transaction(function () use ($conversation, $messageId, $actorType): array {
+        $result = DB::connection($conn)->transaction(function () use ($conversation, $messageId, $actorType): array {
             $message = ChatMessage::where('chat_conversation_id', $conversation->id)
                 ->whereKey($messageId)
                 ->lockForUpdate()
@@ -713,27 +713,32 @@ class ChatService
             }
 
             $message->downloaded_by_recipient_at = $message->downloaded_by_recipient_at ?? now();
-
-            $purged = false;
-            if ($this->storageConfig->isChatEphemeralEnabled()) {
-                if ($this->deleteAttachmentFiles($message)) {
-                    $message->attachment_purged_at = now();
-                    $purged = true;
-                }
-            }
-
             $message->save();
 
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'purged' => $purged,
-                'already_purged' => false,
-                'message' => $purged
-                    ? __('تم تأكيد التحميل وحذف المرفق مؤقتاً من الخادم.')
-                    : __('تم تسجيل استلام المرفق بنجاح.'),
-            ];
+            return ['success' => true, 'status_code' => 200, 'purge' => $this->storageConfig->isChatEphemeralEnabled(), 'message_model' => $message];
         });
+
+        if (! ($result['success'] ?? false) || ! array_key_exists('purge', $result)) {
+            return $result;
+        }
+
+        // The file is deleted from storage after the row lock is released (a slow R2 call must not
+        // hold the message locked); only then is it marked purged, so a failed delete is retried later.
+        $purged = false;
+        if ($result['purge'] && $this->deleteAttachmentFiles($result['message_model'])) {
+            ChatMessage::whereKey($messageId)->whereNull('attachment_purged_at')->update(['attachment_purged_at' => now()]);
+            $purged = true;
+        }
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'purged' => $purged,
+            'already_purged' => false,
+            'message' => $purged
+                ? __('تم تأكيد التحميل وحذف المرفق مؤقتاً من الخادم.')
+                : __('تم تسجيل استلام المرفق بنجاح.'),
+        ];
     }
 
     /**
@@ -762,143 +767,157 @@ class ChatService
         $recordType = ($options['record_type'] ?? 'lab_report') === 'prescription' ? 'prescription' : 'lab_report';
         $conn = $conversation->getConnectionName();
 
-        return DB::connection($conn)->transaction(function () use ($conversation, $messageId, $staff, $options, $fallbackFile, $recordType): array {
-            $message = ChatMessage::where('chat_conversation_id', $conversation->id)
-                ->whereKey($messageId)
-                ->lockForUpdate()
-                ->first();
+        // Reading the file from storage, compressing it and uploading the copy can take seconds:
+        // it happens before the message row is locked; the lock only covers recording the result.
+        $message = ChatMessage::where('chat_conversation_id', $conversation->id)
+            ->whereKey($messageId)
+            ->first();
 
-            if (! $message || empty($message->attachment_path)) {
-                return [
-                    'success' => false,
-                    'status_code' => 404,
-                    'message' => __('المرفق المطلوب غير موجود.'),
-                ];
+        if (! $message || empty($message->attachment_path)) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => __('المرفق المطلوب غير موجود.'),
+            ];
+        }
+
+        if (in_array($message->type, ['voice', 'video'], true)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => __('يمكن حفظ الصور والمستندات الطبية فقط في السجل الطبي.'),
+            ];
+        }
+
+        if ($recordType === 'lab_report' && $message->saved_lab_report_id) {
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'already_saved' => true,
+                'record_type' => 'lab_report',
+                'record_id' => $message->saved_lab_report_id,
+                'message' => __('تم حفظ هذا المرفق مسبقاً في تحاليل المريض.'),
+            ];
+        }
+
+        if ($recordType === 'prescription' && $message->saved_prescription_id) {
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'already_saved' => true,
+                'record_type' => 'prescription',
+                'record_id' => $message->saved_prescription_id,
+                'message' => __('تم حفظ هذا المرفق مسبقاً في روشتات المريض.'),
+            ];
+        }
+
+        $rawBytes = null;
+        $sourceExtension = strtolower(pathinfo((string) $message->attachment_path, PATHINFO_EXTENSION));
+        if ($message->attachment_purged_at === null) {
+            $sourceDisk = $this->storageConfig->resolveDiskForPath($message->storage_disk, $message->attachment_path, true);
+            if (Storage::disk($sourceDisk)->exists($message->attachment_path)) {
+                $rawBytes = Storage::disk($sourceDisk)->get($message->attachment_path);
             }
+        }
 
-            if (in_array($message->type, ['voice', 'video'], true)) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('يمكن حفظ الصور والمستندات الطبية فقط في السجل الطبي.'),
-                ];
-            }
+        if (($rawBytes === null || $rawBytes === '') && $fallbackFile instanceof UploadedFile) {
+            $realPath = $fallbackFile->getRealPath();
+            $rawBytes = ($realPath && is_file($realPath)) ? (string) @file_get_contents($realPath) : null;
+            $sourceExtension = $this->compression->sanitizeExtension(
+                (string) ($fallbackFile->guessExtension() ?: $fallbackFile->getClientOriginalExtension() ?: ''),
+                $sourceExtension
+            );
+        }
 
-            if ($recordType === 'lab_report' && $message->saved_lab_report_id) {
-                return [
-                    'success' => true,
-                    'status_code' => 200,
-                    'already_saved' => true,
-                    'record_type' => 'lab_report',
-                    'record_id' => $message->saved_lab_report_id,
-                    'message' => __('تم حفظ هذا المرفق مسبقاً في تحاليل المريض.'),
-                ];
-            }
+        if ($rawBytes === null || $rawBytes === '') {
+            return [
+                'success' => false,
+                'status_code' => 410,
+                'message' => __('تعذر العثور على ملف المرفق على الخادم أو تم حذفه.'),
+            ];
+        }
 
-            if ($recordType === 'prescription' && $message->saved_prescription_id) {
-                return [
-                    'success' => true,
-                    'status_code' => 200,
-                    'already_saved' => true,
-                    'record_type' => 'prescription',
-                    'record_id' => $message->saved_prescription_id,
-                    'message' => __('تم حفظ هذا المرفق مسبقاً في روشتات المريض.'),
-                ];
-            }
+        $detectedMime = $this->compression->detectActualMime($rawBytes, 'application/octet-stream');
+        if ($this->compression->isDangerousMime($detectedMime)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => __('نوع الملف غير مسموح بحفظه في السجل الطبي.'),
+            ];
+        }
 
-            $rawBytes = null;
-            $sourceExtension = strtolower(pathinfo((string) $message->attachment_path, PATHINFO_EXTENSION));
-            if ($message->attachment_purged_at === null) {
-                $sourceDisk = $this->storageConfig->resolveDiskForPath($message->storage_disk, $message->attachment_path, true);
-                if (Storage::disk($sourceDisk)->exists($message->attachment_path)) {
-                    $rawBytes = Storage::disk($sourceDisk)->get($message->attachment_path);
+        $fileName = basename((string) ($message->file_name ?: basename($message->attachment_path)));
+        $extensionFromMime = match ($detectedMime) {
+            'image/webp' => 'webp',
+            'image/jpeg', 'image/jpg' => 'jpg',
+            'image/png' => 'png',
+            'application/pdf' => 'pdf',
+            default => '',
+        };
+        $resolvedExt = $extensionFromMime !== ''
+            ? $extensionFromMime
+            : $this->compression->sanitizeExtension($sourceExtension ?: pathinfo($fileName, PATHINFO_EXTENSION), '');
+
+        if (! in_array($resolvedExt, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => __('يمكن حفظ الصور (JPG/PNG/WebP) وملفات PDF فقط في السجل الطبي.'),
+            ];
+        }
+
+        $sizeCheck = $this->compression->validateSizeLimits(strlen($rawBytes), $detectedMime, $resolvedExt);
+        if (! $sizeCheck['valid']) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => (string) $sizeCheck['message'],
+            ];
+        }
+
+        // Re-compress raw raster images with the high-legibility medical profile.
+        $processed = $this->compression->processBytes($rawBytes, $fileName, $resolvedExt, $detectedMime, 'medical');
+        $finalBytes = $processed['bytes'];
+        $finalExtension = $processed['extension'];
+        $finalMime = $processed['mime_type'] ?: $detectedMime;
+        $storedBytes = $processed['stored_size'];
+        $originalBytes = $processed['original_size'];
+
+        $clinicId = (int) $conversation->clinic_id;
+        $patientId = (int) $conversation->patient_id;
+        $targetDisk = $this->storageConfig->privateDisk();
+        $dirPrefix = $recordType === 'prescription' ? 'prescriptions' : 'lab_reports';
+        $permanentPath = "{$dirPrefix}/{$clinicId}/{$patientId}/".Str::random(24).'.'.$finalExtension;
+
+        $putOptions = ['visibility' => 'private'];
+        if ($targetDisk === 'r2_private') {
+            $putOptions['ContentType'] = $finalMime;
+        }
+
+        if (! Storage::disk($targetDisk)->put($permanentPath, $finalBytes, $putOptions)) {
+            throw new \RuntimeException('Failed to archive chat attachment into medical records.');
+        }
+
+        $alreadySaved = null;
+
+        $doctorId = $staff->staff_type === 'doctor'
+            ? $staff->id
+            : ($conversation->clinic_staff_id ?: $staff->id);
+        $title = trim((string) ($options['title'] ?? '')) ?: pathinfo($fileName, PATHINFO_FILENAME) ?: __('مستند طبي من المحادثة');
+
+        try {
+            $record = DB::connection($conn)->transaction(function () use ($conversation, $messageId, $recordType, $clinicId, $patientId, $doctorId, $title, $options, $permanentPath, $fileName, $finalExtension, $storedBytes, &$alreadySaved) {
+                $message = ChatMessage::where('chat_conversation_id', $conversation->id)
+                    ->whereKey($messageId)
+                    ->lockForUpdate()
+                    ->first();
+                // Saved by another tap while the file was being copied: keep the first record.
+                $savedId = $message ? ($recordType === 'prescription' ? $message->saved_prescription_id : $message->saved_lab_report_id) : null;
+                if (! $message || $savedId) {
+                    $alreadySaved = $savedId;
+
+                    return null;
                 }
-            }
-
-            if (($rawBytes === null || $rawBytes === '') && $fallbackFile instanceof UploadedFile) {
-                $realPath = $fallbackFile->getRealPath();
-                $rawBytes = ($realPath && is_file($realPath)) ? (string) @file_get_contents($realPath) : null;
-                $sourceExtension = $this->compression->sanitizeExtension(
-                    (string) ($fallbackFile->guessExtension() ?: $fallbackFile->getClientOriginalExtension() ?: ''),
-                    $sourceExtension
-                );
-            }
-
-            if ($rawBytes === null || $rawBytes === '') {
-                return [
-                    'success' => false,
-                    'status_code' => 410,
-                    'message' => __('تعذر العثور على ملف المرفق على الخادم أو تم حذفه.'),
-                ];
-            }
-
-            $detectedMime = $this->compression->detectActualMime($rawBytes, 'application/octet-stream');
-            if ($this->compression->isDangerousMime($detectedMime)) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('نوع الملف غير مسموح بحفظه في السجل الطبي.'),
-                ];
-            }
-
-            $fileName = basename((string) ($message->file_name ?: basename($message->attachment_path)));
-            $extensionFromMime = match ($detectedMime) {
-                'image/webp' => 'webp',
-                'image/jpeg', 'image/jpg' => 'jpg',
-                'image/png' => 'png',
-                'application/pdf' => 'pdf',
-                default => '',
-            };
-            $resolvedExt = $extensionFromMime !== ''
-                ? $extensionFromMime
-                : $this->compression->sanitizeExtension($sourceExtension ?: pathinfo($fileName, PATHINFO_EXTENSION), '');
-
-            if (! in_array($resolvedExt, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('يمكن حفظ الصور (JPG/PNG/WebP) وملفات PDF فقط في السجل الطبي.'),
-                ];
-            }
-
-            $sizeCheck = $this->compression->validateSizeLimits(strlen($rawBytes), $detectedMime, $resolvedExt);
-            if (! $sizeCheck['valid']) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => (string) $sizeCheck['message'],
-                ];
-            }
-
-            // Re-compress raw raster images with the high-legibility medical profile.
-            $processed = $this->compression->processBytes($rawBytes, $fileName, $resolvedExt, $detectedMime, 'medical');
-            $finalBytes = $processed['bytes'];
-            $finalExtension = $processed['extension'];
-            $finalMime = $processed['mime_type'] ?: $detectedMime;
-            $storedBytes = $processed['stored_size'];
-            $originalBytes = $processed['original_size'];
-
-            $clinicId = (int) $conversation->clinic_id;
-            $patientId = (int) $conversation->patient_id;
-            $targetDisk = $this->storageConfig->privateDisk();
-            $dirPrefix = $recordType === 'prescription' ? 'prescriptions' : 'lab_reports';
-            $permanentPath = "{$dirPrefix}/{$clinicId}/{$patientId}/".Str::random(24).'.'.$finalExtension;
-
-            $putOptions = ['visibility' => 'private'];
-            if ($targetDisk === 'r2_private') {
-                $putOptions['ContentType'] = $finalMime;
-            }
-
-            if (! Storage::disk($targetDisk)->put($permanentPath, $finalBytes, $putOptions)) {
-                throw new \RuntimeException('Failed to archive chat attachment into medical records.');
-            }
-
-            $doctorId = $staff->staff_type === 'doctor'
-                ? $staff->id
-                : ($conversation->clinic_staff_id ?: $staff->id);
-            $title = trim((string) ($options['title'] ?? '')) ?: pathinfo($fileName, PATHINFO_FILENAME) ?: __('مستند طبي من المحادثة');
-
-            try {
                 if ($recordType === 'prescription') {
                     $record = Prescription::create([
                         'clinic_id' => $clinicId,
@@ -936,37 +955,64 @@ class ChatService
                 }
 
                 $message->save();
-            } catch (\Throwable $e) {
-                try {
-                    Storage::disk($targetDisk)->delete($permanentPath);
-                } catch (\Throwable) {
-                }
-                throw $e;
-            }
 
-            $this->ledger->recordUpload(
-                category: 'medical',
-                disk: $targetDisk,
-                path: $permanentPath,
-                storedSizeBytes: $storedBytes,
-                originalSizeBytes: $originalBytes,
-                clinicId: $clinicId,
-                mimeType: $finalMime,
-                entityType: $recordType === 'prescription' ? Prescription::class : LabReport::class,
-                entityId: (int) $record->id
-            );
+                return $record;
+            });
+        } catch (\Throwable $e) {
+            try {
+                Storage::disk($targetDisk)->delete($permanentPath);
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
+
+        if ($record === null) {
+            try {
+                Storage::disk($targetDisk)->delete($permanentPath);
+            } catch (\Throwable) {
+            }
+            if (! $alreadySaved) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => __('المرفق المطلوب غير موجود.'),
+                ];
+            }
 
             return [
                 'success' => true,
-                'status_code' => 201,
-                'already_saved' => false,
+                'status_code' => 200,
+                'already_saved' => true,
                 'record_type' => $recordType,
-                'record_id' => $record->id,
+                'record_id' => $alreadySaved,
                 'message' => $recordType === 'prescription'
-                    ? __('تم حفظ المرفق في سجل الروشتات الطبية للمريض بنجاح.')
-                    : __('تم حفظ المرفق في سجل تحاليل المريض بنجاح.'),
+                    ? __('تم حفظ هذا المرفق مسبقاً في روشتات المريض.')
+                    : __('تم حفظ هذا المرفق مسبقاً في تحاليل المريض.'),
             ];
-        });
+        }
+
+        $this->ledger->recordUpload(
+            category: 'medical',
+            disk: $targetDisk,
+            path: $permanentPath,
+            storedSizeBytes: $storedBytes,
+            originalSizeBytes: $originalBytes,
+            clinicId: $clinicId,
+            mimeType: $finalMime,
+            entityType: $recordType === 'prescription' ? Prescription::class : LabReport::class,
+            entityId: (int) $record->id
+        );
+
+        return [
+            'success' => true,
+            'status_code' => 201,
+            'already_saved' => false,
+            'record_type' => $recordType,
+            'record_id' => $record->id,
+            'message' => $recordType === 'prescription'
+                ? __('تم حفظ المرفق في سجل الروشتات الطبية للمريض بنجاح.')
+                : __('تم حفظ المرفق في سجل تحاليل المريض بنجاح.'),
+        ];
     }
 
     /**

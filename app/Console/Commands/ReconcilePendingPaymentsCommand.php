@@ -89,8 +89,9 @@ class ReconcilePendingPaymentsCommand extends Command
                         ->where(fn ($q) => $q->whereNotNull('transaction_id')->orWhereNotNull('paymob_order_id'))
                         ->where('created_at', '>=', Carbon::now()->subHours($hours))
                         ->when($buffer > 0, fn ($q) => $q->where('created_at', '<=', Carbon::now()->subMinutes($buffer)))
-                        ->with(['appointment'])
-                        ->get();
+                        // Only the ids: each payment is read again (with its booking) under the clinic lock below.
+                        ->orderBy('id')
+                        ->pluck('id');
 
                     if ($pendingPayments->isEmpty()) {
                         return;
@@ -98,10 +99,10 @@ class ReconcilePendingPaymentsCommand extends Command
 
                     $this->line("فحص [{$pendingPayments->count()}] معاملة معلقة للعيادة: {$clinic->name} (ID: {$clinic->id})");
 
-                    foreach ($pendingPayments as $payment) {
+                    foreach ($pendingPayments as $pendingPaymentId) {
                         try {
-                            $tenantManager->runForRequiredClinic((int) $clinic->id, function () use ($clinic, $payment, $paymentManager, $pushNotification, &$totalChecked, &$totalReconciled): void {
-                                $payment = Payment::withoutGlobalScopes()->whereKey($payment->id)
+                            $tenantManager->runForRequiredClinic((int) $clinic->id, function () use ($clinic, $pendingPaymentId, $paymentManager, $pushNotification, &$totalChecked, &$totalReconciled): void {
+                                $payment = Payment::withoutGlobalScopes()->whereKey($pendingPaymentId)
                                     ->where('clinic_id', $clinic->id)->with('appointment')->first();
                                 if (! $payment) {
                                     return;
@@ -266,7 +267,7 @@ class ReconcilePendingPaymentsCommand extends Command
                     \Modules\Payment\Models\PaymentRefundAttempt::STATUS_VERIFYING,
                 ])
                 ->orderBy('id')
-                ->get();
+                ->get(['id', 'payment_id']); // each attempt is read again under the clinic lock
 
             if ($attempts->isNotEmpty()) {
                 $refundService = app(\Modules\Payment\Services\PaymobRefundService::class);
@@ -296,7 +297,7 @@ class ReconcilePendingPaymentsCommand extends Command
                     \Modules\Payment\Models\ClinicBillingRefundAttempt::STATUS_VERIFYING,
                 ])
                 ->orderBy('id')
-                ->get();
+                ->get(['id', 'clinic_billing_id']); // each attempt is read again under the clinic lock
 
             if ($billingAttempts->isNotEmpty()) {
                 $billingRefundService = app(\Modules\Payment\Services\PlatformBillingRefundService::class);

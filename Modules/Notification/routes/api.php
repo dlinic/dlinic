@@ -7,8 +7,8 @@ use Modules\Notification\Http\Controllers\MobileNotificationApiController;
 Route::get('v1/mobile/banners', [MobileBannerController::class, 'index'])->name('api.v1.mobile.banners');
 Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
     // Canonical notification device token endpoints
-    Route::post('/notifications/device-token', [MobileNotificationApiController::class, 'registerDeviceToken']);
-    Route::delete('/notifications/device-token', [MobileNotificationApiController::class, 'removeDeviceToken']);
+    Route::post('/notifications/device-token', [MobileNotificationApiController::class, 'registerDeviceToken'])->middleware('throttle:20,1');
+    Route::delete('/notifications/device-token', [MobileNotificationApiController::class, 'removeDeviceToken'])->middleware('throttle:20,1');
 
     // Broadcast notifications endpoints
     Route::get('/notifications/broadcast', [MobileNotificationApiController::class, 'broadcastOverview'])

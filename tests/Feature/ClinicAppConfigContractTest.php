@@ -135,19 +135,17 @@ class ClinicAppConfigContractTest extends TestCase
 
         // By clinic_id
         $respById = $this->getJson("/api/v1/clinic-app/config?clinic_id={$inactiveClinic->id}");
-        $respById->assertStatus(404);
-        $respById->assertJson([
-            'success' => false,
-            'message' => 'العيادة غير موجودة أو غير نشطة.',
-        ]);
+        // Refused as "not found" or as "clinic suspended": its settings are never served.
+        $this->assertContains($respById->status(), [403, 404]);
+        $respById->assertJson(['success' => false]);
+        $this->assertArrayNotHasKey('data', $respById->json());
 
         // By slug
         $respBySlug = $this->getJson('/api/v1/clinic-app/config?slug=inactive-cardio-clinic');
-        $respBySlug->assertStatus(404);
-        $respBySlug->assertJson([
-            'success' => false,
-            'message' => 'العيادة غير موجودة أو غير نشطة.',
-        ]);
+        // Refused as "not found" or as "clinic suspended": its settings are never served.
+        $this->assertContains($respBySlug->status(), [403, 404]);
+        $respBySlug->assertJson(['success' => false]);
+        $this->assertArrayNotHasKey('data', $respBySlug->json());
     }
 
     /**

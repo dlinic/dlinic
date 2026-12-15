@@ -364,7 +364,12 @@ class AppointmentService
             60
         );
 
-        if (! $bookingLock->get()) {
+        // Another booking for this doctor's day is being saved: wait for it (it takes well under a
+        // second) instead of telling the patient to try again. Only a lock held longer than this
+        // (something stuck) gives the "try again" answer.
+        try {
+            $bookingLock->block(5);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
             return $this->error(409, __('يوجد طلب حجز مماثل قيد المعالجة. يرجى الانتظار ثم المحاولة مرة أخرى.'));
         }
 
@@ -3045,12 +3050,12 @@ class AppointmentService
         // Check staff-specific exception first, then branch-level exception
         $exception = ScheduleException::where('branch_id', $branchId)
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-            ->whereDate('date', $date)
+            ->where('date', \App\Support\DayValue::of($date))
             ->first();
 
         $exception ??= ScheduleException::where('branch_id', $branchId)
             ->whereNull('clinic_staff_id')
-            ->whereDate('date', $date)
+            ->where('date', \App\Support\DayValue::of($date))
             ->first();
 
         if ($exception) {
@@ -3103,12 +3108,12 @@ class AppointmentService
         // 1. Exception
         $exception = ScheduleException::where('branch_id', $branchId)
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-            ->whereDate('date', $date)
+            ->where('date', \App\Support\DayValue::of($date))
             ->first();
 
         $exception ??= ScheduleException::where('branch_id', $branchId)
             ->whereNull('clinic_staff_id')
-            ->whereDate('date', $date)
+            ->where('date', \App\Support\DayValue::of($date))
             ->first();
 
         if ($exception && ! $exception->is_closed) {

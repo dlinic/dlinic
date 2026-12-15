@@ -197,6 +197,10 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
         $this->doctorBToken = $this->doctorB->createToken('test', ['*'])->plainTextToken;
         $this->patient1Token = $this->patient1->createToken('test', ['clinic:'.$this->clinicA->id])->plainTextToken;
         $this->patient2Token = $this->patient2->createToken('test', ['clinic:'.$this->clinicA->id])->plainTextToken;
+
+        // The queue screens are part of the smart-queue plan feature.
+        $this->enableClinicFeatureKeys((int) $this->clinicA->id, ['smart-queue']);
+        $this->enableClinicFeatureKeys((int) $this->clinicB->id, ['smart-queue']);
     }
 
     /**

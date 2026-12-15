@@ -127,12 +127,16 @@ class AppVersionService
         }
 
         $replacements = ['app' => $app['app_name'], 'version' => $latest];
+        // The clinic's minimum version (if set): an older install must update to continue.
+        $minimum = (string) ($app['min_supported_version'] ?? '');
+        $hasMinimum = preg_match('/^\d+\.\d+\.\d+$/', $minimum) === 1 && version_compare($minimum, $latest, '<=');
+        $forceUpdate = $hasMinimum && version_compare($clientVersion, $minimum, '<');
 
         return [
-            'force_update' => false,
+            'force_update' => $forceUpdate,
             'update_available' => version_compare($clientVersion, $latest, '<'),
             'client_version' => $clientVersion,
-            'min_supported_version' => $clientVersion,
+            'min_supported_version' => $hasMinimum ? $minimum : $clientVersion,
             'latest_version' => $latest,
             'store_url' => $storeUrl,
             'title' => __('mobile.updates.clinic_app_update_title', $replacements),

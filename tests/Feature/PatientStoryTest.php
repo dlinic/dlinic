@@ -98,6 +98,9 @@ class PatientStoryTest extends TestCase
             'uploaded_at'      => now()->subHour(),
             'expires_at'       => now()->subHour()->addHours(24),
         ]);
+
+        // This test is about the screens, not the paid-feature locks.
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

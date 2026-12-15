@@ -2310,6 +2310,7 @@ return [
             'no_slots_title' => 'No consultation slots available on this day',
             'no_slots_desc' => 'Please select another day from the date strip above',
             'no_days_title' => 'No appointments are available for this consultation type right now',
+            'slots_load_failed' => 'Could not load the times. Check your connection and pick the day again.',
             'select_branch_err' => 'Please select your preferred clinic branch first',
             'select_service_err' => 'Please select a consultation or medical service first',
             'select_date_err' => 'Please select an appointment date to continue',

@@ -29,5 +29,6 @@ class PackageObserver
     protected function clearCache(): void
     {
         PackageService::forgetCaches();
+        \Illuminate\Support\Facades\Cache::forget(\App\Services\LandingPageService::CACHE_KEY_PAYLOAD); // the public landing page lists them
     }
 }

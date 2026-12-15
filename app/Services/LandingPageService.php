@@ -402,6 +402,8 @@ class LandingPageService
         $filename = Str::uuid()->toString() . '.' . $ext;
         $file->move($dir, $filename);
         $path = "images/landing/{$subfolder}/{$filename}";
+        // Photos can carry the camera, the date and the place they were taken: re-saved without it.
+        \App\Support\LandingImage::stripMetadata($path);
         // A lighter WebP copy is what the page shows; the upload stays as the original.
         \App\Support\LandingImage::makeWebp($path);
 

@@ -25,30 +25,48 @@ class RemindFamilyNationalIds extends Command
     public function handle(PushNotificationService $push, TenantManager $tenantManager): int
     {
         $due = now()->subDays(self::EVERY_DAYS);
-        $links = PatientFamilyLink::active()
+        $dueLinks = fn () => PatientFamilyLink::active()
             ->whereNull('member_independent_at')
             ->where(fn ($q) => $q->where('id_reminder_sent_at', '<=', $due)
-                ->orWhere(fn ($q) => $q->whereNull('id_reminder_sent_at')->where('created_at', '<=', $due)))
-            ->with('member')
-            ->get()
-            ->filter(fn (PatientFamilyLink $l) => $l->member && $l->member->isManagedOnly() && ! $l->member->hasIdentityDocument());
+                ->orWhere(fn ($q) => $q->whereNull('id_reminder_sent_at')->where('created_at', '<=', $due)));
 
         $sent = 0;
-        $groups = $links->groupBy('guardian_profile_id');
-        // Family links are central; the guardian's clinic file can be in any clinic database.
-        // One read-only pass over the databases for all guardians (not one pass per guardian).
-        $databases = $this->latestFileDatabases($tenantManager, $groups->keys()->map(fn ($id) => (int) $id)->all());
-        foreach ($groups as $guardianId => $group) {
-            $database = $databases[(int) $guardianId] ?? null;
-            if ($database !== null && $tenantManager->runInDatabase($database, fn () => $this->remindGuardian($push, (int) $guardianId, $group))) {
-                $sent++;
+        $failed = 0;
+        // 200 guardians at a time, so the links of every family are never all in memory together.
+        $guardianIds = $dueLinks()->distinct()->orderBy('guardian_profile_id')->pluck('guardian_profile_id')->map(fn ($id) => (int) $id);
+        foreach ($guardianIds->chunk(200) as $guardianChunk) {
+            $groups = $dueLinks()
+                ->whereIn('guardian_profile_id', $guardianChunk->all())
+                ->with('member')
+                ->get()
+                ->filter(fn (PatientFamilyLink $l) => $l->member && $l->member->isManagedOnly() && ! $l->member->hasIdentityDocument())
+                ->groupBy('guardian_profile_id');
+            // Family links are central; the guardian's clinic file can be in any clinic database.
+            // One read-only pass over the databases per chunk (not one pass per guardian).
+            $databases = $this->latestFileDatabases($tenantManager, $groups->keys()->map(fn ($id) => (int) $id)->all());
+            foreach ($groups as $guardianId => $group) {
+                $database = $databases[(int) $guardianId] ?? null;
+                try {
+                    if ($database !== null && $tenantManager->runInDatabase($database, fn () => $this->remindGuardian($push, (int) $guardianId, $group))) {
+                        $sent++;
+                    }
+                } catch (\Throwable $e) {
+                    // One guardian's clinic database failing never stops the others; retried next run.
+                    $failed++;
+                    report($e);
+
+                    continue;
+                }
+                PatientFamilyLink::whereKey($group->pluck('id'))->update(['id_reminder_sent_at' => now()]);
             }
-            PatientFamilyLink::whereKey($group->pluck('id'))->update(['id_reminder_sent_at' => now()]);
         }
 
         $this->info("Reminded {$sent} guardian(s).");
+        if ($failed > 0) {
+            $this->error("Could not remind {$failed} guardian(s).");
+        }
 
-        return self::SUCCESS;
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     /**

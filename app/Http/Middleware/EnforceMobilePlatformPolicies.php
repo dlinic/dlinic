@@ -26,20 +26,22 @@ class EnforceMobilePlatformPolicies
                     $platform = strtolower((string) $request->header('X-App-Platform', 'android'));
                     if ($platform === 'web') $platform = 'android';
                     $appType = strtolower((string) $request->header('X-App-Type', 'patient'));
-                    $rule = \App\Models\AppVersion::where('is_active', true)
-                        ->where(fn ($q) => $q->where('platform', $platform)->orWhere('platform', 'all'))
-                        ->where(fn ($q) => $q->where('app_type', $appType)->orWhere('app_type', 'unified'))
-                        ->orderByRaw('CASE WHEN platform = ? THEN 1 ELSE 2 END', [$platform])
-                        ->orderByRaw('CASE WHEN app_type = ? THEN 1 ELSE 2 END', [$appType])
-                        ->first();
-                    if ($rule && $rule->evaluateUpdate($clientVersion)['force_update']) {
+                    // Same matching as /api/v1/app/version-check, read from its 5-minute cache
+                    // (not one database query on every API request).
+                    // A clinic's own app follows that clinic's minimum version; the Dlinic app the platform rules.
+                    $versions = app(\Modules\Clinic\Services\AppVersionService::class);
+                    $whiteLabelApp = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->forRequest($request);
+                    $result = $whiteLabelApp !== null
+                        ? $versions->checkWhiteLabelApp($whiteLabelApp, $platform, $clientVersion)
+                        : $versions->check($platform, $appType, $clientVersion);
+                    if ($result && ! empty($result['force_update'])) {
                         return response()->json([
                             'success' => false,
                             'code' => 'APP_VERSION_UNSUPPORTED',
-                            'message' => $rule->update_message ?: __('يرجى تحديث التطبيق للمتابعة.'),
-                            'min_supported_version' => $rule->min_supported_version,
-                            'latest_version' => $rule->latest_version,
-                            'store_url' => $platform === 'ios' ? $rule->app_store_url : ($rule->google_play_url ?: $rule->app_store_url),
+                            'message' => ($result['message'] ?? null) ?: __('يرجى تحديث التطبيق للمتابعة.'),
+                            'min_supported_version' => $result['min_supported_version'] ?? null,
+                            'latest_version' => $result['latest_version'] ?? null,
+                            'store_url' => $result['store_url'] ?? null,
                         ], 426);
                     }
                 }

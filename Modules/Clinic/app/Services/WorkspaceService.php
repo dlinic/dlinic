@@ -700,7 +700,7 @@ class WorkspaceService
                             ->where('clinic_id', $clinic->id)
                             ->whereIn('branch_id', $scheduledBranchIds)
                             ->whereNull('clinic_staff_id')
-                            ->whereDate('date', now()->toDateString())
+                            ->where('date', \App\Support\DayValue::of(now()->toDateString()))
                             ->where('is_closed', true)
                             ->pluck('branch_id');
                     } catch (\Throwable $e) {

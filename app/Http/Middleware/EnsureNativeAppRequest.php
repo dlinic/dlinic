@@ -22,8 +22,22 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureNativeAppRequest
 {
+    private const PREVIEW_SESSION_KEY = 'mobile_preview_granted';
+
     public function handle(Request $request, Closure $next): Response
     {
+        // A preview link (?preview_token=…) is used once: the browser session remembers it and
+        // the page reloads without the token, so it does not stay in history, logs or Referer.
+        if ($request->isMethod('GET') && $request->query->has('preview_token') && $request->hasSession()) {
+            if ($this->previewTokenMatches((string) $request->query('preview_token'))) {
+                $request->session()->put(self::PREVIEW_SESSION_KEY, true);
+            }
+            $query = $request->query();
+            unset($query['preview_token']);
+
+            return redirect()->to($request->url().($query ? '?'.http_build_query($query) : ''));
+        }
+
         if ($this->isNativeAppRequest($request) || $this->isExempt($request)) {
             return $next($request);
         }
@@ -51,6 +65,13 @@ class EnsureNativeAppRequest
         );
     }
 
+    private function previewTokenMatches(string $providedToken): bool
+    {
+        $previewToken = trim((string) config('clinicapps.mobile_preview_token', ''));
+
+        return $previewToken !== '' && $providedToken !== '' && hash_equals($previewToken, $providedToken);
+    }
+
     private function isNativeAppRequest(Request $request): bool
     {
         // Local development and tests keep the old preview behaviour.
@@ -58,10 +79,9 @@ class EnsureNativeAppRequest
             return true;
         }
 
-        $previewToken = trim((string) config('clinicapps.mobile_preview_token', ''));
-        $providedToken = (string) $request->query('preview_token', '');
-
-        if ($previewToken !== '' && $providedToken !== '' && hash_equals($previewToken, $providedToken)) {
+        // Preview access: granted earlier from a preview link (kept in the session), or sent as a header.
+        if (($request->hasSession() && $request->session()->get(self::PREVIEW_SESSION_KEY) === true)
+            || $this->previewTokenMatches((string) $request->header('X-Preview-Token', ''))) {
             return true;
         }
 

@@ -714,6 +714,18 @@ class TenantManager
             ? (config("tenancy.test_database_paths.{$databaseName}") ?: $databaseName)
             : $databaseName;
 
+        // Already connected to this database (the usual case: one shared clinic database, or the
+        // same clinic again): keep the open connection instead of closing and reopening it.
+        $open = \Illuminate\Support\Facades\DB::getConnections()[$tenantConn] ?? null;
+        if ($open !== null
+            && config("database.connections.{$tenantConn}.database") === $resolvedDatabase
+            && $open->getDatabaseName() === $resolvedDatabase) {
+            \Illuminate\Support\Facades\DB::setDefaultConnection($tenantConn);
+            $this->attachWriteFreezeGuard($tenantConn);
+
+            return;
+        }
+
         config(["database.connections.{$tenantConn}.database" => $resolvedDatabase]);
         \Illuminate\Support\Facades\DB::purge($tenantConn);
         \Illuminate\Support\Facades\DB::reconnect($tenantConn);

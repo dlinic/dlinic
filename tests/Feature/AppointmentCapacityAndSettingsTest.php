@@ -820,6 +820,8 @@ class AppointmentCapacityAndSettingsTest extends TestCase
         $this->assertSame(1, (int) $moving->fresh()->queue_number);
 
         // Number 1 is taken on the started day: the moved booking goes to the end (3), never a second 1.
+        // As a real request would: the booking is read again before it is moved.
+        $moving = $moving->fresh();
         $moving->update(['appointment_date' => $started]);
 
         $numbers = Appointment::withoutGlobalScopes()->where('appointment_date', $started)

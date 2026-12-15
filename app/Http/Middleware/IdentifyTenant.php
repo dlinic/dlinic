@@ -162,7 +162,9 @@ class IdentifyTenant
 
         // Browser mobile pages use a clinic hint cookie to select the tenant DB;
         // patient/staff middleware still validates the associated Sanctum session.
-        $cookieClinicId = $request->cookie('active_clinic_id');
+        // The server-side session's clinic wins over the cookie (which the browser can change).
+        $sessionClinicId = $request->hasSession() ? $request->session()->get('active_clinic_id') : null;
+        $cookieClinicId = $sessionClinicId ?: $request->cookie('active_clinic_id');
         if ($cookieClinicId && is_numeric($cookieClinicId)) {
             $clinic = Clinic::find((int) $cookieClinicId);
             if ($clinic) {

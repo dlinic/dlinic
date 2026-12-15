@@ -104,39 +104,31 @@ class LaravelEnvironment(private val context: Context) {
         }
 
         /**
-         * Read NATIVEPHP_START_URL from the extracted .env file
+         * NATIVEPHP_START_URL: from the extracted .env (local Laravel), or else from the .env
+         * bundled in the APK (a release build loads the hosted site and never extracts Laravel).
+         * Only a path on our own site is accepted ("/mobile/home"); anything else gives "/".
          */
         fun getStartURL(context: Context): String {
             val appStorageDir = context.getDir("storage", Context.MODE_PRIVATE)
-            val laravelDir = File(appStorageDir, "laravel")
-            val envFile = File(laravelDir, ".env")
+            val envFile = File(File(appStorageDir, "laravel"), ".env")
 
-            if (!envFile.exists()) {
-                Log.d(TAG, "⚙️ No .env file found, using default start URL")
-                return "/"
-            }
-
-            try {
-                val envContent = envFile.readText()
-                val pattern = Regex("""NATIVEPHP_START_URL\s*=\s*([^\r\n]+)""")
-                val match = pattern.find(envContent)
-
-                if (match != null) {
-                    var value = match.groupValues[1]
-                        .trim()
-                        .trim('"', '\'')
-
-                    if (value.isNotEmpty()) {
-                        // Ensure path starts with /
-                        if (!value.startsWith("/")) {
-                            value = "/$value"
-                        }
-                        Log.d(TAG, "⚙️ Found start URL in .env: $value")
-                        return value
-                    }
-                }
+            val envContent = try {
+                if (envFile.exists()) envFile.readText() else readBundledEnv(context)
             } catch (e: Exception) {
                 Log.e(TAG, "⚠️ Error reading .env file", e)
+                null
+            }
+
+            if (envContent != null) {
+                val match = Regex("""(?m)^NATIVEPHP_START_URL\s*=\s*([^\r\n]+)""").find(envContent)
+                var value = match?.groupValues?.get(1)?.trim()?.trim('"', '\'') ?: ""
+                if (value.isNotEmpty() && !value.contains("://") && !value.startsWith("//") && !value.contains('\\')) {
+                    if (!value.startsWith("/")) {
+                        value = "/$value"
+                    }
+                    Log.d(TAG, "⚙️ Found start URL in .env: $value")
+                    return value
+                }
             }
 
             Log.d(TAG, "⚙️ No NATIVEPHP_START_URL found, using default: /")

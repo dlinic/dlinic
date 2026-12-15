@@ -188,6 +188,9 @@ class SmartLiveQueueTest extends TestCase
             'capacity' => 30,
             'is_active' => true,
         ]);
+
+        // This test is about the screens, not the paid-feature locks.
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     protected function tearDown(): void

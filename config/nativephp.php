@@ -79,7 +79,7 @@ return [
         'NATIVEPHP_ANDROID_ALLOW_LOCAL_PREVIEW',
         'ANDROID_KEYSTORE_*',
         'ANDROID_KEY_*',
-        'NATIVEPHP_START_URL',
+        // NATIVEPHP_START_URL is kept: the release app reads its first page from it (not a secret).
         '*_SECRET',
         'ZEPHPYR_*',
         'NATIVEPHP_UPDATER_PATH',

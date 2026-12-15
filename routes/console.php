@@ -24,7 +24,7 @@ Artisan::command('clinicflows:seed', function () {
 
 // Heartbeat read by /health: proves the scheduler is still running.
 Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put(\App\Http\Controllers\HealthCheckController::SCHEDULER_HEARTBEAT_KEY, now()->timestamp, 600))
-    ->name('health-heartbeat')->everyMinute();
+    ->name('health-heartbeat')->everyMinute()->onOneServer()->withoutOverlapping(5);
 // Queue workers run under supervisor on the server (/etc/supervisor/conf.d/dlinic.conf):
 // dlinic-queue (default: payments, OTP, booking messages), dlinic-queue-notifications and
 // dlinic-queue-background (--timeout=600, under retry_after 660 in config/queue.php), so a slow
@@ -35,6 +35,8 @@ Schedule::command('db:backup')->dailyAt('03:30')->onOneServer()->withoutOverlapp
 Schedule::command('files:backup')->dailyAt('03:50')->onOneServer()->withoutOverlapping(120);
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->onOneServer()->withoutOverlapping(30);
+// Failed queue jobs are kept 30 days (long enough to look into and retry), then removed.
+Schedule::command('queue:prune-failed --hours=720')->daily()->onOneServer()->withoutOverlapping(30);
 Schedule::command('subscriptions:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('contracts:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('clinic-stories:delete-expired')->hourly()->onOneServer()->withoutOverlapping(30);

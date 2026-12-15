@@ -31,6 +31,7 @@ class ClinicApp extends Model
         'android_package_name',
         'ios_bundle_id',
         'version',
+        'min_supported_version',
         'build_number',
         'store_description',
         'store_description_en',

@@ -59,4 +59,14 @@ $PHP artisan view:cache
 $PHP artisan route:trans:cache
 $PHP artisan queue:restart
 
+# Production settings check. Only a warning while the platform is still in development
+# (APP_DEBUG stays on until launch); set DEPLOY_STRICT_CONFIG=1 at launch to stop a deploy on it.
+if ! $PHP artisan platform:check-production-config; then
+    if [ "${DEPLOY_STRICT_CONFIG:-0}" = "1" ]; then
+        echo "Production settings check failed; deploy stopped." >&2
+        exit 1
+    fi
+    echo "WARNING: production settings check found problems (see above)." >&2
+fi
+
 sudo /usr/bin/supervisorctl restart dlinic-reverb dlinic-queue:*

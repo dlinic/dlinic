@@ -91,8 +91,20 @@ class MedicalAccessLogger
         }
 
         // The patient's own screens: the patient is the actor.
-        if ($actor instanceof Patient && in_array($subject, ['medical_history', 'family_file'], true)) {
-            return [$actorClinic ?? (int) $actor->clinic_id, $subject === 'medical_history' ? (int) $actor->getKey() : null];
+        if ($actor instanceof Patient && $subject === 'medical_history') {
+            return [$actorClinic ?? (int) $actor->clinic_id, (int) $actor->getKey()];
+        }
+
+        // A guardian opening a family member's file: the subject is the family link, and the
+        // record names the member's file in this clinic (whose data was read), not the guardian's.
+        if ($subject === 'family_file' && $subjectId) {
+            $clinicId = $actorClinic ?? ($actor instanceof Patient ? (int) $actor->clinic_id : null);
+            $memberProfileId = \App\Models\Family\PatientFamilyLink::query()->whereKey($subjectId)->value('member_profile_id');
+            $memberFileId = ($memberProfileId && $clinicId)
+                ? Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->where('global_profile_id', $memberProfileId)->value('id')
+                : null;
+
+            return [$clinicId, $memberFileId ? (int) $memberFileId : null];
         }
 
         return [$actorClinic, null];

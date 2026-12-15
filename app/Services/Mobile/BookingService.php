@@ -495,7 +495,7 @@ class BookingService
                 if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && \App\Support\TableCheck::exists('video_calls')) {
                     $videoLocks = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
                         ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
-                        ->whereDate('call_date', $targetDate)
+                        ->where('call_date', \App\Support\DayValue::of($targetDate))
                         ->activeSlotLocks()
                         ->get(['start_time', 'end_time']);
                 }

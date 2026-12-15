@@ -118,6 +118,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'ensure.doctor' => \App\Http\Middleware\EnsureUserIsDoctor::class,
             'staff.permission' => \App\Http\Middleware\CheckStaffPermission::class,
             'medical.access' => \App\Http\Middleware\LogMedicalAccess::class,
+            'deprecated' => \App\Http\Middleware\MarkDeprecatedRoute::class,
             'identify.tenant' => \App\Http\Middleware\IdentifyTenant::class,
             'ensure.clinic.active' => \App\Http\Middleware\EnsureClinicIsActive::class,
             'clinic.feature' => \App\Http\Middleware\EnsureClinicFeatureEnabled::class,
@@ -178,7 +179,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 }
 
                 \Illuminate\Support\Facades\Log::error('[MobileException] '.$e->getMessage(), [
-                    'url' => $request->fullUrl(),
+                    // The path only: query strings can carry tokens and must not reach the log.
+                    'url' => $request->url(),
                     'trace' => $e->getTraceAsString(),
                 ]);
 

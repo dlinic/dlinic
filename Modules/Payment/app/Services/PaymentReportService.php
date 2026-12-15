@@ -401,15 +401,16 @@ class PaymentReportService
         }
 
         if (! empty($filters['date'])) {
-            $query->whereDate('created_at', $filters['date']);
+            $this->whereCreatedOnOrAfter($query, $filters['date']);
+            $this->whereCreatedOnOrBefore($query, $filters['date']);
         }
 
         if (! empty($filters['start_date'])) {
-            $query->whereDate('created_at', '>=', $filters['start_date']);
+            $this->whereCreatedOnOrAfter($query, $filters['start_date']);
         }
 
         if (! empty($filters['end_date'])) {
-            $query->whereDate('created_at', '<=', $filters['end_date']);
+            $this->whereCreatedOnOrBefore($query, $filters['end_date']);
         }
 
         if (! empty($filters['search'])) {
@@ -434,10 +435,10 @@ class PaymentReportService
             $query->whereHas('appointment', fn (Builder $q) => $q->where('branch_id', $branchId));
         }
         if (! empty($filters['start_date'])) {
-            $query->whereDate('created_at', '>=', $filters['start_date']);
+            $this->whereCreatedOnOrAfter($query, $filters['start_date']);
         }
         if (! empty($filters['end_date'])) {
-            $query->whereDate('created_at', '<=', $filters['end_date']);
+            $this->whereCreatedOnOrBefore($query, $filters['end_date']);
         }
 
         $aggregates = $query
@@ -472,5 +473,25 @@ class PaymentReportService
         }
 
         return $result;
+    }
+
+    /**
+     * created_at from the start of this day: a plain range MySQL can answer from the index
+     * (whereDate wraps the column in DATE() and reads every row). A malformed date keeps whereDate.
+     */
+    private function whereCreatedOnOrAfter(Builder $query, mixed $day): void
+    {
+        \App\Support\IndexableDate::nextDay($day) !== null
+            ? $query->where('created_at', '>=', Carbon::parse((string) $day)->startOfDay())
+            : $query->whereDate('created_at', '>=', $day);
+    }
+
+    /** created_at up to the end of this day (before the next day starts). */
+    private function whereCreatedOnOrBefore(Builder $query, mixed $day): void
+    {
+        $next = \App\Support\IndexableDate::nextDay($day);
+        $next !== null
+            ? $query->where('created_at', '<', $next)
+            : $query->whereDate('created_at', '<=', $day);
     }
 }

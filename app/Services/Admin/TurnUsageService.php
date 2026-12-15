@@ -96,7 +96,7 @@ class TurnUsageService
         } } }';
 
         try {
-            $response = Http::withToken($this->token())->acceptJson()->timeout(8)
+            $response = Http::withToken($this->token())->acceptJson()->timeout(8)->connectTimeout(4)
                 ->post(self::ENDPOINT, ['query' => $query, 'variables' => ['account' => $this->accountId(), 'from' => $from, 'to' => $to]]);
         } catch (\Throwable $e) {
             Log::warning('[TURN usage] Cloudflare unreachable', ['error' => $e->getMessage()]);

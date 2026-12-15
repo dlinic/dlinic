@@ -441,7 +441,7 @@ class AdminNotificationTest extends TestCase
         $this->app['auth']->forgetGuards();
         Sanctum::actingAs($patient, ['clinic:'.$clinic->id]);
         $this->post('/broadcasting/auth', [
-            'channel_name' => 'private-chat.'.$conversation->id,
+            'channel_name' => 'private-clinic.'.$clinic->id.'.chat.'.$conversation->id,
             'socket_id' => '1234.5678',
         ])
             ->assertStatus(200);

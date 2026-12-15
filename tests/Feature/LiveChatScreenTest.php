@@ -240,11 +240,13 @@ class LiveChatScreenTest extends TestCase
             'is_read' => true,
         ]);
 
-        $response = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?token={$token}&clinic_id={$clinic->id}");
+        // The token goes in the Authorization header (a token in the link is refused).
+        $this->withHeader('Authorization', 'Bearer '.$token);
+        $response = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?clinic_id={$clinic->id}");
 
         $response->assertOk();
 
-        $jsonPreview = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?token={$token}&clinic_id={$clinic->id}&format=json");
+        $jsonPreview = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?clinic_id={$clinic->id}&format=json");
         $jsonPreview->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('filename', 'test-doc.pdf');

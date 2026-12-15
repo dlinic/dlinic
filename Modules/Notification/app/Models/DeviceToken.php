@@ -18,6 +18,7 @@ class DeviceToken extends Model
     protected $table = 'device_tokens';
 
     protected $fillable = [
+        'clinic_id',
         'tokenable_type',
         'tokenable_id',
         'token',
@@ -47,8 +48,28 @@ class DeviceToken extends Model
         return config('tenancy.tenant_connection', 'tenant');
     }
 
+    /** Whether this database has device_tokens.clinic_id yet (it is added by a migration). */
+    private static array $hasClinicColumn = [];
+
     protected static function booted(): void
     {
+        // A token records the clinic of its owner (patient file or staff member), also when it moves to another owner.
+        static::saving(static function (self $token): void {
+            if (($token->clinic_id && ! $token->isDirty(['tokenable_type', 'tokenable_id'])) || ! $token->tokenable_id) {
+                return;
+            }
+            $connection = $token->getConnectionName() ?? config('database.default');
+            $hasColumn = self::$hasClinicColumn[$connection] ??= \Illuminate\Support\Facades\Schema::connection($connection)->hasColumn('device_tokens', 'clinic_id');
+            if (! $hasColumn) {
+                return;
+            }
+            $ownerTable = str_contains((string) $token->tokenable_type, 'ClinicStaff') ? 'clinic_staff'
+                : (str_contains((string) $token->tokenable_type, 'Patient') ? 'patients' : null);
+            if ($ownerTable !== null) {
+                $token->clinic_id = \Illuminate\Support\Facades\DB::connection($connection)->table($ownerTable)->where('id', $token->tokenable_id)->value('clinic_id');
+            }
+        });
+
         static::saved(static function (): void {
             \App\Services\Admin\PlatformMonitorService::forgetDeviceStatsCache();
         });

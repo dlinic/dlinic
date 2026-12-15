@@ -219,10 +219,11 @@ class ClinicVideoTest extends TestCase
             'X-Clinic-ID' => $this->clinic->id,
         ]);
 
+        // The route's plan-feature lock answers first, with its general message.
         $response->assertStatus(403);
         $response->assertJson([
             'success' => false,
-            'message' => 'ميزة الفيديوهات التعريفية القصيرة غير مفعّلة لهذه العيادة.',
+            'code' => 'FEATURE_DISABLED',
         ]);
     }
 

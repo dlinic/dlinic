@@ -14,6 +14,12 @@ class MobileLogoutController extends Controller
 {
     public function __invoke(Request $request): RedirectResponse
     {
+        // The app's own links sign out with a plain GET; a link or image on another website
+        // must not sign the patient out (the browser marks such requests "cross-site").
+        if ($request->isMethod('GET') && $request->headers->get('Sec-Fetch-Site') === 'cross-site') {
+            return redirect('/mobile/home');
+        }
+
         try {
             app(MobileBrowserSession::class)->revoke($request);
 

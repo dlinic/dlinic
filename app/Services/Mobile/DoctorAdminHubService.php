@@ -3756,7 +3756,10 @@ HTML;
         };
         $targets = collect();
         if (in_array($audience, ['patients', 'infants'], true) && $this->tableExists('patients')) {
-            $targets = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->get();
+            // Only the columns the broadcast needs: loading whole patient files (decrypting every
+            // medical field) for thousands of patients made a large clinic's broadcast slow.
+            $targets = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)
+                ->get(['id', 'clinic_id', 'age', 'birth_date']);
             if ($audience === 'infants') {
                 $targets = $targets->filter(function ($patient) {
                     $age = $patient->age;
@@ -3772,7 +3775,7 @@ HTML;
                 ->where('clinic_id', $clinicId)
                 ->where('staff_type', $audience)
                 ->where('is_active', true)
-                ->get();
+                ->get(['id', 'clinic_id']);
         }
 
         $total = $targets->count();
@@ -3829,18 +3832,20 @@ HTML;
                     : $pushService->getStaffTokens($targetIds);
                 $tokens = array_values(array_unique(array_filter((array) $tokens)));
                 if ($tokens !== []) {
-                    // The external FCM fan-out runs in the queue: a 20k-token
-                    // broadcast must never hold the doctor's request open.
-                    \App\Jobs\SendClinicBroadcastPushJob::dispatch(
-                        $tokens,
-                        $title,
-                        $message,
-                        [
-                            'type' => 'clinic_broadcast',
-                            'clinic_id' => (string) $clinicId,
-                            'target_audience' => $audience,
-                        ]
-                    )->afterCommit();
+                    // The external FCM fan-out runs in the queue, 500 devices per job: a 20k-token
+                    // broadcast never holds the doctor's request open, and no single job runs long.
+                    foreach (array_chunk($tokens, 500) as $tokenChunk) {
+                        \App\Jobs\SendClinicBroadcastPushJob::dispatch(
+                            $tokenChunk,
+                            $title,
+                            $message,
+                            [
+                                'type' => 'clinic_broadcast',
+                                'clinic_id' => (string) $clinicId,
+                                'target_audience' => $audience,
+                            ]
+                        )->afterCommit();
+                    }
                     $dispatchCount = count($tokens);
                 }
             } catch (\Throwable $exception) {

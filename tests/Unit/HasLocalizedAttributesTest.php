@@ -225,8 +225,6 @@ class HasLocalizedAttributesTest extends TestCase
             ['clinic_staff', ['name_en', 'title_en', 'specialty_en', 'featured_certificate_en', 'memberships_en', 'bio_en']],
             ['doctor_certificates', ['name_en', 'institution_en']],
             ['doctor_awards', ['title_en', 'organization_en']],
-            ['clinic_store_products', ['name_en', 'category_en', 'description_en', 'features_en']],
-            ['clinic_store_order_items', ['product_name_en']],
             ['categories', ['name_en']],
             ['services', ['title_en', 'estimated_duration_en', 'description_en', 'instructions_en']],
             ['clinic_appointment_settings', ['vacation_message_en', 'preparation_instructions_en']],

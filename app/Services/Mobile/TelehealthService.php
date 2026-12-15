@@ -320,14 +320,14 @@ class TelehealthService
             $videoCall = VideoCall::where('clinic_id', $clinic?->id)
                 ->where('patient_id', $user->id)
                 ->where('call_status', 'confirmed')
-                ->whereDate('call_date', now()->toDateString())
+                ->where('call_date', \App\Support\DayValue::of(now()->toDateString()))
                 ->latest()
                 ->first();
         } elseif (! $videoCall && $user instanceof \Modules\Clinic\Models\ClinicStaff) {
             $videoCall = VideoCall::where('clinic_id', $user->clinic_id)
                 ->where('clinic_staff_id', $user->id)
                 ->where('call_status', 'confirmed')
-                ->whereDate('call_date', now()->toDateString())
+                ->where('call_date', \App\Support\DayValue::of(now()->toDateString()))
                 ->latest()
                 ->first();
         }

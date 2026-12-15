@@ -66,11 +66,16 @@ class WebRtcSignalingService
         if ($keyId === '' || $token === '') {
             return [];
         }
+        // Cloudflare down: answer at once with the other ICE servers instead of waiting each call.
+        if (\App\Support\CircuitBreaker::isOpen('cloudflare-turn')) {
+            return [];
+        }
 
         try {
             $response = \Illuminate\Support\Facades\Http::withToken($token)
                 ->acceptJson()
                 ->timeout(4)
+                ->connectTimeout(2)
                 ->post('https://rtc.live.cloudflare.com/v1/turn/keys/'.rawurlencode($keyId).'/credentials/generate-ice-servers', array_filter([
                     'ttl' => max(600, (int) config('services.webrtc.cloudflare_turn_ttl', 14400)),
                     // Up to 32 ASCII characters; groups usage in Cloudflare's TURN analytics.
@@ -78,9 +83,13 @@ class WebRtcSignalingService
                 ]));
             if (! $response->successful()) {
                 \Illuminate\Support\Facades\Log::warning('[WebRTC] Cloudflare TURN refused', ['status' => $response->status()]);
+                if ($response->serverError()) {
+                    \App\Support\CircuitBreaker::recordFailure('cloudflare-turn');
+                }
 
                 return [];
             }
+            \App\Support\CircuitBreaker::recordSuccess('cloudflare-turn');
 
             $iceServers = $response->json('iceServers');
             // The older endpoint answers with one object instead of a list.
@@ -104,6 +113,7 @@ class WebRtcSignalingService
                 ->all();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('[WebRTC] Cloudflare TURN unreachable', ['error' => $e->getMessage()]);
+            \App\Support\CircuitBreaker::recordFailure('cloudflare-turn');
 
             return [];
         }

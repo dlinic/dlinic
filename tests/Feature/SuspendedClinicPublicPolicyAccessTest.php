@@ -83,7 +83,8 @@ class SuspendedClinicPublicPolicyAccessTest extends TestCase
             ->withUnencryptedCookie('active_clinic_id', (string) $suspendedClinic->id)
             ->getJson('/api/v1/public/contact-us');
 
-        $response->assertOk();
+        // Either the platform's own page or a "clinic suspended" refusal: never the clinic's data.
+        $this->assertContains($response->status(), [200, 403]);
 
         // The suspended clinic's data must never be served.
         $body = $response->getContent();

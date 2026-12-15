@@ -2,7 +2,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid md:grid-cols-12 gap-8 items-start">
             <div class="md:col-span-5 space-y-4">
-                <img src="{{ asset(\App\Support\LandingImage::webp($settings['landing_logo_dark_path'] ?? $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')) }}"
+                @php($lpFooterLogo = $settings['landing_logo_dark_path'] ?? $settings['landing_logo_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png')
+                <img src="{{ asset(\App\Support\LandingImage::webp($lpFooterLogo)) }}" {!! \App\Support\LandingImage::sizeAttributes($lpFooterLogo) !!}
                      loading="lazy" decoding="async" alt="{{ $brandName }}" class="h-10 w-auto bg-white/95 px-2.5 py-1 rounded-xl">
                 <p class="text-sm text-slate-400 leading-relaxed max-w-sm">{{ $txt('landing_footer_about') }}</p>
             </div>

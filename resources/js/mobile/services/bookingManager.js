@@ -731,36 +731,73 @@ export function initBookingManager() {
         }
     }
 
+    // A newer choice (another day, branch or visit type) cancels the request still on its way,
+    // so a slow older answer can never replace the times of the day the patient picked last.
+    let slotsRequest = null;
+    let daysRequest = null;
+
+    function showSlotsLoadError(container) {
+        if (!container) return;
+        container.innerHTML = `<p class="w-full py-3 text-center text-xs font-bold text-clinic-muted">${escapeHtml(t('js.booking.slots_load_failed', 'Could not load the times. Check your connection and pick the day again.'))}</p>`;
+    }
+
     function fetchSlotsForDate(date, branchId) {
         if (!date) return;
         const branchParam = branchId ? `&branch_id=${encodeURIComponent(branchId)}` : '';
         const visitTypeParam = state.consultationType ? `&visit_type=${encodeURIComponent(state.consultationType)}` : '';
         const rescheduleId = document.getElementById('booking-wizard-wrapper')?.dataset.rescheduleId;
         const rescheduleParam = rescheduleId ? `&reschedule_id=${encodeURIComponent(rescheduleId)}` : '';
-        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}${visitTypeParam}${rescheduleParam}`)
+        slotsRequest?.abort();
+        const request = new AbortController();
+        slotsRequest = request;
+        const container = document.getElementById('time-slots-container');
+        if (container) {
+            // Placeholder rows while the times load (the old day's times are not tappable meanwhile).
+            container.innerHTML = '<div class="dl-sk dl-sk-row w-full" aria-hidden="true"></div><div class="dl-sk dl-sk-row w-full" aria-hidden="true"></div>';
+            container.setAttribute('aria-busy', 'true');
+        }
+        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}${visitTypeParam}${rescheduleParam}`, { signal: request.signal })
             .then(res => res.json())
             .then(res => {
+                if (request.signal.aborted) return;
                 if (res?.status === 'success' && res?.data) {
                     applyFollowupFee(res.data.followup_fee);
                     renderTimeSlots(res.data);
                     showClinicZoneNote(res.clinic_timezone);
+                } else {
+                    showSlotsLoadError(container);
                 }
             })
-            .catch(() => {});
+            .catch((error) => {
+                if (error?.name !== 'AbortError') showSlotsLoadError(container);
+            })
+            .finally(() => {
+                if (slotsRequest === request) {
+                    slotsRequest = null;
+                    container?.removeAttribute('aria-busy');
+                }
+            });
     }
 
     function fetchCalendarDays(branchId) {
         const bId = branchId || state.branchId || (autoBranch ? autoBranch.dataset.branchId : '');
         if (!bId) return;
         const visitTypeParam = state.consultationType ? `&visit_type=${encodeURIComponent(state.consultationType)}` : '';
-        fetch(`/mobile/booking/calendar-days?branch_id=${encodeURIComponent(bId)}${visitTypeParam}`)
+        daysRequest?.abort();
+        const request = new AbortController();
+        daysRequest = request;
+        fetch(`/mobile/booking/calendar-days?branch_id=${encodeURIComponent(bId)}${visitTypeParam}`, { signal: request.signal })
             .then(res => res.json())
             .then(res => {
+                if (request.signal.aborted) return;
                 if (res?.status === 'success' && Array.isArray(res?.data?.days)) {
                     renderCalendarDays(res.data.days);
                 }
             })
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => {
+                if (daysRequest === request) daysRequest = null;
+            });
     }
 
     function renderCalendarDays(days) {

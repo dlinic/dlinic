@@ -44,6 +44,7 @@ class SendPaymentDeadlineRemindersCommand extends Command
 
         $this->info("تم إرسال {$remindedCount} إشعار تذكيري لمهلة السداد بنجاح.");
 
-        return Command::SUCCESS;
+        // A clinic database that failed makes the run fail, so the scheduler and failure alerts see it.
+        return empty($report['failed'] ?? []) ? Command::SUCCESS : Command::FAILURE;
     }
 }

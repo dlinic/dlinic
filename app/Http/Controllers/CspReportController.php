@@ -30,10 +30,17 @@ class CspReportController extends Controller
             'sample' => mb_substr((string) ($report['script-sample'] ?? $report['sample'] ?? ''), 0, 120),
         ];
         // Query strings may carry tokens: keep only the path.
-        $entry['page'] = (string) strtok($entry['page'], '?');
+        foreach (['page', 'blocked', 'source'] as $field) {
+            $entry[$field] = (string) strtok($entry[$field], '?');
+        }
 
         if (Cache::add('csp-report:'.sha1(json_encode($entry)), 1, 3600)) {
-            Log::warning('[csp] blocked', $entry);
+            // Anyone can post here, so made-up reports could fill the log: at most 200 lines an hour.
+            $hourKey = 'csp-report-count:'.now()->format('YmdH');
+            Cache::add($hourKey, 0, 3700);
+            if (Cache::increment($hourKey) <= 200) {
+                Log::warning('[csp] blocked', $entry);
+            }
         }
 
         return response()->noContent();

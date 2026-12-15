@@ -18,6 +18,13 @@ class InAppBanner extends Model
 
     protected $table = 'in_app_banners';
 
+    protected static function booted(): void
+    {
+        // Patients' home screens cache the banners; an edit or removal shows right away.
+        static::saved(fn () => \Modules\Notification\Services\MobileBannerService::forgetAll());
+        static::deleted(fn () => \Modules\Notification\Services\MobileBannerService::forgetAll());
+    }
+
     protected $fillable = [
         'clinic_id',
         'title',

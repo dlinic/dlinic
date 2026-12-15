@@ -131,7 +131,7 @@ class PatientDoctorService
                 $q->where('clinic_staff_id', $doctor->id)
                   ->orWhereNull('clinic_staff_id');
             })
-            ->whereDate('date', $todayDate)
+            ->where('date', \App\Support\DayValue::of($todayDate))
             ->first();
 
         if ($exception) {
@@ -319,7 +319,7 @@ class PatientDoctorService
                     $q->where('clinic_staff_id', $doctor->id)
                       ->orWhereNull('clinic_staff_id');
                 })
-                ->whereDate('date', $todayDate)
+                ->where('date', \App\Support\DayValue::of($todayDate))
                 ->first();
 
             $isClosedException = ($exception && $exception->is_closed);

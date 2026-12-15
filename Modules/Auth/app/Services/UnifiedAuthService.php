@@ -1970,6 +1970,16 @@ class UnifiedAuthService
             );
         }
 
+        // A blocked number cannot add clinics, as it cannot sign in.
+        if ($this->isPhoneBlocked(self::normalizePhone((string) $globalProfile->phone))) {
+            return $this->errorResponse(
+                'PHONE_BLOCKED',
+                'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.',
+                'This phone number cannot use the app. Please contact support.',
+                403
+            );
+        }
+
         // Check if patient is already joined to this clinic
         $patientClinic = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfile->id)
             ->where('clinic_id', $clinic->id)
@@ -2395,6 +2405,11 @@ class UnifiedAuthService
                 $user->tokens()->delete();
             });
 
+            $globalProfileId = $isGlobal ? (int) $user->getKey() : (int) ($user->global_profile_id ?? 0);
+            if ($globalProfileId > 0) {
+                $this->applyPatientPasswordInEveryClinicDatabase($globalProfileId, $hashedPassword);
+            }
+
             return [
                 'success' => true,
                 'status_code' => 200,
@@ -2408,6 +2423,26 @@ class UnifiedAuthService
             'Unsupported account type for password change.',
             403
         );
+    }
+
+    /**
+     * With a database per clinic, the patient's files (and their sign-ins) at other clinics live in
+     * other databases: give them the new password and end their sign-ins there too.
+     */
+    private function applyPatientPasswordInEveryClinicDatabase(int $globalProfileId, string $hashedPassword): void
+    {
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            return; // one shared database: already done above
+        }
+
+        $tenantManager->forEachDatabase(function () use ($globalProfileId, $hashedPassword): void {
+            $files = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfileId)->get();
+            foreach ($files as $file) {
+                $file->forceFill(['password' => $hashedPassword])->saveQuietly();
+                $file->tokens()->delete();
+            }
+        });
     }
 
     /**

@@ -24,9 +24,9 @@ class AppointmentsService
             $patient = $this->resolvePatient();
 
             if ($patient) {
-                $data = $this->appointmentService->getPatientAppointments($patient, $clinicId, AppointmentService::PATIENT_HISTORY_PAGE);
-
-                return $this->localizeAppointmentGroups($data);
+                // The rows already carry the doctor, branch and service names in the page's language
+                // (AppointmentService::formatAppointmentItem): no second lookup of the same bookings.
+                return $this->appointmentService->getPatientAppointments($patient, $clinicId, AppointmentService::PATIENT_HISTORY_PAGE);
             }
 
             // Guest pages must never select the first patient with appointments. That
@@ -61,70 +61,8 @@ class AppointmentsService
             return ['items' => [], 'has_more' => false];
         }
         $result = $this->appointmentService->getPatientAppointmentHistoryPage($patient, $clinicId, $group, $page);
-        $localized = $this->localizeAppointmentGroups([$group => $result['items']]);
 
-        return ['items' => $localized[$group] ?? [], 'has_more' => $result['has_more']];
-    }
-
-    /**
-     * Re-resolve appointment display names from localized model attributes.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    protected function localizeAppointmentGroups(array $data): array
-    {
-        $groups = ['upcoming', 'past', 'cancelled'];
-        $ids = collect($groups)
-            ->flatMap(fn (string $group) => collect($data[$group] ?? [])->pluck('id'))
-            ->filter()
-            ->unique()
-            ->values();
-
-        if ($ids->isEmpty()) {
-            return $data;
-        }
-
-        // Full relation hydration keeps every *_en column available for localized().
-        $appointments = Appointment::withoutGlobalScopes()
-            ->with(['doctor', 'branch', 'service.category', 'clinic'])
-            ->whereIn('id', $ids->all())
-            ->get()
-            ->keyBy('id');
-
-        foreach ($groups as $group) {
-            $data[$group] = collect($data[$group] ?? [])->map(function ($item) use ($appointments) {
-                if (! is_array($item) || empty($item['id'])) {
-                    return $item;
-                }
-
-                $appointment = $appointments->get((int) $item['id']);
-                if (! $appointment) {
-                    return $item;
-                }
-
-                $doctor = $appointment->doctor;
-                $branch = $appointment->branch;
-                $service = $appointment->service;
-                $isOnline = (bool) ($item['is_video_call'] ?? false);
-
-                $item['doctor_name'] = $doctor?->localized('name') ?? ($item['doctor_name'] ?? null);
-                $item['doctor_specialty'] = $doctor?->localized('title')
-                    ?: ($doctor?->localized('specialty') ?: ($item['doctor_specialty'] ?? null));
-                $item['branch_name'] = $isOnline
-                    ? ($item['branch_name'] ?? null)
-                    : ($branch?->localized('name') ?? ($item['branch_name'] ?? null));
-                $item['service_name'] = $service?->localized('title') ?? ($item['service_name'] ?? null);
-
-                if (is_array($item['service'] ?? null)) {
-                    $item['service']['title'] = $service?->localized('title') ?? ($item['service']['title'] ?? null);
-                }
-
-                return $item;
-            })->values()->all();
-        }
-
-        return $data;
+        return ['items' => $result['items'], 'has_more' => $result['has_more']];
     }
 
     /**

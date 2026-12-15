@@ -55,6 +55,7 @@ class SendUpcomingAppointmentRemindersCommand extends Command
 
         $this->info("تم إرسال {$totals['reminders_24h_sent']} تذكير (24 ساعة) و {$totals['reminders_2h_sent']} تذكير (ساعتين) بنجاح. الإجمالي: {$totals['total_sent']}.");
 
-        return Command::SUCCESS;
+        // A clinic database that failed makes the run fail, so the scheduler and failure alerts see it.
+        return empty($report['failed'] ?? []) ? Command::SUCCESS : Command::FAILURE;
     }
 }

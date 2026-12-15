@@ -169,7 +169,11 @@ class RoleManagementService
 
             $this->syncRolePermissions($role, $data['permissions'] ?? []);
 
-            $staffIds = ClinicStaff::where('role_id', $role->id)->pluck('id');
+            // Only this clinic's staff (the role belongs to one clinic; never another clinic's ids).
+            $staffIds = ClinicStaff::withoutGlobalScopes()
+                ->where('role_id', $role->id)
+                ->when($role->clinic_id, fn ($q) => $q->where('clinic_id', $role->clinic_id))
+                ->pluck('id');
 
             if ($staffIds->isNotEmpty()) {
                 PersonalAccessToken::whereIn('tokenable_id', $staffIds)

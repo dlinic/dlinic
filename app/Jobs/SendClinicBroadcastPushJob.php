@@ -30,6 +30,9 @@ class SendClinicBroadcastPushJob implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [15, 60];
 
+    /** One chunk of up to 500 devices; stays under the notifications worker's limits. */
+    public int $timeout = 300;
+
     /**
      * @param  list<string>  $tokens
      * @param  array<string, string>  $data

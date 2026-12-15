@@ -172,7 +172,7 @@ class SlotGenerationService
             if ($branchId) {
                 $exception = ScheduleException::where('branch_id', $branchId)
                     ->where('clinic_staff_id', $clinicStaffId)
-                    ->whereDate('date', $date)
+                    ->where('date', \App\Support\DayValue::of($date))
                     ->first();
                 if ($exception && $exception->is_closed) {
                     return null;
@@ -217,13 +217,13 @@ class SlotGenerationService
         // 1. استثناء خاص بالطبيب في هذا التاريخ
         $exception = ScheduleException::where('branch_id', $branchId)
             ->where('clinic_staff_id', $clinicStaffId)
-            ->whereDate('date', $date)
+            ->where('date', \App\Support\DayValue::of($date))
             ->first();
 
         // 2. استثناء على مستوى الفرع كاملاً (بدون طبيب محدد)
         $exception ??= ScheduleException::where('branch_id', $branchId)
             ->whereNull('clinic_staff_id')
-            ->whereDate('date', $date)
+            ->where('date', \App\Support\DayValue::of($date))
             ->first();
 
         if ($exception) {
@@ -347,7 +347,7 @@ class SlotGenerationService
         if ($clinicStaffId && $clinicId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \App\Support\TableCheck::exists('video_calls')) {
             $videoBusy = $this->timeRanges(\Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
                 ->where('clinic_staff_id', $clinicStaffId)
-                ->whereDate('call_date', $date)
+                ->where('call_date', \App\Support\DayValue::of($date))
                 ->activeSlotLocks()
                 ->get(['start_time', 'end_time']));
         }

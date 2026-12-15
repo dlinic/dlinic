@@ -655,6 +655,40 @@ class PushNotificationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_a_push_sent_during_a_web_request_goes_to_the_notifications_queue(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        Http::fake();
+        \Modules\Notification\Services\PushNotificationService::$sendInBackground = true;
+        try {
+            $sent = app(PushNotificationService::class)->send(['token-a', 'token-b', 'token-a'], 'عنوان', 'نص', ['type' => 'test']);
+        } finally {
+            \Modules\Notification\Services\PushNotificationService::$sendInBackground = null;
+        }
+
+        $this->assertTrue($sent);
+        Http::assertNothingSent();
+        \Illuminate\Support\Facades\Queue::assertPushedOn(\App\Support\Queues::NOTIFICATIONS, \App\Jobs\DeliverPushNotificationJob::class,
+            fn ($job) => $job->tokens === ['token-a', 'token-b'] && $job->title === 'عنوان' && $job->data === ['type' => 'test']);
+    }
+
+    public function test_the_background_job_sends_the_push_to_firebase_directly(): void
+    {
+        Http::fake(['*' => Http::response(['name' => 'projects/x/messages/1'], 200)]);
+        config(['services.fcm.server_key' => 'legacy-test-key']);
+        \Modules\Notification\Services\PushNotificationService::$sendInBackground = true; // ignored inside the job
+        try {
+            (new \App\Jobs\DeliverPushNotificationJob(['token-a'], 'عنوان', 'نص'))->handle(
+                app(\Modules\Notification\Services\PushNotificationService::class),
+                app(\App\Services\Tenancy\TenantManager::class)
+            );
+        } finally {
+            \Modules\Notification\Services\PushNotificationService::$sendInBackground = null;
+        }
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'fcm'));
+    }
+
     public function test_relative_firebase_credentials_path_resolves_from_project_root_in_any_working_directory(): void
     {
         $relative = 'storage/framework/testing/fcm-'.uniqid().'.json';
