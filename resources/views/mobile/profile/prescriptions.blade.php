@@ -65,7 +65,7 @@
                             <span>{{ __('mobile.profile.book_first_visit') }}</span>
                         </a>
                         <button type="button" 
-                                onclick="window.openPrescriptionUploadModal && window.openPrescriptionUploadModal()"
+                                data-on-click="window.openPrescriptionUploadModal && window.openPrescriptionUploadModal()"
                                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-clinic-bg-card border border-clinic-border hover:bg-clinic-bg-subtle active:scale-95 text-clinic-text text-xs font-bold shadow-xs transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
                             <span>{{ __('mobile.profile.upload_new_rx') }}</span>
@@ -82,7 +82,7 @@
     </x-slot:modals>
 
     @push('scripts')
-    <script data-page-script>
+    <script nonce="{{ $cspNonce ?? '' }}" data-page-script>
         (function() {
             // Messages show as the app's toast, not a browser alert box. A success message
             // is kept across the reload that refreshes the list, then shown.

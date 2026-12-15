@@ -64,7 +64,7 @@
                             @endphp
                             <h2 class="text-base font-black text-white tracking-tight">{{ __('أهلاً بك،') }} {{ $greetName }}</h2>
                         </div>
-                        <button type="button" onclick="window.refreshDashboardQueue()" title="{{ __('تحديث البيانات المباشرة') }}" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 shadow-xs transition-transform active:scale-90 cursor-pointer">
+                        <button type="button" data-on-click="window.refreshDashboardQueue()" title="{{ __('تحديث البيانات المباشرة') }}" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 shadow-xs transition-transform active:scale-90 cursor-pointer">
                             <span class="material-symbols-outlined text-[19px]">sync</span>
                         </button>
                     </div>
@@ -668,7 +668,7 @@
 
 
     <!-- 🔹 Scripts for Calculators & Dashboard Actions -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         window.refreshDashboardQueue = function () {
             if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('جاري تحديث بيانات الطابور والمؤشرات الحيوية...')) }}, 'info');
             setTimeout(() => {

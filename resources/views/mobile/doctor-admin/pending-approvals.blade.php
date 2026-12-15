@@ -49,7 +49,7 @@
                            id="pending-search-input"
                            placeholder="{{ __('ابحث بالاسم، الهاتف، أو كود الحجز...') }}"
                            class="w-full bg-clinic-card text-clinic-text text-xs rounded-2xl py-2.5 pe-9 ps-3 border border-clinic-border/80 focus:border-clinic-primary focus:outline-hidden transition-colors"
-                           oninput="filterPendingCards()"
+                           data-on-input="filterPendingCards()"
                     />
                     <span class="material-symbols-outlined absolute end-3 top-2.5 text-clinic-muted text-[18px]">search</span>
                 </div>
@@ -217,7 +217,7 @@
                             <!-- أزرار القرار الطبي والإداري -->
                             <div class="flex items-center gap-2">
                                 <button type="button"
-                                        onclick="openRejectModal({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}', '{{ $apt['booking_code'] }}')"
+                                        data-on-click="openRejectModal({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}', '{{ $apt['booking_code'] }}')"
                                         class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-500/10 border border-rose-500/30 transition-all active:scale-95 cursor-pointer flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[15px]">close</span>
                                     <span>{{ __('رفض') }}</span>
@@ -225,7 +225,7 @@
                                 @if (($apt['stage'] ?? '') !== 'awaiting_payment')
                                 <button type="button"
                                         id="approve-btn-{{ $apt['id'] }}"
-                                        onclick="approveAppointment({{ $apt['id'] }})"
+                                        data-on-click="approveAppointment({{ $apt['id'] }})"
                                         class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
                                     <span>{{ match ($apt['stage'] ?? '') { 'awaiting_transfer' => __('تأكيد استلام المبلغ'), 'awaiting_move' => __('موافقة على التغيير'), default => __('موافقة واعتماد') } }}</span>
@@ -281,7 +281,7 @@
                         <span id="reject-modal-booking-code" class="text-[10px] text-clinic-muted font-mono block"></span>
                     </div>
                 </div>
-                <button type="button" onclick="closeRejectModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center">
+                <button type="button" data-on-click="closeRejectModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                     <span class="material-symbols-outlined text-[18px]">close</span>
                 </button>
             </div>
@@ -294,16 +294,16 @@
             <div class="space-y-1.5">
                 <label class="text-[10px] font-black text-clinic-text block">{{ __('اختر سبب الرفض (أو اكتب سبباً مخصصاً):') }}</label>
                 <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                    <button type="button" onclick="selectReason({{ json_encode(__('الموعد غير متاح في هذا التوقيت'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
+                    <button type="button" data-on-click="selectReason({{ json_encode(__('الموعد غير متاح في هذا التوقيت'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('الموعد غير متاح') }}
                     </button>
-                    <button type="button" onclick="selectReason({{ json_encode(__('خارج أوقات العمل الرسمية للعيادة'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
+                    <button type="button" data-on-click="selectReason({{ json_encode(__('خارج أوقات العمل الرسمية للعيادة'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('خارج أوقات العمل') }}
                     </button>
-                    <button type="button" onclick="selectReason({{ json_encode(__('الطبيب في إجازة أو مهمة طبية خارجية'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
+                    <button type="button" data-on-click="selectReason({{ json_encode(__('الطبيب في إجازة أو مهمة طبية خارجية'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('الطبيب في إجازة') }}
                     </button>
-                    <button type="button" onclick="selectReason({{ json_encode(__('يرجى اختيار فرع أو موعد بديل'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
+                    <button type="button" data-on-click="selectReason({{ json_encode(__('يرجى اختيار فرع أو موعد بديل'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('يرجى اختيار بديل') }}
                     </button>
                 </div>
@@ -316,12 +316,12 @@
 
             <!-- أزرار الإجراء بالمودال -->
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-clinic-border/60">
-                <button type="button" onclick="closeRejectModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text transition-colors">
+                <button type="button" data-on-click="closeRejectModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text transition-colors">
                     {{ __('إلغاء') }}
                 </button>
                 <button type="button"
                         id="confirm-reject-btn"
-                        onclick="confirmReject()"
+                        data-on-click="confirmReject()"
                         class="px-4 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 transition-all active:scale-95 flex items-center gap-1.5 shadow-xs">
                     <span class="material-symbols-outlined text-[16px]">check</span>
                     <span>{{ __('تأكيد الرفض') }}</span>
@@ -334,7 +334,7 @@
     <!-- 🌟 حاوية إشعارات التوست (Toast) -->
     <div id="toast-container" class="fixed top-5 start-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"></div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         var currentTargetAppointmentId = null;
 
         function showToast(message, type = 'success') {

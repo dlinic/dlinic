@@ -17,7 +17,7 @@
         </div>
         <form method="GET" action="{{ route('admin.turn-usage.index') }}" class="form-inline">
             <label class="mr-2 ml-2" for="turn-month">{{ __('admin.turn_usage.month') }}</label>
-            <select id="turn-month" name="month" class="form-control form-control-sm" onchange="this.form.submit()">
+            <select id="turn-month" name="month" class="form-control form-control-sm" data-on-change="this.form.submit()">
                 @foreach ($months as $m)
                     <option value="{{ $m }}" @selected($m === $month)>{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $m)->translatedFormat('F Y') }}</option>
                 @endforeach

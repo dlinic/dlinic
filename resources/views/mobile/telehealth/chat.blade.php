@@ -26,13 +26,13 @@
                 <span>{{ __('mobile.telehealth.chat.faq_btn') }}</span>
             </a>
             <button type="button"
-                    onclick="window.clearPatientChat && window.clearPatientChat()"
+                    data-on-click="window.clearPatientChat && window.clearPatientChat()"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-rose-500/10 text-clinic-text hover:text-rose-500 border border-clinic-border transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[16px] text-rose-500">delete_sweep</span>
                 <span>{{ __('mobile.telehealth.chat.clear_btn') }}</span>
             </button>
             <button type="button"
-                    onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()"
+                    data-on-click="window.openClinicDetailsSheet && window.openClinicDetailsSheet()"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-[#0084FF] border border-clinic-border transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">info</span>
                 <span>{{ __('mobile.telehealth.chat.clinic_info_btn') }}</span>
@@ -76,7 +76,7 @@
     @include('mobile.partials.chat-media-cache')
     @include('mobile.partials.voice-enhance')
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             let mediaRecorder = null;
             let recordingChunks = [];

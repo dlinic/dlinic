@@ -77,7 +77,7 @@
                         @foreach ([1 => __('شهر'), 2 => __('شهرين'), 3 => __('3 شهور'), 6 => __('6 شهور'), 12 => __('سنة')] as $mVal => $mLabel)
                             <button type="button"
                                     data-months="{{ $mVal }}"
-                                    onclick="setRenewMonths({{ $mVal }})"
+                                    data-on-click="setRenewMonths({{ $mVal }})"
                                     class="renew-month-chip py-2 px-1 rounded-xl border text-[10.5px] font-black transition-all cursor-pointer {{ $defaultMonths === $mVal ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-bg-subtle text-clinic-text border-clinic-border hover:border-clinic-primary/40' }}">
                                 {{ $mLabel }}
                             </button>
@@ -88,7 +88,7 @@
                         <label for="months_count" class="text-[10.5px] font-black text-clinic-muted block">{{ __('أو أدخل عدد الشهور يدوياً (من 1 إلى 120 شهر):') }}</label>
                         <input type="number" id="months_count" name="months_count" min="1" max="120" required
                                value="{{ $defaultMonths }}"
-                               oninput="recalculateRenewPreview()"
+                               data-on-input="recalculateRenewPreview()"
                                class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
                 </div>
@@ -106,7 +106,7 @@
                             <input type="date" id="starts_at" name="starts_at" required
                                    min="{{ $data['min_starts_at'] }}"
                                    value="{{ $defaultStartsAt }}"
-                                   onchange="recalculateRenewPreview()"
+                                   data-on-change="recalculateRenewPreview()"
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold font-mono text-clinic-text focus:outline-none focus:border-clinic-primary" />
                         </div>
 
@@ -181,7 +181,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             const monthlyPrice = {{ $monthlyPrice }};
 

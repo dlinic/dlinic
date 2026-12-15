@@ -2,7 +2,7 @@
 <div id="lab-upload-modal" class="hidden absolute inset-0 z-[90] flex items-end justify-center" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     <!-- خلفية معتمة -->
     <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity" 
-         onclick="window.closeLabUploadModal && window.closeLabUploadModal()"></div>
+         data-on-click="window.closeLabUploadModal && window.closeLabUploadModal()"></div>
 
     <!-- نافذة المودال -->
     <div class="relative w-full max-w-sm bg-clinic-card rounded-t-3xl sm:rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-3.5 text-start z-10 transition-all transform select-none max-h-[90vh] overflow-y-auto hide-scrollbar">
@@ -19,7 +19,7 @@
                 </div>
             </div>
             <button type="button" 
-                    onclick="window.closeLabUploadModal && window.closeLabUploadModal()"
+                    data-on-click="window.closeLabUploadModal && window.closeLabUploadModal()"
                     class="w-7 h-7 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors">
                 <span class="material-symbols-outlined text-[16px]">close</span>
             </button>
@@ -29,7 +29,7 @@
         <div class="grid grid-cols-2 gap-2">
             <!-- زر الكاميرا -->
             <label class="p-3 rounded-2xl border border-clinic-border bg-clinic-bg-subtle/70 hover:border-clinic-primary/50 text-center cursor-pointer transition-colors group flex flex-col items-center gap-1.5 active:scale-[0.98]">
-                <input type="file" accept="image/*" capture="environment" class="hidden" id="lab-camera-input" onchange="window.handleLabFileSelected && window.handleLabFileSelected(this)" />
+                <input type="file" accept="image/*" capture="environment" class="hidden" id="lab-camera-input" data-on-change="window.handleLabFileSelected && window.handleLabFileSelected(this)" />
                 <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">photo_camera</span>
                 </div>
@@ -39,7 +39,7 @@
 
             <!-- زر الاستوديو / الملفات -->
             <label class="p-3 rounded-2xl border border-clinic-border bg-clinic-bg-subtle/70 hover:border-clinic-primary/50 text-center cursor-pointer transition-colors group flex flex-col items-center gap-1.5 active:scale-[0.98]">
-                <input type="file" accept="image/*,.pdf" class="hidden" id="lab-file-input" onchange="window.handleLabFileSelected && window.handleLabFileSelected(this)" />
+                <input type="file" accept="image/*,.pdf" class="hidden" id="lab-file-input" data-on-change="window.handleLabFileSelected && window.handleLabFileSelected(this)" />
                 <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">image</span>
                 </div>
@@ -57,7 +57,7 @@
                     <span id="lab-upload-filesize" class="text-[9px] text-clinic-muted block" dir="ltr"></span>
                 </div>
             </div>
-            <button type="button" onclick="window.resetLabUploadFile && window.resetLabUploadFile()" class="text-red-500 hover:text-red-600 p-1">
+            <button type="button" data-on-click="window.resetLabUploadFile && window.resetLabUploadFile()" class="text-red-500 hover:text-red-600 p-1">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
         </div>
@@ -103,7 +103,7 @@
         <div class="pt-2 border-t border-clinic-border/60">
             <button type="button" 
                     id="lab-upload-submit-btn"
-                    onclick="window.submitLabReport && window.submitLabReport()"
+                    data-on-click="window.submitLabReport && window.submitLabReport()"
                     class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
                 <span>{{ __('mobile.profile.lab_confirm_save_btn') }}</span>

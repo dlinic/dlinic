@@ -120,7 +120,7 @@
                         @if(!empty($data['user_can_refund']) && !empty($pay['can_refund']))
                             <div class="pt-1.5 border-t border-clinic-border/50">
                                 <button type="button"
-                                        onclick='openRefundModal(@json($pay))'
+                                        data-on-click='openRefundModal(@json($pay))'
                                         class="w-full py-2 px-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-700 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center gap-1.5 text-xs font-black transition-all cursor-pointer shadow-2xs">
                                     <span class="material-symbols-outlined text-[16px]">currency_exchange</span>
                                     <span>{{ __('إرجاع المبلغ لحساب المريض (Paymob)') }}</span>
@@ -173,7 +173,7 @@
                         <p class="text-[10px] text-clinic-muted font-medium">{{ __('إرجاع فوري لحساب المريض على Paymob') }}</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeRefundModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors">
+                <button type="button" data-on-click="closeRefundModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors">
                     <span class="material-symbols-outlined text-lg">close</span>
                 </button>
             </div>
@@ -203,16 +203,16 @@
             </div>
 
             {{-- نموذج استرداد الأموال التنفيذي --}}
-            <form id="refund-form" onsubmit="executeRefund(event)" class="space-y-3.5">
+            <form id="refund-form" data-on-submit="executeRefund(event)" class="space-y-3.5">
                 <input type="hidden" id="refund-payment-id" name="payment_id" value="">
 
                 {{-- أسباب سريعة جاهزة للاختيار --}}
                 <div class="space-y-1.5">
                     <label class="text-[11px] font-black text-clinic-text block">{{ __('أسباب سريعة') }}</label>
                     <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="setRefundReason({{ json_encode(__('إلغاء الموعد واعتذار العيادة'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text transition-all">{{ __('إلغاء الموعد واعتذار العيادة') }}</button>
-                        <button type="button" onclick="setRefundReason({{ json_encode(__('قبول شكوى المريض وتسوية المعاملة'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text transition-all">{{ __('قبول شكوى المريض وتسوية المعاملة') }}</button>
-                        <button type="button" onclick="setRefundReason({{ json_encode(__('طلب المريض إلغاء الحجز لظرف طارئ'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text transition-all">{{ __('طلب المريض لظرف طارئ') }}</button>
+                        <button type="button" data-on-click="setRefundReason({{ json_encode(__('إلغاء الموعد واعتذار العيادة'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text transition-all">{{ __('إلغاء الموعد واعتذار العيادة') }}</button>
+                        <button type="button" data-on-click="setRefundReason({{ json_encode(__('قبول شكوى المريض وتسوية المعاملة'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text transition-all">{{ __('قبول شكوى المريض وتسوية المعاملة') }}</button>
+                        <button type="button" data-on-click="setRefundReason({{ json_encode(__('طلب المريض إلغاء الحجز لظرف طارئ'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text transition-all">{{ __('طلب المريض لظرف طارئ') }}</button>
                     </div>
                 </div>
 
@@ -226,7 +226,7 @@
                 <div class="space-y-1">
                     <div class="flex items-center justify-between">
                         <label for="refund-amount-input" class="text-[11px] font-black text-clinic-text">{{ __('المبلغ المطلوب استرداده') }}</label>
-                        <button type="button" onclick="resetToFullRefund()" class="text-[10px] font-bold text-clinic-primary hover:underline">{{ __('استرداد كامل المبلغ') }}</button>
+                        <button type="button" data-on-click="resetToFullRefund()" class="text-[10px] font-bold text-clinic-primary hover:underline">{{ __('استرداد كامل المبلغ') }}</button>
                     </div>
                     <div class="relative">
                         <input type="number" step="0.01" min="0.01" id="refund-amount-input" required class="w-full text-xs font-mono font-bold p-3 pe-12 rounded-2xl bg-clinic-bg border border-clinic-border focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-clinic-text transition-all">
@@ -250,7 +250,7 @@
 
                 {{-- أزرار التنفيذ --}}
                 <div class="flex items-center gap-2 pt-2">
-                    <button type="button" onclick="closeRefundModal()" class="flex-1 py-2.5 rounded-2xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors">
+                    <button type="button" data-on-click="closeRefundModal()" class="flex-1 py-2.5 rounded-2xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors">
                         {{ __('تراجع') }}
                     </button>
                     <button type="submit" id="refund-submit-btn" class="flex-2 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white font-black text-xs transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
@@ -263,7 +263,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         var currentRefundPayment = null;
 
         function openRefundModal(payment) {

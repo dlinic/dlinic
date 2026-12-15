@@ -147,7 +147,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', () => {
             const form = document.getElementById('policy-editor-form');
             const contentInput = document.getElementById('policy-content-input');

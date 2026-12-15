@@ -62,7 +62,7 @@
         </div>
     </div>
 
-    <script type="application/json" id="clinic-stories-data">@json($stories)</script>
+    <script nonce="{{ $cspNonce ?? '' }}" type="application/json" id="clinic-stories-data">@json($stories)</script>
     <style>
         .story-ring { background: conic-gradient(var(--clinic-primary, #10b981), #f59e0b, var(--clinic-primary, #10b981)); }
         .story-ring.is-viewed { background: rgb(148 163 184 / .45); }

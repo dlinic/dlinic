@@ -24,7 +24,7 @@
                 />
             </div>
 
-            <form id="register-form" method="POST" action="/mobile/register" class="space-y-4 pt-1" novalidate onsubmit="return false;">
+            <form id="register-form" method="POST" action="/mobile/register" class="space-y-4 pt-1" novalidate data-on-submit="return false;">
                 @csrf
 
                 <!-- Full Name Field -->

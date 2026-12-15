@@ -88,7 +88,7 @@
                             <div class="input-group" dir="ltr">
                                 <input type="text" id="mobileMaintenanceBypassKey" name="mobile_maintenance_bypass_key" class="form-control @error('mobile_maintenance_bypass_key') is-invalid @enderror" placeholder="{{ $hasBypassKey ? __('admin.maintenance.bypass_key_configured', ['masked' => $maskedBypassKey]) : __('admin.maintenance.bypass_key_placeholder') }}" value="{{ old('mobile_maintenance_bypass_key') }}" autocomplete="off">
                                 <div class="input-group-append">
-                                    <button type="button" class="btn btn-outline-secondary" onclick="const arr = new Uint8Array(16); window.crypto.getRandomValues(arr); document.getElementById('mobileMaintenanceBypassKey').value = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');">
+                                    <button type="button" class="btn btn-outline-secondary" data-on-click="dlRandomHex('mobileMaintenanceBypassKey', 16)">
                                         {{ __('admin.maintenance.generate_key_btn') }}
                                     </button>
                                 </div>

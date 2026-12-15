@@ -35,7 +35,7 @@
     <x-dlinic.doctor.branch-map-modal />
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function switchDoctorTab(tabName) {
             // Hide all tab panels
             document.querySelectorAll('.doctor-tab-panel').forEach(panel => {

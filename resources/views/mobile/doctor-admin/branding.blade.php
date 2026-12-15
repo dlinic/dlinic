@@ -183,7 +183,7 @@
                     <input type="file" id="clinic-logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
 
                     <!-- Interactive Upload Dropzone -->
-                    <div id="logo-dropzone" onclick="document.getElementById('clinic-logo-input').click()" class="border-2 border-dashed border-clinic-border rounded-2xl p-4 text-center space-y-2 hover:border-clinic-primary hover:bg-clinic-primary/5 transition-all cursor-pointer bg-clinic-bg-subtle relative group">
+                    <div id="logo-dropzone" data-on-click="document.getElementById('clinic-logo-input').click()" class="border-2 border-dashed border-clinic-border rounded-2xl p-4 text-center space-y-2 hover:border-clinic-primary hover:bg-clinic-primary/5 transition-all cursor-pointer bg-clinic-bg-subtle relative group">
                         <!-- Preview Container -->
                         <div id="dropzone-preview-box" class="flex flex-col items-center justify-center gap-1.5">
                             @if(!empty($data['logo_url']))
@@ -219,7 +219,7 @@
 
             <!-- 🌟 5. زر الحفظ والتطبيق الشامل -->
             <div class="pt-2">
-                <button type="button" id="save-branding-btn" onclick="saveBrandingSettings()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <button type="button" id="save-branding-btn" data-on-click="saveBrandingSettings()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">palette</span>
                     <span id="save-btn-text">{{ __('حفظ وتطبيق الهوية الجديدة فوراً') }}</span>
                 </button>
@@ -229,7 +229,7 @@
     </div>
 
     <!-- 🔹 Interactive Script for Live Preview, Pickers & Real Upload -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         var selectedLogoFile = null;
 
         function saveBrandingSettings() {

@@ -34,7 +34,7 @@
     </div>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             (function () {
                 const dietLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
                 window.toggleTipItem = function (element) {

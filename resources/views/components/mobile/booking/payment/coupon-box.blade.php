@@ -20,7 +20,7 @@
     <p id="coupon-error" class="hidden text-[10px] text-rose-600"></p>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const input = document.getElementById('coupon-input');
     const button = document.getElementById('apply-coupon-btn');

@@ -17,7 +17,7 @@
                 </div>
             </div>
 
-            <button type="button" onclick="openAddRoleModal()" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer">
+            <button type="button" data-on-click="openAddRoleModal()" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
                 <span>{{ __('إضافة دور') }}</span>
             </button>
@@ -40,7 +40,7 @@
 
             <!-- Search Input -->
             <div class="relative">
-                <input type="text" id="roles-search-input" oninput="handleRolesSearch(this.value)" placeholder="{{ __('ابحث باسم الدور أو اسم الصلاحية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
+                <input type="text" id="roles-search-input" data-on-input="handleRolesSearch(this.value)" placeholder="{{ __('ابحث باسم الدور أو اسم الصلاحية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                 <span class="material-symbols-outlined text-clinic-muted text-[16px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
             </div>
         </div>
@@ -49,7 +49,7 @@
         <div class="flex-1 p-4 space-y-3.5 pb-28 text-start">
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
                 <span id="roles-visible-summary">{{ __('جارٍ تحميل الأدوار والصلاحيات...') }}</span>
-                <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" onclick="fetchRolesFromApi()">
+                <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" data-on-click="fetchRolesFromApi()">
                     <span class="material-symbols-outlined text-[13px] animate-spin" id="roles-refresh-spinner" style="display: none;">sync</span>
                     <span>{{ __('تحديث القائمة') }}</span>
                 </span>
@@ -123,18 +123,18 @@
                             <!-- Actions Footer -->
                             <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
                                 @if (empty($role['is_default']))
-                                    <button type="button" onclick="openEditRoleModal('{{ $role['id'] }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل الدور والصلاحيات') }}">
+                                    <button type="button" data-on-click="openEditRoleModal('{{ $role['id'] }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل الدور والصلاحيات') }}">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
                                         <span>{{ __('تعديل') }}</span>
                                     </button>
 
                                     @if (($role['staff_count'] ?? 0) > 0)
-                                        <button type="button" onclick="showCannotDeleteStaffToast('{{ $role['staff_count'] }}')" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="{{ __('لا يمكن حذف الدور لأنه مرتبط بموظفين') }}">
+                                        <button type="button" data-on-click="showCannotDeleteStaffToast('{{ $role['staff_count'] }}')" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="{{ __('لا يمكن حذف الدور لأنه مرتبط بموظفين') }}">
                                             <span class="material-symbols-outlined text-[14px]">lock</span>
                                             <span>{{ __('مرتبط بموظفين') }}</span>
                                         </button>
                                     @else
-                                        <button type="button" onclick="confirmDeleteRole('{{ $role['id'] }}', '{{ addslashes($role['name']) }}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الدور') }}">
+                                        <button type="button" data-on-click="confirmDeleteRole('{{ $role['id'] }}', '{{ addslashes($role['name']) }}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الدور') }}">
                                             <span class="material-symbols-outlined text-[14px]">delete</span>
                                             <span>{{ __('حذف') }}</span>
                                         </button>
@@ -159,10 +159,10 @@
                 <h4 class="font-extrabold text-xs text-clinic-text">{{ __('لم يتم العثور على أي أدوار تطابق البحث') }}</h4>
                 <p class="text-[10px] text-clinic-muted">{{ __('يمكنك إضافة دور جديد وتعيين صلاحياته أو مسح فلتر البحث.') }}</p>
                 <div class="flex items-center justify-center gap-2 pt-1">
-                    <button type="button" onclick="resetRolesFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl cursor-pointer">
+                    <button type="button" data-on-click="resetRolesFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl cursor-pointer">
                         {{ __('عرض جميع الأدوار') }}
                     </button>
-                    <button type="button" onclick="openAddRoleModal()" class="text-[10px] font-bold text-white bg-clinic-primary px-3 py-1 rounded-xl cursor-pointer">
+                    <button type="button" data-on-click="openAddRoleModal()" class="text-[10px] font-bold text-white bg-clinic-primary px-3 py-1 rounded-xl cursor-pointer">
                         {{ __('إضافة دور جديد') }}
                     </button>
                 </div>
@@ -170,7 +170,7 @@
 
             <!-- Bottom Add Role Button -->
             <div class="pt-2">
-                <button type="button" onclick="openAddRoleModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" data-on-click="openAddRoleModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_moderator</span>
                     <span>{{ __('إضافة دور وظيفي جديد') }}</span>
                 </button>
@@ -192,7 +192,7 @@
                             <p class="text-[10px] text-clinic-muted" id="role-modal-subtitle">{{ __('حدد اسم الدور ومجموعة الصلاحيات الممنوحة') }}</p>
                         </div>
                     </div>
-                    <button type="button" onclick="closeRoleModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <button type="button" data-on-click="closeRoleModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">close</span>
                     </button>
                 </div>
@@ -233,13 +233,13 @@
                     <!-- Search & Quick Selection Controls -->
                     <div class="flex items-center justify-between gap-2">
                         <div class="relative flex-1">
-                            <input type="text" id="permissions-search-input" oninput="filterModalPermissions(this.value)" placeholder="{{ __('بحث سريع في الصلاحيات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-2 pr-7 py-1 text-[10px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
+                            <input type="text" id="permissions-search-input" data-on-input="filterModalPermissions(this.value)" placeholder="{{ __('بحث سريع في الصلاحيات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-2 pr-7 py-1 text-[10px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                             <span class="material-symbols-outlined text-clinic-muted text-[14px] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
                         </div>
-                        <button type="button" onclick="selectAllPermissions(true)" class="text-[9.5px] font-bold text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-2 py-1 rounded-lg cursor-pointer">
+                        <button type="button" data-on-click="selectAllPermissions(true)" class="text-[9.5px] font-bold text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-2 py-1 rounded-lg cursor-pointer">
                             {{ __('تحديد الكل') }}
                         </button>
-                        <button type="button" onclick="selectAllPermissions(false)" class="text-[9.5px] font-bold text-clinic-muted bg-clinic-bg-subtle hover:text-clinic-text px-2 py-1 rounded-lg cursor-pointer">
+                        <button type="button" data-on-click="selectAllPermissions(false)" class="text-[9.5px] font-bold text-clinic-muted bg-clinic-bg-subtle hover:text-clinic-text px-2 py-1 rounded-lg cursor-pointer">
                             {{ __('إلغاء التحديد') }}
                         </button>
                     </div>
@@ -253,11 +253,11 @@
 
                 <!-- Modal Actions -->
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="submit-role-btn" onclick="submitRoleForm()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" id="submit-role-btn" data-on-click="submitRoleForm()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">save</span>
                         <span id="submit-role-btn-label">{{ __('حفظ الدور') }}</span>
                     </button>
-                    <button type="button" onclick="closeRoleModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer">
+                    <button type="button" data-on-click="closeRoleModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -278,11 +278,11 @@
                     </p>
                 </div>
                 <div class="flex items-center gap-2 pt-1">
-                    <button type="button" id="confirm-delete-role-btn" onclick="executeDeleteRole()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer">
+                    <button type="button" id="confirm-delete-role-btn" data-on-click="executeDeleteRole()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
                         <span>{{ __('نعم، حذف الدور') }}</span>
                     </button>
-                    <button type="button" onclick="closeDeleteRoleModal()" class="flex-1 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold py-2.5 rounded-xl transition-all cursor-pointer text-center">
+                    <button type="button" data-on-click="closeDeleteRoleModal()" class="flex-1 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold py-2.5 rounded-xl transition-all cursor-pointer text-center">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -292,7 +292,7 @@
     </div>
 
     <!-- 🔹 Client Logic & API Integration -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             // بيانات الاعتماد والعزل
             const clinicId = {{ (int) ($data['clinic_id'] ?? 0) }};
@@ -465,7 +465,7 @@
                     }).join('');
 
                     const moreBadge = perms.length > 5
-                        ? `<button type="button" onclick="toggleExpandRolePerms(${role.id})" class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-lg border border-clinic-primary/20 text-[9px] font-bold cursor-pointer hover:bg-clinic-primary/20">
+                        ? `<button type="button" data-on-click="toggleExpandRolePerms(${role.id})" class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-lg border border-clinic-primary/20 text-[9px] font-bold cursor-pointer hover:bg-clinic-primary/20">
                                +${perms.length - 5} ${ {{ \Illuminate\Support\Js::from(__('صلاحيات إضافية')) }} }
                            </button>`
                         : '';
@@ -483,17 +483,17 @@
                     let actionButtons = '';
                     if (!isDefault) {
                         const deleteBtn = staffCount > 0
-                            ? `<button type="button" onclick="showCannotDeleteStaffToast(${staffCount})" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="${ {{ \Illuminate\Support\Js::from(__('لا يمكن حذف الدور لأنه مرتبط بموظفين')) }} }">
+                            ? `<button type="button" data-on-click="showCannotDeleteStaffToast(${staffCount})" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="${ {{ \Illuminate\Support\Js::from(__('لا يمكن حذف الدور لأنه مرتبط بموظفين')) }} }">
                                    <span class="material-symbols-outlined text-[14px]">lock</span>
                                    <span>${ {{ \Illuminate\Support\Js::from(__('مرتبط بموظفين')) }} }</span>
                                </button>`
-                            : `<button type="button" onclick="confirmDeleteRole(${role.id}, '${escapeForJs(role.name)}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف الدور')) }} }">
+                            : `<button type="button" data-on-click="confirmDeleteRole(${role.id}, '${escapeForJs(role.name)}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف الدور')) }} }">
                                    <span class="material-symbols-outlined text-[14px]">delete</span>
                                    <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                                </button>`;
 
                         actionButtons = `
-                            <button type="button" onclick="openEditRoleModal(${role.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل الدور والصلاحيات')) }} }">
+                            <button type="button" data-on-click="openEditRoleModal(${role.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل الدور والصلاحيات')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                             </button>
@@ -633,7 +633,7 @@
                 container.innerHTML = list.map(p => {
                     const isChecked = selectedPermissionKeys.has(p.key);
                     return `
-                        <div onclick="togglePermissionSelection('${p.key}')" class="permission-item-row p-2 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${isChecked ? 'bg-clinic-primary/10 border-clinic-primary/40 text-clinic-text' : 'bg-clinic-card border-clinic-border/60 hover:border-clinic-border text-clinic-muted'}">
+                        <div data-on-click="togglePermissionSelection('${p.key}')" class="permission-item-row p-2 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${isChecked ? 'bg-clinic-primary/10 border-clinic-primary/40 text-clinic-text' : 'bg-clinic-card border-clinic-border/60 hover:border-clinic-border text-clinic-muted'}">
                             <div class="pt-0.5 shrink-0">
                                 <div class="w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${isChecked ? 'bg-clinic-primary border-clinic-primary text-white' : 'border-clinic-border bg-clinic-bg-subtle'}">
                                     <span class="material-symbols-outlined text-[12px] ${isChecked ? '' : 'hidden'}">check</span>

@@ -8,7 +8,7 @@
     <!-- خلفية معتمة -->
     <div id="lab-preview-backdrop" 
          class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs transition-opacity duration-300 cursor-pointer" 
-         onclick="window.closeLabPreviewModal && window.closeLabPreviewModal()"></div>
+         data-on-click="window.closeLabPreviewModal && window.closeLabPreviewModal()"></div>
 
     <!-- نافذة البوتوم شيت المنبثقة من الأسفل -->
     <div id="lab-preview-sheet" 
@@ -16,7 +16,7 @@
         
         <!-- مقبض السحب بالأعلى (Pull Bar Handle) -->
         <div class="w-12 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto cursor-pointer transition-colors" 
-             onclick="window.closeLabPreviewModal && window.closeLabPreviewModal()"></div>
+             data-on-click="window.closeLabPreviewModal && window.closeLabPreviewModal()"></div>
 
         <!-- رأس المودال -->
         <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
@@ -30,7 +30,7 @@
                 </div>
             </div>
             <button type="button" 
-                    onclick="window.closeLabPreviewModal && window.closeLabPreviewModal()"
+                    data-on-click="window.closeLabPreviewModal && window.closeLabPreviewModal()"
                     class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center border border-clinic-border transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -65,13 +65,13 @@
         <div class="grid grid-cols-2 gap-2.5 pt-1">
             <button type="button" 
                     id="lab-modal-download-btn"
-                    onclick="window.downloadCurrentLabReport && window.downloadCurrentLabReport()"
+                    data-on-click="window.downloadCurrentLabReport && window.downloadCurrentLabReport()"
                     class="h-11 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-xs transition-all flex items-center justify-center gap-1.5 border border-clinic-primary cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">download</span>
                 <span>{{ __('mobile.profile.components.lab_download_report') }}</span>
             </button>
             <button type="button" 
-                    onclick="window.closeLabPreviewModal && window.closeLabPreviewModal()"
+                    data-on-click="window.closeLabPreviewModal && window.closeLabPreviewModal()"
                     class="h-11 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-text border border-clinic-border text-xs font-bold rounded-2xl transition-colors flex items-center justify-center cursor-pointer">
                 <span>{{ __('mobile.common.close') }}</span>
             </button>

@@ -330,7 +330,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const modal = document.getElementById('paymob-iframe-modal');
     const sheet = document.getElementById('paymob-modal-sheet');

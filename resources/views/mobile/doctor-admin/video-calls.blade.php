@@ -134,7 +134,7 @@
                                 @if (!empty($call['has_prescription']))
                                     <button type="button"
                                             id="btn-prescribe-call-{{ $call['id'] }}"
-                                            onclick="window.openPrescriptionModal({{ json_encode($call) }})"
+                                            data-on-click="window.openPrescriptionModal({{ json_encode($call) }})"
                                             class="w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]">
                                         <span class="material-symbols-outlined text-[17px]">verified</span>
                                         <span>{{ __('تم إصدار الروشتة والتوصية (معاينة أو تعديل)') }}</span>
@@ -142,7 +142,7 @@
                                 @else
                                     <button type="button"
                                             id="btn-prescribe-call-{{ $call['id'] }}"
-                                            onclick="window.openPrescriptionModal({{ json_encode($call) }})"
+                                            data-on-click="window.openPrescriptionModal({{ json_encode($call) }})"
                                             class="w-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] shadow-2xs">
                                         <span class="material-symbols-outlined text-[17px]">note_alt</span>
                                         <span>{{ __('إصدار توصية أو روشتة إلكترونية') }}</span>
@@ -170,7 +170,7 @@
     <!-- 🔹 نافذة إصدار الروشتة والتوصية الطبية السفلية -->
     <x-mobile.doctor-admin.consultation-prescription-modal :data="$data" />
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         const modalWrapper = document.getElementById('consultation-prescription-modal-wrapper');
         const modalBackdrop = document.getElementById('prescription-modal-backdrop');
@@ -224,7 +224,7 @@
             row.innerHTML = `
                 <div class="flex items-center justify-between text-[10px]">
                     <span class="font-mono font-bold text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-md border border-clinic-border">${ {{ \Illuminate\Support\Js::from(__('صنف #')) }} }${index + 1}</span>
-                    <button type="button" onclick="this.closest('.bg-clinic-bg-subtle\\\/80').remove()" class="text-rose-500 hover:text-rose-700 flex items-center gap-0.5 font-bold cursor-pointer">
+                    <button type="button" data-on-click="this.closest('.bg-clinic-bg-subtle\\\/80').remove()" class="text-rose-500 hover:text-rose-700 flex items-center gap-0.5 font-bold cursor-pointer">
                         <span class="material-symbols-outlined text-[14px]">delete</span>
                         <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                     </button>

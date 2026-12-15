@@ -195,7 +195,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         const rootGroup = document.getElementById('payment-methods-group');
         if (!rootGroup) return;

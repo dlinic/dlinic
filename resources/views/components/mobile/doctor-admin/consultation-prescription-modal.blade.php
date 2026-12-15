@@ -13,7 +13,7 @@
     <!-- خلفية معتمة -->
     <div id="prescription-modal-backdrop"
          class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs opacity-0 transition-opacity duration-300 cursor-pointer"
-         onclick="window.closePrescriptionModal && window.closePrescriptionModal()">
+         data-on-click="window.closePrescriptionModal && window.closePrescriptionModal()">
     </div>
 
     <!-- نافذة تحرير الروشتة السفلية (Bottom Sheet) -->
@@ -22,7 +22,7 @@
         
         <!-- مقبض السحب -->
         <div class="w-12 h-1.5 rounded-full bg-clinic-border/80 hover:bg-clinic-primary mx-auto cursor-pointer transition-colors mb-3 shrink-0"
-             onclick="window.closePrescriptionModal && window.closePrescriptionModal()"></div>
+             data-on-click="window.closePrescriptionModal && window.closePrescriptionModal()"></div>
 
         <!-- رأس المودال -->
         <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60 shrink-0">
@@ -37,7 +37,7 @@
             </div>
 
             <button type="button"
-                    onclick="window.closePrescriptionModal && window.closePrescriptionModal()"
+                    data-on-click="window.closePrescriptionModal && window.closePrescriptionModal()"
                     class="w-8 h-8 rounded-full bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -47,7 +47,7 @@
         <form id="consultation-prescription-form"
               method="POST"
               enctype="multipart/form-data"
-              onsubmit="window.handlePrescriptionSubmit(event)"
+              data-on-submit="window.handlePrescriptionSubmit(event)"
               class="flex-1 overflow-y-auto space-y-3.5 py-3.5 px-0.5 hide-scrollbar">
             @csrf
 
@@ -103,7 +103,7 @@
                         <h4 class="text-xs font-black text-clinic-text">{{ __('الأدوية والجرعات') }}</h4>
                     </div>
                     <button type="button"
-                            onclick="window.addMedicationRow()"
+                            data-on-click="window.addMedicationRow()"
                             class="inline-flex items-center gap-1 bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary border border-clinic-primary/25 text-[10.5px] font-black px-2.5 py-1 rounded-xl transition-all cursor-pointer active:scale-95">
                         <span class="material-symbols-outlined text-[14px]">add</span>
                         <span>{{ __('إضافة دواء') }}</span>
@@ -126,7 +126,7 @@
                            name="file"
                            id="rx_file"
                            accept=".pdf,image/png,image/jpeg,image/webp"
-                           onchange="window.handleRxFileChange(this)"
+                           data-on-change="window.handleRxFileChange(this)"
                            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
                     <div class="flex items-center justify-center gap-2 text-xs text-clinic-muted">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">cloud_upload</span>
@@ -148,7 +148,7 @@
                 </button>
 
                 <button type="button"
-                        onclick="window.closePrescriptionModal && window.closePrescriptionModal()"
+                        data-on-click="window.closePrescriptionModal && window.closePrescriptionModal()"
                         class="w-full py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-border/40 border border-clinic-border text-clinic-text text-xs font-bold transition-all flex items-center justify-center cursor-pointer">
                     <span>{{ __('إلغاء') }}</span>
                 </button>

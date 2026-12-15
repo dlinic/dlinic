@@ -121,7 +121,7 @@
                             dir="ltr"
                         >
                         <div class="input-group-append">
-                            <button class="btn btn-outline-secondary" type="button" onclick="toggleSecretVisibility('platform_api_key', this)">
+                            <button class="btn btn-outline-secondary" type="button" data-on-click="toggleSecretVisibility('platform_api_key', this)">
                                 <i class="fa fa-eye"></i>
                             </button>
                         </div>
@@ -178,7 +178,7 @@
                             dir="ltr"
                         >
                         <div class="input-group-append">
-                            <button class="btn btn-outline-secondary" type="button" onclick="toggleSecretVisibility('platform_hmac_secret', this)">
+                            <button class="btn btn-outline-secondary" type="button" data-on-click="toggleSecretVisibility('platform_hmac_secret', this)">
                                 <i class="fa fa-eye"></i>
                             </button>
                         </div>
@@ -231,7 +231,7 @@
             <div class="input-group mb-3">
                 <input type="text" id="platform-webhook-url" class="form-control form-control-sm font-mono text-left" readonly value="{{ $webhookUrl }}" dir="ltr">
                 <div class="input-group-append">
-                    <button class="btn btn-sm btn-dark" type="button" onclick="navigator.clipboard.writeText($('#platform-webhook-url').val()); if (typeof toastr !== 'undefined') toastr.success('{{ __('payment_gateways.webhook_copied') }}');">
+                    <button class="btn btn-sm btn-dark" type="button" data-on-click="dlCopyText(this, '#platform-webhook-url', @js(__('payment_gateways.webhook_copied')))">
                         <i class="fa fa-copy"></i> {{ __('payment_gateways.copy') }}
                     </button>
                 </div>

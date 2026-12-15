@@ -9,11 +9,11 @@
     <div id="{{ $prefix }}-search-box" class="space-y-1.5">
         <label for="{{ $prefix }}-search" class="text-[11px] font-bold text-clinic-text block">{{ __('ابحث عن مريض مسجل بالعيادة') }}</label>
         <div class="relative">
-                        <input type="text" inputmode="search" enterkeyhint="search" id="{{ $prefix }}-search" autocomplete="off" oninput="walkinPickerSearch('{{ $prefix }}', this.value)" placeholder="{{ __('اكتب اسم المريض أو رقم هاتفه') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pr-9 pl-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                        <input type="text" inputmode="search" enterkeyhint="search" id="{{ $prefix }}-search" autocomplete="off" data-on-input="walkinPickerSearch('{{ $prefix }}', this.value)" placeholder="{{ __('اكتب اسم المريض أو رقم هاتفه') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pr-9 pl-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
             <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px] pointer-events-none">search</span>
         </div>
         <div id="{{ $prefix }}-results" class="space-y-1.5 max-h-56 overflow-y-auto hide-scrollbar" role="listbox" aria-label="{{ __('نتائج البحث عن المرضى') }}"></div>
-        <button type="button" onclick="walkinPickerNewPatient('{{ $prefix }}')" class="w-full flex items-center justify-center gap-1.5 text-[11px] font-black text-clinic-primary bg-clinic-primary/10 border border-dashed border-clinic-primary/30 rounded-xl py-2 active:scale-[0.98] transition-all cursor-pointer">
+        <button type="button" data-on-click="walkinPickerNewPatient('{{ $prefix }}')" class="w-full flex items-center justify-center gap-1.5 text-[11px] font-black text-clinic-primary bg-clinic-primary/10 border border-dashed border-clinic-primary/30 rounded-xl py-2 active:scale-[0.98] transition-all cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">person_add</span>
             <span>{{ __('مريض جديد أو ليس لديه التطبيق') }}</span>
         </button>
@@ -28,20 +28,20 @@
                 <p id="{{ $prefix }}-picked-meta" class="text-[10px] font-bold text-clinic-muted truncate dir-ltr text-start"></p>
             </div>
         </div>
-        <button type="button" onclick="walkinPickerReset('{{ $prefix }}', true)" class="shrink-0 text-[10px] font-black text-clinic-primary px-2 py-1 rounded-lg bg-clinic-card border border-clinic-border cursor-pointer">{{ __('تغيير') }}</button>
+        <button type="button" data-on-click="walkinPickerReset('{{ $prefix }}', true)" class="shrink-0 text-[10px] font-black text-clinic-primary px-2 py-1 rounded-lg bg-clinic-card border border-clinic-border cursor-pointer">{{ __('تغيير') }}</button>
     </div>
 
     {{-- 3) New patient / no app: the form's own name and phone fields --}}
     <div id="{{ $prefix }}-manual" class="hidden space-y-3">
         <div class="flex items-center justify-between">
             <span class="text-[11px] font-black text-clinic-text">{{ __('بيانات مريض جديد') }}</span>
-            <button type="button" onclick="walkinPickerReset('{{ $prefix }}', true)" class="text-[10px] font-black text-clinic-primary cursor-pointer">{{ __('اختيار مريض مسجل') }}</button>
+            <button type="button" data-on-click="walkinPickerReset('{{ $prefix }}', true)" class="text-[10px] font-black text-clinic-primary cursor-pointer">{{ __('اختيار مريض مسجل') }}</button>
         </div>
         {{ $slot }}
         {{-- Optional national ID: checked as typed; fills the age. Shown masked nowhere else. --}}
         <div class="space-y-1">
             <label for="{{ $prefix }}-national-id" class="text-[11px] font-bold text-clinic-text block">{{ __('الرقم القومي') }} <span class="text-clinic-muted font-bold">({{ __('اختياري') }})</span></label>
-            <input type="text" inputmode="numeric" maxlength="14" autocomplete="off" id="{{ $prefix }}-national-id" oninput="walkinPickerCheckId('{{ $prefix }}')" placeholder="{{ __('14 رقماً من البطاقة أو شهادة الميلاد') }}" class="placeholder:font-sans placeholder:tracking-normal w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-start" />
+            <input type="text" inputmode="numeric" maxlength="14" autocomplete="off" id="{{ $prefix }}-national-id" data-on-input="walkinPickerCheckId('{{ $prefix }}')" placeholder="{{ __('14 رقماً من البطاقة أو شهادة الميلاد') }}" class="placeholder:font-sans placeholder:tracking-normal w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-start" />
             <p id="{{ $prefix }}-national-id-hint" class="hidden text-[10px] font-bold"></p>
         </div>
         <p class="text-[10px] font-bold text-clinic-muted">{{ __('رقم الهاتف اختياري لطفل أقل من 16 سنة: اكتب سنه أو رقمه القومي.') }}</p>
@@ -51,7 +51,7 @@
 </div>
 
 @once
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             const state = {};
             const extra = {};

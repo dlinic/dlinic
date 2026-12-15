@@ -17,13 +17,13 @@
         <div class="flex items-center gap-2">
             <button type="button" 
                     id="doctor-favorite-btn"
-                    onclick="this.classList.toggle('text-rose-500'); this.querySelector('.material-symbols-outlined').classList.toggle('fill');"
+                    data-on-click="this.classList.toggle('text-rose-500'); this.querySelector('.material-symbols-outlined').classList.toggle('fill');"
                     class="w-10 h-10 rounded-full bg-clinic-card/90 backdrop-blur-md shadow-xs border border-clinic-border flex items-center justify-center text-clinic-text hover:text-rose-500 active:scale-95 transition-all">
                 <span class="material-symbols-outlined text-[20px]">favorite</span>
             </button>
 
             <button type="button"
-                    onclick="if (navigator.share) { navigator.share({ title: 'عيادة {{ $name }}', url: window.location.href }); } else { alert('تم نسخ رابط بروفايل الطبيب بنجاح'); }"
+                    data-on-click="dlShare(@js('عيادة '.$name), 'تم نسخ رابط بروفايل الطبيب بنجاح')"
                     class="w-10 h-10 rounded-full bg-clinic-card/90 backdrop-blur-md shadow-xs border border-clinic-border flex items-center justify-center text-clinic-text hover:text-clinic-primary active:scale-95 transition-all">
                 <span class="material-symbols-outlined text-[20px]">share</span>
             </button>

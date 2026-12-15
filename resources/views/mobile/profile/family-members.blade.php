@@ -46,9 +46,9 @@
                         <label class="flex items-center justify-between gap-3 text-[11px] font-bold text-clinic-text">
                             <span>{{ __('أسمح له يشوف ملفي الطبي وروشتاتي') }}</span>
                             <input type="checkbox" class="w-5 h-5 rounded-md text-clinic-primary focus:ring-clinic-primary border-clinic-border bg-clinic-bg cursor-pointer" @checked($g['sees_medical'])
-                                   onchange="familyGuardianAccess({{ $g['link_id'] }}, { sees_medical: this.checked })">
+                                   data-on-change="familyGuardianAccess({{ $g['link_id'] }}, { sees_medical: this.checked })">
                         </label>
-                        <button type="button" onclick="familyGuardianAccess({{ $g['link_id'] }}, { remove: true }, true)"
+                        <button type="button" data-on-click="familyGuardianAccess({{ $g['link_id'] }}, { remove: true }, true)"
                                 class="text-[11px] font-black text-rose-600 cursor-pointer">{{ __('مايقدرش يحجزلي تاني') }}</button>
                     </div>
                 @endforeach
@@ -69,7 +69,7 @@
                                     </p>
                                 </div>
                             </div>
-                            <button type="button" onclick="familyAskRemove({{ $member['link_id'] }}, @js($member['name']))"
+                            <button type="button" data-on-click="familyAskRemove({{ $member['link_id'] }}, @js($member['name']))"
                                     class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border flex items-center justify-center shrink-0 cursor-pointer active:scale-95"
                                     aria-label="{{ __('حذف') }}">
                                 <span class="material-symbols-outlined text-[17px]">delete</span>
@@ -110,7 +110,7 @@
                                     <input type="text" inputmode="numeric" maxlength="14" dir="ltr" id="family-id-{{ $member['link_id'] }}"
                                            placeholder="{{ __('الرقم القومي من شهادة الميلاد') }}"
                                            class="{{ $inputClass }} font-mono placeholder:font-sans placeholder:tracking-normal">
-                                    <button type="button" onclick="familySaveId({{ $member['link_id'] }})"
+                                    <button type="button" data-on-click="familySaveId({{ $member['link_id'] }})"
                                             class="shrink-0 px-3 py-2.5 rounded-xl bg-clinic-primary text-white text-[11px] font-black cursor-pointer active:scale-95">
                                         {{ __('حفظ') }}
                                     </button>
@@ -130,7 +130,7 @@
 
         @if ($available)
             <div class="absolute bottom-0 inset-x-0 p-4 bg-clinic-bg/95 border-t border-clinic-border">
-                <button type="button" onclick="familyOpenAdd()"
+                <button type="button" data-on-click="familyOpenAdd()"
                         class="w-full py-3 rounded-2xl bg-clinic-primary text-white text-sm font-black flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] shadow-xs">
                     <span class="material-symbols-outlined text-[20px]">person_add</span>
                     {{ __('إضافة فرد من العائلة') }}
@@ -142,13 +142,13 @@
     <x-slot:modals>
         {{-- Add member --}}
         <div id="family-add-sheet" class="hidden absolute inset-0 z-[100] flex items-end justify-center" role="dialog" aria-modal="true">
-            <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs" onclick="familyCloseAdd()"></div>
-            <form id="family-add-form" onsubmit="familySubmitAdd(event)"
+            <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs" data-on-click="familyCloseAdd()"></div>
+            <form id="family-add-form" data-on-submit="familySubmitAdd(event)"
                   class="relative w-full max-h-[92%] bg-clinic-card border-t border-clinic-border rounded-t-[28px] p-5 space-y-3.5 overflow-y-auto hide-scrollbar text-start animate-slideUp">
                 <div class="w-12 h-1.5 bg-clinic-border rounded-full mx-auto -mt-1"></div>
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-black text-clinic-text">{{ __('إضافة فرد من العائلة') }}</h3>
-                    <button type="button" onclick="familyCloseAdd()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border flex items-center justify-center cursor-pointer">
+                    <button type="button" data-on-click="familyCloseAdd()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
@@ -158,7 +158,7 @@
                     <input type="hidden" name="relationship" id="family-relationship">
                     <div class="grid grid-cols-4 gap-1.5">
                         @foreach ($relations as $key => $label)
-                            <button type="button" data-family-relation="{{ $key }}" onclick="familyPickRelation('{{ $key }}')"
+                            <button type="button" data-family-relation="{{ $key }}" data-on-click="familyPickRelation('{{ $key }}')"
                                     class="family-relation-btn py-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-[11px] font-bold cursor-pointer transition-all">
                                 {{ $label }}
                             </button>
@@ -175,7 +175,7 @@
 
                 <div class="space-y-1">
                     <label class="text-[11px] font-black text-clinic-text block">{{ __('الرقم القومي') }} <span class="text-clinic-muted font-bold" id="family-id-optional">({{ __('مطلوب من 16 سنة') }})</span></label>
-                    <input type="text" name="national_id" inputmode="numeric" maxlength="14" dir="ltr" oninput="familyCheckId(this.value)"
+                    <input type="text" name="national_id" inputmode="numeric" maxlength="14" dir="ltr" data-on-input="familyCheckId(this.value)"
                            class="{{ $inputClass }} font-mono placeholder:font-sans placeholder:tracking-normal" placeholder="{{ __('14 رقماً') }}">
                     <p class="text-[10.5px] font-bold text-clinic-muted" id="family-id-hint">{{ __('للأطفال: الرقم القومي مكتوب في شهادة الميلاد المميكنة.') }}</p>
                     <p class="hidden text-[10.5px] font-bold text-clinic-danger" data-family-error="national_id"></p>
@@ -196,8 +196,8 @@
                         <label class="text-[11px] font-black text-clinic-text block">{{ __('النوع') }} *</label>
                         <input type="hidden" name="gender" id="family-gender">
                         <div class="grid grid-cols-2 gap-2">
-                            <button type="button" data-family-gender="male" onclick="familyPickGender('male')" class="family-gender-btn py-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-xs font-bold cursor-pointer">{{ __('ذكر') }}</button>
-                            <button type="button" data-family-gender="female" onclick="familyPickGender('female')" class="family-gender-btn py-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-xs font-bold cursor-pointer">{{ __('أنثى') }}</button>
+                            <button type="button" data-family-gender="male" data-on-click="familyPickGender('male')" class="family-gender-btn py-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-xs font-bold cursor-pointer">{{ __('ذكر') }}</button>
+                            <button type="button" data-family-gender="female" data-on-click="familyPickGender('female')" class="family-gender-btn py-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-xs font-bold cursor-pointer">{{ __('أنثى') }}</button>
                         </div>
                         <p class="hidden text-[10.5px] font-bold text-clinic-danger" data-family-error="gender"></p>
                     </div>
@@ -218,12 +218,12 @@
 
         {{-- Remove member --}}
         <div id="family-remove-sheet" class="hidden absolute inset-0 z-[100] flex items-end justify-center" role="dialog" aria-modal="true">
-            <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs" onclick="familyCloseRemove()"></div>
+            <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs" data-on-click="familyCloseRemove()"></div>
             <div class="relative w-full bg-clinic-card border-t border-clinic-border rounded-t-[28px] p-5 space-y-3 text-start animate-slideUp">
                 <h3 class="text-sm font-black text-clinic-text">{{ __('حذف من قائمة العائلة؟') }}</h3>
                 <p class="text-xs font-bold text-clinic-muted leading-relaxed" id="family-remove-text"></p>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="familyCloseRemove()" class="py-3 rounded-2xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-xs font-black cursor-pointer">{{ __('إلغاء') }}</button>
+                    <button type="button" data-on-click="familyCloseRemove()" class="py-3 rounded-2xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-xs font-black cursor-pointer">{{ __('إلغاء') }}</button>
                     <button type="button" id="family-remove-confirm" class="py-3 rounded-2xl bg-rose-600 text-white text-xs font-black cursor-pointer">{{ __('حذف') }}</button>
                 </div>
             </div>
@@ -231,7 +231,7 @@
     </x-slot:modals>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             (() => {
                 const L = @js([
                     'added' => __('تمت إضافة الفرد.'),
@@ -247,7 +247,7 @@
                 ]);
                 const urls = { store: @js(route('mobile.profile.family-members.store')), base: @js(url('/mobile/profile/family-members')) };
                 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @js(csrf_token());
-                const toast = (message, type = 'success') => window.showToast ? window.showToast({ type, message, duration: 3500 }) : alert(message);
+                const toast = (message, type = 'success') => window.showToast ? window.showToast({ type, message, duration: 3500 }) : (window.appAlert || window.alert)(message);
                 const digits = (v) => String(v || '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0).replace(/\D/g, '');
 
                 async function send(url, method, body) {

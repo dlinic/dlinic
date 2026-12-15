@@ -17,7 +17,7 @@
                 </div>
             </div>
 
-            <button type="button" onclick="openAddCategoryModal()" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer">
+            <button type="button" data-on-click="openAddCategoryModal()" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
                 <span>{{ __('إضافة تصنيف') }}</span>
             </button>
@@ -27,7 +27,7 @@
         <div class="px-4 py-2.5 bg-clinic-card/50 border-b border-clinic-border/40 space-y-2">
             <!-- Search Input -->
             <div class="relative">
-                <input type="text" id="category-search-input" oninput="handleCategorySearch(this.value)" placeholder="{{ __('ابحث باسم التصنيف...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
+                <input type="text" id="category-search-input" data-on-input="handleCategorySearch(this.value)" placeholder="{{ __('ابحث باسم التصنيف...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                 <span class="material-symbols-outlined text-clinic-muted text-[16px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
             </div>
         </div>
@@ -36,7 +36,7 @@
         <div class="flex-1 p-4 space-y-3.5 pb-28 text-start">
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
                 <span id="categories-visible-summary">{{ __('جارٍ تحميل تصنيفات الفيديوهات...') }}</span>
-                <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" onclick="fetchCategoriesFromApi()">
+                <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" data-on-click="fetchCategoriesFromApi()">
                     <span class="material-symbols-outlined text-[13px] animate-spin" id="categories-refresh-spinner" style="display: none;">sync</span>
                     <span>{{ __('تحديث القائمة') }}</span>
                 </span>
@@ -75,11 +75,11 @@
                                 </div>
 
                                 <div class="flex items-center gap-1.5 text-[10px]">
-                                    <button type="button" onclick="openEditCategoryModal({{ $cat['id'] }})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل التصنيف') }}">
+                                    <button type="button" data-on-click="openEditCategoryModal({{ $cat['id'] }})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل التصنيف') }}">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
                                         <span>{{ __('تعديل') }}</span>
                                     </button>
-                                    <button type="button" onclick="confirmDeleteCategory({{ $cat['id'] }}, '{{ addslashes($cat['name']) }}', {{ $cat['videos_count'] ?? 0 }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف التصنيف') }}">
+                                    <button type="button" data-on-click="confirmDeleteCategory({{ $cat['id'] }}, '{{ addslashes($cat['name']) }}', {{ $cat['videos_count'] ?? 0 }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف التصنيف') }}">
                                         <span class="material-symbols-outlined text-[14px]">delete</span>
                                         <span>{{ __('حذف') }}</span>
                                     </button>
@@ -99,7 +99,7 @@
                     <h4 class="text-xs font-black text-clinic-text">{{ __('لا توجد تصنيفات فيديوهات حالياً') }}</h4>
                     <p class="text-[10px] text-clinic-muted max-w-xs mx-auto">{{ __('قم بإضافة تصنيفات مثل "نصائح عامة"، "صحة نفسية"، أو "جراحة الفم" لتسهيل تصفح المرضى للفيديوهات.') }}</p>
                 </div>
-                <button type="button" onclick="openAddCategoryModal()" class="inline-flex items-center gap-1.5 bg-clinic-primary text-white text-[11px] font-bold px-4 py-2 rounded-xl shadow-xs active:scale-95 cursor-pointer">
+                <button type="button" data-on-click="openAddCategoryModal()" class="inline-flex items-center gap-1.5 bg-clinic-primary text-white text-[11px] font-bold px-4 py-2 rounded-xl shadow-xs active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">add_circle</span>
                     <span>{{ __('إضافة أول تصنيف') }}</span>
                 </button>
@@ -121,13 +121,13 @@
                         <p class="text-[9.5px] text-clinic-muted" id="category-modal-subtitle">{{ __('أدخل اسم التصنيف المراد إضافته') }}</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeCategoryModal()" class="w-7 h-7 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors cursor-pointer">
+                <button type="button" data-on-click="closeCategoryModal()" class="w-7 h-7 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
             </div>
 
             <!-- Modal Form -->
-            <form id="category-form" onsubmit="event.preventDefault(); submitCategoryForm();" class="space-y-3.5">
+            <form id="category-form" data-on-submit="event.preventDefault(); submitCategoryForm();" class="space-y-3.5">
                 <input type="hidden" id="category-form-id" value="" />
 
                 <div class="space-y-1.5">
@@ -155,7 +155,7 @@
 
                 <!-- Modal Actions -->
                 <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
-                    <button type="button" onclick="closeCategoryModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer">
+                    <button type="button" data-on-click="closeCategoryModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                     <button type="submit" id="submit-category-btn" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black px-5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
@@ -195,10 +195,10 @@
 
             <!-- Modal Actions -->
             <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
-                <button type="button" onclick="closeDeleteCategoryModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer">
+                <button type="button" data-on-click="closeDeleteCategoryModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer">
                     {{ __('تراجع') }}
                 </button>
-                <button type="button" id="confirm-delete-category-btn" onclick="executeDeleteCategory()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
+                <button type="button" id="confirm-delete-category-btn" data-on-click="executeDeleteCategory()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">delete</span>
                     <span>{{ __('نعم، حذف التصنيف') }}</span>
                 </button>
@@ -207,7 +207,7 @@
     </div>
 
     <!-- 🔹 JavaScript State & API Handlers -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             const clinicId = {{ $data['clinic_id'] ?? 0 }};
             const authToken = @json($data['api_token'] ?? null);
@@ -349,11 +349,11 @@
                                 </div>
 
                                 <div class="flex items-center gap-1.5 text-[10px]">
-                                    <button type="button" onclick="openEditCategoryModal(${cat.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل التصنيف')) }} }">
+                                    <button type="button" data-on-click="openEditCategoryModal(${cat.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل التصنيف')) }} }">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
                                         <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                                     </button>
-                                    <button type="button" onclick="confirmDeleteCategory(${cat.id}, '${escapeForJs(cat.name)}', ${videosCount})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف التصنيف')) }} }">
+                                    <button type="button" data-on-click="confirmDeleteCategory(${cat.id}, '${escapeForJs(cat.name)}', ${videosCount})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف التصنيف')) }} }">
                                         <span class="material-symbols-outlined text-[14px]">delete</span>
                                         <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                                     </button>

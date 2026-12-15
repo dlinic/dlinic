@@ -9,14 +9,14 @@
 
     <div class="grid grid-cols-2 gap-2.5">
         <button type="button"
-                onclick="window.downloadPlanPdf && window.downloadPlanPdf()"
+                data-on-click="window.downloadPlanPdf && window.downloadPlanPdf()"
                 class="h-10 bg-clinic-bg-subtle hover:bg-clinic-primary/10 hover:border-clinic-primary text-clinic-text hover:text-clinic-primary border border-clinic-border rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
             <span class="material-symbols-outlined text-[17px] text-clinic-primary">picture_as_pdf</span>
             <span>{{ __('mobile.profile.components.diet_download_pdf') }}</span>
         </button>
 
         <button type="button"
-                onclick="window.sharePlanInstructions && window.sharePlanInstructions()"
+                data-on-click="window.sharePlanInstructions && window.sharePlanInstructions()"
                 class="h-10 bg-clinic-bg-subtle hover:bg-clinic-primary/10 hover:border-clinic-primary text-clinic-text hover:text-clinic-primary border border-clinic-border rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
             <span class="material-symbols-outlined text-[17px] text-clinic-primary">share</span>
             <span>{{ __('mobile.profile.components.diet_share_companion') }}</span>

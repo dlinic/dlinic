@@ -39,7 +39,7 @@
                                     <span class="material-symbols-outlined text-[28px]">local_hospital</span>
                                 </div>
                             @endif
-                            <button type="button" onclick="document.getElementById('clinic-logo-input').click()" title="{{ __('تغيير الشعار') }}" class="absolute inset-0 bg-slate-950/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                            <button type="button" data-on-click="document.getElementById('clinic-logo-input').click()" title="{{ __('تغيير الشعار') }}" class="absolute inset-0 bg-slate-950/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                                 <span class="material-symbols-outlined text-[18px]">photo_camera</span>
                             </button>
                         </div>
@@ -77,7 +77,7 @@
                         <span>{{ __('معاينة صفحة المرضى') }}</span>
                     </a>
 
-                        <button type="button" onclick="copyClinicShortLink('{{ $data['workspace_short_code'] ?? '' }}')" @disabled(empty($data['workspace_short_code'])) class="min-h-[36px] bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                        <button type="button" data-on-click="copyClinicShortLink('{{ $data['workspace_short_code'] ?? '' }}')" @disabled(empty($data['workspace_short_code'])) class="min-h-[36px] bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                         <span class="material-symbols-outlined text-[15px]">share</span>
                         <span>{{ __('مشاركة الكود') }}</span>
                     </button>
@@ -86,15 +86,15 @@
 
             <!-- 🔹 2. Interactive Navigation Tabs Bar -->
             <div class="flex items-center gap-1.5 p-1 bg-clinic-card rounded-2xl border border-clinic-border shadow-2xs text-xs font-black" id="clinic-profile-tabs">
-                <button type="button" onclick="switchClinicTab('identity')" id="tab-btn-identity" class="flex-1 min-h-[38px] rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer bg-clinic-primary text-white shadow-xs">
+                <button type="button" data-on-click="switchClinicTab('identity')" id="tab-btn-identity" class="flex-1 min-h-[38px] rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer bg-clinic-primary text-white shadow-xs">
                     <span class="material-symbols-outlined text-[16px]">domain</span>
                     <span>{{ __('البيانات والهوية') }}</span>
                 </button>
-                <button type="button" onclick="switchClinicTab('contact')" id="tab-btn-contact" class="flex-1 min-h-[38px] rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer text-clinic-muted hover:text-clinic-text">
+                <button type="button" data-on-click="switchClinicTab('contact')" id="tab-btn-contact" class="flex-1 min-h-[38px] rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer text-clinic-muted hover:text-clinic-text">
                     <span class="material-symbols-outlined text-[16px]">pin_drop</span>
                     <span>{{ __('الاتصال والفروع') }}</span>
                 </button>
-                <button type="button" onclick="switchClinicTab('subscription')" id="tab-btn-subscription" class="flex-1 min-h-[38px] rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer text-clinic-muted hover:text-clinic-text">
+                <button type="button" data-on-click="switchClinicTab('subscription')" id="tab-btn-subscription" class="flex-1 min-h-[38px] rounded-xl text-center flex items-center justify-center gap-1 transition-all cursor-pointer text-clinic-muted hover:text-clinic-text">
                     <span class="material-symbols-outlined text-[16px]">verified</span>
                     <span>{{ __('الاشتراك والميزات') }}</span>
                 </button>
@@ -171,7 +171,7 @@
                                 <label for="clinic-desc" class="text-[10px] font-black text-clinic-muted block">{{ __('الوصف التعريفي للعيادة (Bio / Description)') }}</label>
                                 <span class="text-[9px] text-clinic-muted font-mono" id="desc-char-count">1500 / 0</span>
                             </div>
-                            <textarea id="clinic-desc" name="description" rows="3" oninput="updateCharCount(this)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed">{{ old('description', $data['description']) }}</textarea>
+                            <textarea id="clinic-desc" name="description" rows="3" data-on-input="updateCharCount(this)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed">{{ old('description', $data['description']) }}</textarea>
 
                             @if ($bilingualContentEnabled ?? false)
                                 <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
@@ -199,8 +199,8 @@
                                 </div>
 
                                 <div class="flex-1 space-y-1">
-                                    <input type="file" id="clinic-logo-input" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="previewLogoFile(this)" class="hidden" />
-                                    <button type="button" onclick="document.getElementById('clinic-logo-input').click()" class="min-h-[32px] px-3 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+                                    <input type="file" id="clinic-logo-input" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-on-change="previewLogoFile(this)" class="hidden" />
+                                    <button type="button" data-on-click="document.getElementById('clinic-logo-input').click()" class="min-h-[32px] px-3 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
                                         <span class="material-symbols-outlined text-[16px]">upload_file</span>
                                         <span>{{ __('اختيار صورة الشعار') }}</span>
                                     </button>
@@ -224,8 +224,8 @@
                                 </div>
 
                                 <div class="flex-1 space-y-1">
-                                    <input type="file" id="doctor-photo-input" name="doctor_photo" accept="image/png,image/jpeg,image/webp" onchange="previewDoctorPhotoFile(this)" class="hidden" />
-                                    <button type="button" onclick="document.getElementById('doctor-photo-input').click()" class="min-h-[32px] px-3 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+                                    <input type="file" id="doctor-photo-input" name="doctor_photo" accept="image/png,image/jpeg,image/webp" data-on-change="previewDoctorPhotoFile(this)" class="hidden" />
+                                    <button type="button" data-on-click="document.getElementById('doctor-photo-input').click()" class="min-h-[32px] px-3 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
                                         <span class="material-symbols-outlined text-[16px]">add_a_photo</span>
                                         <span>{{ __('اختيار صورة الطبيب') }}</span>
                                     </button>
@@ -241,16 +241,16 @@
                                 <div>
                                     <span class="text-[9px] font-bold text-clinic-muted block mb-1">{{ __('اللون الأساسي (Primary)') }}</span>
                                     <div class="flex items-center gap-2 bg-clinic-bg-subtle border border-clinic-border rounded-xl p-1.5">
-                                        <input type="color" id="primary_picker" value="{{ old('primary_color', $data['primary_color'] ?? '#0284c7') }}" oninput="syncColorInput(this, 'primary')" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent p-0" />
-                                        <input type="text" name="primary_color" id="primary_color_hex" value="{{ old('primary_color', $data['primary_color'] ?? '#0284c7') }}" oninput="syncHexInput(this, 'primary')" class="w-full bg-transparent border-0 text-xs font-mono font-bold text-clinic-text focus:outline-none text-left" dir="ltr" />
+                                        <input type="color" id="primary_picker" value="{{ old('primary_color', $data['primary_color'] ?? '#0284c7') }}" data-on-input="syncColorInput(this, 'primary')" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent p-0" />
+                                        <input type="text" name="primary_color" id="primary_color_hex" value="{{ old('primary_color', $data['primary_color'] ?? '#0284c7') }}" data-on-input="syncHexInput(this, 'primary')" class="w-full bg-transparent border-0 text-xs font-mono font-bold text-clinic-text focus:outline-none text-left" dir="ltr" />
                                     </div>
                                 </div>
 
                                 <div>
                                     <span class="text-[9px] font-bold text-clinic-muted block mb-1">{{ __('اللون الثانوي (Secondary)') }}</span>
                                     <div class="flex items-center gap-2 bg-clinic-bg-subtle border border-clinic-border rounded-xl p-1.5">
-                                        <input type="color" id="secondary_picker" value="{{ old('secondary_color', $data['secondary_color'] ?? '#e0f2fe') }}" oninput="syncColorInput(this, 'secondary')" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent p-0" />
-                                        <input type="text" name="secondary_color" id="secondary_color_hex" value="{{ old('secondary_color', $data['secondary_color'] ?? '#e0f2fe') }}" oninput="syncHexInput(this, 'secondary')" class="w-full bg-transparent border-0 text-xs font-mono font-bold text-clinic-text focus:outline-none text-left" dir="ltr" />
+                                        <input type="color" id="secondary_picker" value="{{ old('secondary_color', $data['secondary_color'] ?? '#e0f2fe') }}" data-on-input="syncColorInput(this, 'secondary')" class="w-7 h-7 rounded-lg border-0 cursor-pointer bg-transparent p-0" />
+                                        <input type="text" name="secondary_color" id="secondary_color_hex" value="{{ old('secondary_color', $data['secondary_color'] ?? '#e0f2fe') }}" data-on-input="syncHexInput(this, 'secondary')" class="w-full bg-transparent border-0 text-xs font-mono font-bold text-clinic-text focus:outline-none text-left" dir="ltr" />
                                     </div>
                                 </div>
                             </div>
@@ -497,7 +497,7 @@
     </div>
 
     <!-- 🔹 Client-side Scripts for Profile Tabs & Live Previews -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function switchClinicTab(tabKey) {
             const tabs = ['identity', 'contact', 'subscription'];
             tabs.forEach(t => {

@@ -19,14 +19,14 @@
     <div class="flex items-center gap-3 min-w-0">
         <!-- زر الرجوع (يرجع للشاشة السابقة أو للهوم) -->
         <a href="{{ $backUrl }}"
-           onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }"
+           data-on-click="dlBackIfHistory(event)"
            class="w-8 h-8 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors shrink-0 cursor-pointer"
            title="{{ __('mobile.common.back') }}">
             <span class="material-symbols-outlined text-[18px] ltr:rotate-180">arrow_forward</span>
         </a>
 
         <!-- صورة الطبيب مع بادج الاتصال -->
-        <div class="relative shrink-0 cursor-pointer" onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()">
+        <div class="relative shrink-0 cursor-pointer" data-on-click="window.openClinicDetailsSheet && window.openClinicDetailsSheet()">
             <img src="{{ $avatar ?: asset('images/default-doctor.svg') }}"
                  alt="{{ $doctorName }}"
                  class="w-10 h-10 rounded-full object-cover border border-clinic-primary/25 shadow-2xs" />
@@ -34,7 +34,7 @@
         </div>
 
         <!-- بيانات الطبيب وحالة الرد -->
-        <div class="text-start min-w-0 cursor-pointer" onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()">
+        <div class="text-start min-w-0 cursor-pointer" data-on-click="window.openClinicDetailsSheet && window.openClinicDetailsSheet()">
             <h2 class="text-xs font-black text-clinic-text leading-tight truncate">{{ $doctorName }}</h2>
             <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block truncate mt-0.5">{{ $statusText }}</span>
         </div>

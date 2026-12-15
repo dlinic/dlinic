@@ -46,7 +46,7 @@
                 </div>
 
                 <!-- زر فتح مودال الحجز المباشر (Walk-in) -->
-                <button type="button" onclick="openWalkInModal()" class="w-full bg-gradient-to-r from-clinic-primary/15 via-clinic-primary/10 to-clinic-accent/15 hover:from-clinic-primary/20 hover:to-clinic-accent/20 text-clinic-primary border border-clinic-primary/30 rounded-2xl py-3 px-4 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-xs cursor-pointer">
+                <button type="button" data-on-click="openWalkInModal()" class="w-full bg-gradient-to-r from-clinic-primary/15 via-clinic-primary/10 to-clinic-accent/15 hover:from-clinic-primary/20 hover:to-clinic-accent/20 text-clinic-primary border border-clinic-primary/30 rounded-2xl py-3 px-4 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-xs cursor-pointer">
                     <span class="material-symbols-outlined text-[19px]">person_add</span>
                     <span>{!! str_replace('(Walk-in)', '<bdi class="whitespace-nowrap">(Walk-in)</bdi>', e(__('+ تسجيل حجز مباشر بالعيادة (Walk-in)'))) !!}</span>
                 </button>
@@ -59,7 +59,7 @@
                 @endphp
                 @if ($canScanCheckIn)
                     <!-- Scan the patient's ticket: checks them in (works with no internet too) -->
-                    <button type="button" onclick="window.scanPatientForCheckIn && window.scanPatientForCheckIn()" class="w-full mt-2 bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-2xl py-3 px-4 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer">
+                    <button type="button" data-on-click="window.scanPatientForCheckIn && window.scanPatientForCheckIn()" class="w-full mt-2 bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-2xl py-3 px-4 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer">
                         <span class="material-symbols-outlined text-[19px] text-clinic-primary">qr_code_scanner</span>
                         <span>{{ __('mobile.offline.scan_button') }}</span>
                     </button>
@@ -134,8 +134,8 @@
                                         <div class="mt-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 space-y-1.5" data-family-confirm="{{ $qp['patient_id'] }}">
                                             <p class="text-[10px] font-black text-amber-800 dark:text-amber-300">{{ __('عيلة على التطبيق حجزتله بالرقم القومي، وله ملف قديم هنا. هو نفس الشخص؟') }}</p>
                                             <div class="flex gap-1.5">
-                                                <button type="button" onclick="confirmFamilyFile({{ $qp['patient_id'] }}, true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black cursor-pointer">{{ __('أيوه، نفس الشخص') }}</button>
-                                                <button type="button" onclick="confirmFamilyFile({{ $qp['patient_id'] }}, false)" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-[10px] font-black cursor-pointer">{{ __('لا، شخص تاني') }}</button>
+                                                <button type="button" data-on-click="confirmFamilyFile({{ $qp['patient_id'] }}, true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black cursor-pointer">{{ __('أيوه، نفس الشخص') }}</button>
+                                                <button type="button" data-on-click="confirmFamilyFile({{ $qp['patient_id'] }}, false)" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-[10px] font-black cursor-pointer">{{ __('لا، شخص تاني') }}</button>
                                             </div>
                                         </div>
                                     @endif
@@ -179,7 +179,7 @@
                             <div class="action-buttons-container flex items-center gap-1.5 flex-wrap">
                                 @if ($isInside)
                                     @if (!empty($qp['patient_id']) && $canOpenEmr)
-                                        <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="h-8 px-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95 cursor-pointer" title="{{ __('الملف السريري EMR') }}">
+                                        <button type="button" data-on-click="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="h-8 px-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95 cursor-pointer" title="{{ __('الملف السريري EMR') }}">
                                             <span class="material-symbols-outlined text-[15px]">clinical_notes</span>
                                             <span>EMR</span>
                                         </button>
@@ -199,37 +199,37 @@
                                     </a>
                                     @endif
 
-                                    <button type="button" onclick="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إنهاء الكشف والخروج') }}">
+                                    <button type="button" data-on-click="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إنهاء الكشف والخروج') }}">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                                     </button>
                                 @elseif (! $isDone)
                                     @if (!empty($qp['patient_id']) && $canOpenEmr)
-                                        <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('الملف السريري EMR') }}">
+                                        <button type="button" data-on-click="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('الملف السريري EMR') }}">
                                             <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
                                         </button>
                                     @endif
 
                                     @if ($notArrived)
                                     <!-- وصل: تسجيل حضور المريض يدوياً (بدون مسح الرمز) -->
-                                    <button type="button" onclick="checkInQueuePatient(this, @js($qp['id'] ?? ''), @js($qp['name']))" class="h-8 px-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-500/25 flex items-center gap-1 text-[11px] font-black transition-all active:scale-95 shadow-2xs cursor-pointer" title="{{ __('تسجيل وصول المريض') }}">
+                                    <button type="button" data-on-click="checkInQueuePatient(this, @js($qp['id'] ?? ''), @js($qp['name']))" class="h-8 px-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-500/25 flex items-center gap-1 text-[11px] font-black transition-all active:scale-95 shadow-2xs cursor-pointer" title="{{ __('تسجيل وصول المريض') }}">
                                         <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
                                         <span>{{ __('وصل') }}</span>
                                     </button>
                                     @else
                                     <!-- زر إدخال المريض (أيقونة فقط) -->
-                                    <button type="button" onclick="admitPatientToRoom(@js((string) $qp['ticket']), @js((string) $qp['name']), @js((string) ($qp['id'] ?? '')))" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('دخول غرفة الكشف') }}">
+                                    <button type="button" data-on-click="admitPatientToRoom(@js((string) $qp['ticket']), @js((string) $qp['name']), @js((string) ($qp['id'] ?? '')))" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('دخول غرفة الكشف') }}">
                                         <span class="material-symbols-outlined text-[17px]">meeting_room</span>
                                     </button>
                                     @endif
 
                                     <!-- زر إرسال إشعار فوري (أيقونة فقط) -->
-                                    <button type="button" onclick="sendPatientNotification(this, @js($qp['id'] ?? ''))" class="w-8 h-8 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إرسال إشعار واهتزاز لهاتف المريض') }}">
+                                    <button type="button" data-on-click="sendPatientNotification(this, @js($qp['id'] ?? ''))" class="w-8 h-8 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إرسال إشعار واهتزاز لهاتف المريض') }}">
                                         <span class="material-symbols-outlined text-[17px]">notifications_active</span>
                                     </button>
 
                                     <!-- زر تسجيل عدم حضور (No-Show) -->
                                     @if (!empty($qp['appointment_id']) || !empty($qp['id']))
-                                        <button type="button" onclick="markQueueNoShow('{{ $qp['appointment_id'] ?? $qp['id'] }}', '{{ addslashes($qp['name']) }}')" class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('تسجيل عدم حضور (No-Show)') }}">
+                                        <button type="button" data-on-click="markQueueNoShow('{{ $qp['appointment_id'] ?? $qp['id'] }}', '{{ addslashes($qp['name']) }}')" class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('تسجيل عدم حضور (No-Show)') }}">
                                             <span class="material-symbols-outlined text-[16px]">person_off</span>
                                         </button>
                                     @endif
@@ -241,7 +241,7 @@
                                 @endif
 
                                 @if ($canCollectCash && (float) ($qp['cash_due'] ?? 0) > 0)
-                                    <button type="button" onclick="markCashReceived(@js($qp['id']), @js($qp['name']), this)" class="cash-received-btn h-8 px-2 rounded-xl {{ $owesAfterVisit ? 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500' : 'bg-amber-500/10 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-white border-amber-500/30' }} border flex items-center gap-1 text-[11px] font-black shadow-2xs transition-all active:scale-95 cursor-pointer" title="{{ __('تم استلام المبلغ') }}">
+                                    <button type="button" data-on-click="markCashReceived(@js($qp['id']), @js($qp['name']), this)" class="cash-received-btn h-8 px-2 rounded-xl {{ $owesAfterVisit ? 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500' : 'bg-amber-500/10 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-white border-amber-500/30' }} border flex items-center gap-1 text-[11px] font-black shadow-2xs transition-all active:scale-95 cursor-pointer" title="{{ __('تم استلام المبلغ') }}">
                                         <span class="material-symbols-outlined text-[15px]">price_check</span>
                                         <span>{{ __('تم استلام المبلغ') }}</span>
                                     </button>
@@ -266,7 +266,7 @@
     <!-- 🔹 3. شريط النداء السفلي الثابت (مساحة الفوتر الحصرية للشاشة) -->
     <x-slot:footer>
         <div class="p-3 sm:p-4 bg-clinic-card border-t border-clinic-border/60">
-            <button type="button" onclick="callNextPatient()" class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <button type="button" data-on-click="callNextPatient()" class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">campaign</span>
                 <span id="call-next-btn-text">{{ __('نداء الدور للمريض التالي (تذكرة #') }}{{ $data['live_queue']['next_ticket'] ?? '—' }})</span>
             </button>
@@ -291,7 +291,7 @@
                             <span class="text-[9.5px] text-clinic-muted font-bold block">{{ __('تسجيل مريض حاضر بالاستقبال فورياً ومنحه دوراً بالطابور') }}</span>
                         </div>
                     </div>
-                    <button type="button" onclick="closeWalkInModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer shadow-2xs">
+                    <button type="button" data-on-click="closeWalkInModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer shadow-2xs">
                         <span class="material-symbols-outlined text-[17px]">close</span>
                     </button>
                 </div>
@@ -318,7 +318,7 @@
 
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('الفرع') }} <span class="text-rose-500">*</span></label>
-                        <select id="walkin-branch" required onchange="filterWalkInServices()" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                        <select id="walkin-branch" required data-on-change="filterWalkInServices()" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
                             <option value="">{{ __('اختر الفرع') }}</option>
                             @foreach (($data['walk_in']['branches'] ?? collect()) as $branch)
                                 <option value="{{ $branch['id'] }}">{{ $branch['name'] }}</option>
@@ -347,7 +347,7 @@
 
                 <!-- زر الإدراج الفوري -->
                 <div class="pt-2">
-                    <button type="button" onclick="submitWalkInPatient()" class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <button type="button" data-on-click="submitWalkInPatient()" class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">add_task</span>
                         <span>{{ __('إدراج المريض فوراً في طابور اليوم ⚡') }}</span>
                     </button>
@@ -372,7 +372,7 @@
                             <span id="emr-patient-subtitle" class="text-[9.5px] text-clinic-muted font-bold block">{{ __('مراجعة فورية للحساسية والتاريخ المرضي') }}</span>
                         </div>
                     </div>
-                    <button type="button" onclick="closeEmrModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer shadow-2xs">
+                    <button type="button" data-on-click="closeEmrModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer shadow-2xs">
                         <span class="material-symbols-outlined text-[17px]">close</span>
                     </button>
                 </div>
@@ -403,7 +403,7 @@
     </x-slot:modals>
 
     <!-- 🔹 Scripts for Queue Operations, Modal & Drag & Drop -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         async function confirmFamilyFile(patientId, same) {
             try {
                 const res = await fetch(`/mobile/doctor-admin/patients/${patientId}/family-confirm`, {
@@ -583,7 +583,7 @@
                 return;
             }
 
-            const btn = document.querySelector('button[onclick="submitWalkInPatient()"]');
+            const btn = document.querySelector('button[data-on-click="submitWalkInPatient()"]');
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جارٍ إدراج المريض...')) }} }</span>`;
@@ -750,7 +750,7 @@
                             <span class="material-symbols-outlined text-[15px]">chat</span>
                             <span>${ {{ \Illuminate\Support\Js::from(__('المحادثة')) }} }</span>
                         </a>` : ''}
-                        <button type="button" onclick="finishExamination(${qmEsc(JSON.stringify(String(ticket ?? '')))}, ${qmEsc(JSON.stringify(String(name ?? '')))}, ${qmEsc(JSON.stringify(String(id || '')))})" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إنهاء الكشف والخروج')) }} }">
+                        <button type="button" data-on-click="finishExamination(${qmEsc(JSON.stringify(String(ticket ?? '')))}, ${qmEsc(JSON.stringify(String(name ?? '')))}, ${qmEsc(JSON.stringify(String(id || '')))})" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إنهاء الكشف والخروج')) }} }">
                             <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                         </button>
                     `;

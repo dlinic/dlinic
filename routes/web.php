@@ -32,6 +32,12 @@ Route::post('/landing/contact', [\App\Http\Controllers\LandingController::class,
     ->name('landing.contact');
 
 // The platform's public legal pages (the store listings link here).
+// Browsers post Content-Security-Policy violations here (see SecurityHeaders).
+Route::post('/csp-report', \App\Http\Controllers\CspReportController::class)
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->middleware('throttle:60,1')
+    ->name('csp.report');
+
 // A clinic QR scanned with the phone camera opens the app at /join-workspace?code=…
 Route::get('/join-workspace', function (\Illuminate\Http\Request $request) {
     $code = mb_substr(trim((string) $request->query('code', '')), 0, 50);

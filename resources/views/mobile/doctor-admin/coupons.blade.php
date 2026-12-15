@@ -25,7 +25,7 @@
             </div>
 
             <div class="pt-2">
-                <button type="button" onclick="openAddCouponModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" data-on-click="openAddCouponModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_circle</span>
                     <span>{{ __('إنشاء كود خصم ترويجي جديد') }}</span>
                 </button>
@@ -39,7 +39,7 @@
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">redeem</span>
                         <h3 id="coupon-modal-title" class="text-xs font-black text-clinic-text">{{ __('إنشاء كود خصم جديد') }}</h3>
                     </div>
-                    <button type="button" onclick="closeAddCouponModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">close</span></button>
+                    <button type="button" data-on-click="closeAddCouponModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">close</span></button>
                 </div>
 
                 <div class="space-y-3">
@@ -77,14 +77,14 @@
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="submit-coupon-btn" onclick="submitCoupon()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">{{ __('حفظ الكوبون') }}</button>
-                    <button type="button" onclick="closeAddCouponModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">{{ __('إلغاء') }}</button>
+                    <button type="button" id="submit-coupon-btn" data-on-click="submitCoupon()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">{{ __('حفظ الكوبون') }}</button>
+                    <button type="button" data-on-click="closeAddCouponModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">{{ __('إلغاء') }}</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (() => {
             const apiUrl = '/api/v1/doctor-admin/coupons';
             const clinicId = document.querySelector('meta[name="clinic-id"]')?.content || @json($data['clinic_id'] ?? session('active_clinic_id'));

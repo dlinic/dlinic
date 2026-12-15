@@ -107,7 +107,7 @@
     @endif
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         const wrapper = document.getElementById('{{ $selectId }}-wrapper');
         if (!wrapper) return;

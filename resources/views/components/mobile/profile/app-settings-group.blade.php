@@ -50,7 +50,7 @@
         </a>
 
         <button type="button"
-                onclick="window.openBackgroundGuide && window.openBackgroundGuide()"
+                data-on-click="window.openBackgroundGuide && window.openBackgroundGuide()"
                 class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer text-start bg-transparent border-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-110 transition-transform">
@@ -66,7 +66,7 @@
 
         <button type="button"
                 id="settings-language-toggle-btn"
-                onclick="window.toggleSettingsLanguage && window.toggleSettingsLanguage()"
+                data-on-click="window.toggleSettingsLanguage && window.toggleSettingsLanguage()"
                 class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer text-start bg-transparent border-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20 group-hover:scale-110 transition-transform">
@@ -89,7 +89,7 @@
 
         <button type="button"
                 id="settings-theme-toggle-btn"
-                onclick="window.toggleSettingsTheme && window.toggleSettingsTheme()"
+                data-on-click="window.toggleSettingsTheme && window.toggleSettingsTheme()"
                 class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer text-start bg-transparent border-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20 group-hover:scale-110 transition-transform">
@@ -109,7 +109,7 @@
         </button>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function() {
             var lightThemeLabel = @js(__('mobile.profile.components.theme_light'));
             var darkThemeLabel = @js(__('mobile.profile.components.theme_dark'));

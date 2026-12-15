@@ -12,7 +12,7 @@
     <!-- خلفية معتمة -->
     <div id="document-viewer-backdrop"
          class="absolute inset-0 bg-slate-950/80 backdrop-blur-xs opacity-0 transition-opacity duration-300 cursor-pointer"
-         onclick="window.closeDocumentViewer && window.closeDocumentViewer()">
+         data-on-click="window.closeDocumentViewer && window.closeDocumentViewer()">
     </div>
 
     <!-- نافذة العرض السفلية -->
@@ -20,7 +20,7 @@
          class="relative w-full max-h-[92%] bg-clinic-card rounded-t-[32px] border-t border-clinic-border p-4 pb-6 z-10 transform translate-y-full transition-transform duration-300 select-none shadow-[0_-20px_50px_rgba(0,0,0,0.5)] flex flex-col space-y-3.5">
         <!-- مقبض السحب -->
         <div class="w-12 h-1.5 rounded-full bg-clinic-border/80 hover:bg-clinic-primary mx-auto cursor-pointer transition-colors"
-             onclick="window.closeDocumentViewer && window.closeDocumentViewer()"></div>
+             data-on-click="window.closeDocumentViewer && window.closeDocumentViewer()"></div>
 
         <!-- رأس الشيت -->
         <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
@@ -34,7 +34,7 @@
                 </div>
             </div>
             <button type="button"
-                    onclick="window.closeDocumentViewer && window.closeDocumentViewer()"
+                    data-on-click="window.closeDocumentViewer && window.closeDocumentViewer()"
                     class="w-7 h-7 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
                 <span class="material-symbols-outlined text-[16px]">close</span>
             </button>
@@ -56,14 +56,14 @@
         <div class="space-y-2 pt-1">
             <button type="button"
                     id="btn-doc-download-action"
-                    onclick="window.downloadCurrentDoc && window.downloadCurrentDoc()"
+                    data-on-click="window.downloadCurrentDoc && window.downloadCurrentDoc()"
                     class="w-full py-3 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs shadow-clinic-primary/25 transition-all active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">download</span>
                 <span id="btn-doc-download-text">{{ __('mobile.telehealth.chat.doc_download_save') }}</span>
             </button>
 
             <button type="button"
-                    onclick="window.closeDocumentViewer && window.closeDocumentViewer()"
+                    data-on-click="window.closeDocumentViewer && window.closeDocumentViewer()"
                     class="w-full py-2.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold transition-colors cursor-pointer">
                 {{ __('mobile.common.close') }}
             </button>

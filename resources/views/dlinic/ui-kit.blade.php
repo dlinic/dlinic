@@ -329,7 +329,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('.copy-code-btn').forEach(function (btn) {
                 btn.addEventListener('click', function () {

@@ -93,7 +93,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         $('#is_active').on('change', function() {
             var label = $(this).siblings('.custom-control-label');

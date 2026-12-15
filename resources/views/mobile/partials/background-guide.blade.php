@@ -21,7 +21,7 @@
         </div>
     </div>
 </div>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     if (window.openBackgroundGuide) return;
 

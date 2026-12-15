@@ -28,7 +28,7 @@
 
     <x-slot:title>{{ $clinic ? __('mobile.onboarding.welcome_to', ['clinic' => $clinicTitle]) : __('mobile.onboarding.welcome_platform') }} - {{ __('mobile.onboarding.badge') }}</x-slot:title>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function() {
             try {
                 var token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token');

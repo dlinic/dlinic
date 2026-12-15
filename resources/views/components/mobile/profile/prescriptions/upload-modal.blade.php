@@ -2,7 +2,7 @@
 <div id="prescription-upload-modal" class="hidden absolute inset-0 z-[90] flex items-end justify-center">
     <!-- خلفية معتمة -->
     <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity" 
-         onclick="window.closePrescriptionUploadModal && window.closePrescriptionUploadModal()"></div>
+         data-on-click="window.closePrescriptionUploadModal && window.closePrescriptionUploadModal()"></div>
 
     <!-- نافذة المودال المنبثقة -->
     <div class="relative w-full max-w-sm bg-clinic-card rounded-t-3xl sm:rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start z-10 transition-all transform select-none" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
@@ -19,7 +19,7 @@
                 </div>
             </div>
             <button type="button" 
-                    onclick="window.closePrescriptionUploadModal && window.closePrescriptionUploadModal()"
+                    data-on-click="window.closePrescriptionUploadModal && window.closePrescriptionUploadModal()"
                     class="w-7 h-7 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors">
                 <span class="material-symbols-outlined text-[16px]">close</span>
             </button>
@@ -39,7 +39,7 @@
             <!-- 2. اختيار الملف / الصورة -->
             <div>
                 <label class="block p-4 rounded-2xl border-2 border-dashed border-clinic-border hover:border-clinic-primary/50 bg-clinic-bg-subtle/50 text-center cursor-pointer transition-colors group">
-                    <input type="file" accept="image/*,.pdf" class="hidden" id="prescription-file-input" onchange="window.handlePrescriptionFileSelected && window.handlePrescriptionFileSelected(this)" />
+                    <input type="file" accept="image/*,.pdf" class="hidden" id="prescription-file-input" data-on-change="window.handlePrescriptionFileSelected && window.handlePrescriptionFileSelected(this)" />
                     <div class="space-y-1.5 flex flex-col items-center">
                         <div class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center group-hover:scale-110 transition-transform">
                             <span class="material-symbols-outlined text-[22px]">upload_file</span>
@@ -59,7 +59,7 @@
                         <span id="rx-upload-filesize" class="text-[9px] text-clinic-muted block" dir="ltr"></span>
                     </div>
                 </div>
-                <button type="button" onclick="window.resetPrescriptionFile && window.resetPrescriptionFile()" class="text-red-500 hover:text-red-600 p-1">
+                <button type="button" data-on-click="window.resetPrescriptionFile && window.resetPrescriptionFile()" class="text-red-500 hover:text-red-600 p-1">
                     <span class="material-symbols-outlined text-[18px]">close</span>
                 </button>
             </div>
@@ -78,13 +78,13 @@
         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-clinic-border/60">
             <button type="button" 
                     id="rx-submit-upload-btn"
-                    onclick="window.submitPrescriptionUpload && window.submitPrescriptionUpload()"
+                    data-on-click="window.submitPrescriptionUpload && window.submitPrescriptionUpload()"
                     class="bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">cloud_upload</span>
                 <span>{{ __('mobile.profile.rx_confirm_save_btn') }}</span>
             </button>
             <button type="button"
-                    onclick="window.closePrescriptionUploadModal && window.closePrescriptionUploadModal()"
+                    data-on-click="window.closePrescriptionUploadModal && window.closePrescriptionUploadModal()"
                     class="bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-muted text-xs font-bold py-2.5 rounded-xl transition-colors cursor-pointer">
                 {{ __('mobile.common.cancel') }}
             </button>

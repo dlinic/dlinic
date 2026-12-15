@@ -80,5 +80,5 @@
         </section>
     </div>
 
-    <script type="application/json" id="offline-precache">@json($precache)</script>
+    <script nonce="{{ $cspNonce ?? '' }}" type="application/json" id="offline-precache">@json($precache)</script>
 </x-mobile.layout>

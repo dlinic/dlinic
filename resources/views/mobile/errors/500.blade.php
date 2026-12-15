@@ -31,7 +31,7 @@
 
             <!-- Action Buttons -->
             <div class="flex flex-col gap-3 max-w-[280px] mx-auto pt-4">
-                <button onclick="window.location.reload()" 
+                <button data-on-click="window.location.reload()" 
                         class="w-full py-3.5 px-4 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">refresh</span>
                     <span>{{ $isAr ? 'إعادة المحاولة' : 'Try Again' }}</span>

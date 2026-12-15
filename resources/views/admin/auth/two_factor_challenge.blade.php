@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/dlinic/favicon-32x32.png') }}">
     <title>{{ __('admin.two_factor.title') }} | Dlinic</title>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 
 <body>

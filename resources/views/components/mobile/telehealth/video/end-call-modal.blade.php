@@ -23,7 +23,7 @@
     <!-- خلفية معتمة -->
     <div id="end-call-backdrop"
          class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs opacity-0 transition-opacity duration-300 cursor-pointer"
-         onclick="window.closeEndCallModal && window.closeEndCallModal()">
+         data-on-click="window.closeEndCallModal && window.closeEndCallModal()">
     </div>
 
     <!-- نافذة التأكيد السفلية -->
@@ -32,7 +32,7 @@
         
         <!-- مقبض السحب -->
         <div class="w-12 h-1.5 rounded-full bg-clinic-border/80 hover:bg-clinic-primary mx-auto cursor-pointer transition-colors"
-             onclick="window.closeEndCallModal && window.closeEndCallModal()"></div>
+             data-on-click="window.closeEndCallModal && window.closeEndCallModal()"></div>
 
         <!-- الأيقونة التنبيهية والعنوان -->
         <div class="flex flex-col items-center text-center space-y-2 pt-1">
@@ -77,7 +77,7 @@
             @endif
 
             <button type="button"
-                    onclick="window.closeEndCallModal && window.closeEndCallModal()"
+                    data-on-click="window.closeEndCallModal && window.closeEndCallModal()"
                     class="w-full py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center cursor-pointer">
                 <span>{{ __('mobile.telehealth.audio.stay_btn') }}</span>
             </button>

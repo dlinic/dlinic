@@ -25,7 +25,7 @@
 <div class="space-y-1.5">
     <button type="button"
             id="{{ $buttonId }}"
-            onclick="window.handlePaymentSubmit && window.handlePaymentSubmit(event)"
+            data-on-click="window.handlePaymentSubmit && window.handlePaymentSubmit(event)"
             data-appointment-id="{{ $resolvedAppointmentId ?? '' }}"
             data-booking-code="{{ $resolvedBookingCode ?? '' }}"
             class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer select-none text-center">
@@ -39,7 +39,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     let currentTotal = {{ (int) $total }};
     let currentDiscount = 0;

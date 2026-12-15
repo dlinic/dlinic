@@ -59,6 +59,8 @@
     @if($reverbEnabled)
         @vite(['resources/js/echo.js'])
     @endif
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 
 <body class="app sidebar-mini {{ app()->getLocale() == 'ar' ? 'rtl' : '' }}">
@@ -128,13 +130,13 @@
     </main><!-- end of main -->
 
 
-    <script src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
-    <script src="{{ asset('vendor/flasher/toastr.min.js') }}"></script>
-    <script src="{{ asset('admin/js/popper.min.js') }}"></script>
-    <script src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('admin/js/main.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('vendor/flasher/toastr.min.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('admin/js/popper.min.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('admin/js/main.js') }}"></script>
     <!-- The javascript plugin to display page loading on top-->
-    <script src="{{ asset('admin/js/plugins/pace.min.js') }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ asset('admin/js/plugins/pace.min.js') }}"></script>
 
     @stack('plugin_scripts')
 

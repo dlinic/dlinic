@@ -69,7 +69,7 @@
 </div>
 
 {{-- 🚀 Standalone Auto-Boot Version Check Runner --}}
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     function resolveClientPlatform() {
         if (typeof navigator === 'undefined') return 'android';

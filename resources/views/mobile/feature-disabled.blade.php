@@ -42,7 +42,7 @@
                     <span>{{ $isAr ? 'العودة للرئيسية' : 'Back to Home' }}</span>
                 </a>
 
-                <button type="button" onclick="window.history.back()"
+                <button type="button" data-on-click="window.history.back()"
                    class="w-full py-3 px-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-clinic-text text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                     <span>{{ $isAr ? 'الصفحة السابقة' : 'Go Back' }}</span>

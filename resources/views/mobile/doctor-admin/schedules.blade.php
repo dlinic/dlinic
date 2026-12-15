@@ -40,7 +40,7 @@
                     <h4 class="text-xs font-black text-clinic-text">{{ __('فروع ومواعيد العيادة') }}</h4>
                     <span class="text-[10px] text-clinic-muted font-bold block">{{ __('إدارة الجداول الزمنية لكل فرع') }}</span>
                 </div>
-                <button type="button" onclick="openAddBranchModal()" class="flex items-center gap-1 text-xs font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-3 py-1.5 rounded-xl border border-clinic-primary/20 shadow-2xs transition-all cursor-pointer active:scale-95">
+                <button type="button" data-on-click="openAddBranchModal()" class="flex items-center gap-1 text-xs font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-3 py-1.5 rounded-xl border border-clinic-primary/20 shadow-2xs transition-all cursor-pointer active:scale-95">
                     <span class="material-symbols-outlined text-[15px]">add</span>
                     <span>{{ __('إضافة فرع جديد') }}</span>
                 </button>
@@ -114,7 +114,7 @@
 
             <!-- زر الحفظ والتطبيق -->
             <div class="-mt-1">
-                <button type="button" id="save-schedules-btn" onclick="saveCurrentBranchSchedule()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <button type="button" id="save-schedules-btn" data-on-click="saveCurrentBranchSchedule()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">save</span>
                     <span id="save-schedules-btn-text">{{ __('حفظ وتطبيق مواعيد العمل') }}</span>
                 </button>
@@ -134,7 +134,7 @@
                     </div>
 
                     <!-- زر إضافة استثناء جديد -->
-                    <button type="button" onclick="openAddExceptionModal()" class="flex items-center gap-1 text-[11px] font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 rounded-xl border border-amber-500/20 transition-all cursor-pointer active:scale-95 shrink-0">
+                    <button type="button" data-on-click="openAddExceptionModal()" class="flex items-center gap-1 text-[11px] font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 rounded-xl border border-amber-500/20 transition-all cursor-pointer active:scale-95 shrink-0">
                         <span class="material-symbols-outlined text-[15px]">add</span>
                         <span>{{ __('إضافة استثناء') }}</span>
                     </button>
@@ -186,7 +186,7 @@
                                 </div>
                             </div>
 
-                            <button type="button" onclick="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الاستثناء') }}">
+                            <button type="button" data-on-click="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الاستثناء') }}">
                                 <span class="material-symbols-outlined text-[15px]">delete</span>
                             </button>
                         </div>
@@ -215,7 +215,7 @@
                         </div>
                     </div>
                     <div class="week-editor space-y-2" data-days='@json($data['online']['working_days'] ?? [])'></div>
-                    <button type="button" id="save-online-hours-btn" onclick="saveOnlineHours()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" id="save-online-hours-btn" data-on-click="saveOnlineHours()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">save</span>
                         <span id="save-online-hours-btn-text">{{ __('حفظ مواعيد الأونلاين') }}</span>
                     </button>
@@ -238,13 +238,13 @@
                             <p class="text-[9px] text-clinic-muted font-bold mt-0.5">{{ __('تسجيل بيانات وموقع الفرع الجديد') }}</p>
                         </div>
                     </div>
-                    <button type="button" onclick="closeAddBranchModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
+                    <button type="button" data-on-click="closeAddBranchModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
                         <span class="material-symbols-outlined text-[16px]">close</span>
                     </button>
                 </div>
 
                 <!-- نموذج إضافة الفرع -->
-                <form id="add-branch-form" onsubmit="handleAddBranchSubmit(event)" class="space-y-3.5 text-start">
+                <form id="add-branch-form" data-on-submit="handleAddBranchSubmit(event)" class="space-y-3.5 text-start">
                     @csrf
 
                     <!-- 1. اسم الفرع -->
@@ -337,7 +337,7 @@
                             <span class="material-symbols-outlined text-[18px]">check_circle</span>
                             <span>{{ __('حفظ وإضافة الفرع') }}</span>
                         </button>
-                        <button type="button" onclick="closeAddBranchModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
+                        <button type="button" data-on-click="closeAddBranchModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
                             {{ __('إلغاء') }}
                         </button>
                     </div>
@@ -359,13 +359,13 @@
                             <p class="text-[9px] text-clinic-muted font-bold mt-0.5">{{ __('إيقاف الحجز في موعد محدد أو تعديل ساعات العمل') }}</p>
                         </div>
                     </div>
-                    <button type="button" onclick="closeAddExceptionModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
+                    <button type="button" data-on-click="closeAddExceptionModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
                         <span class="material-symbols-outlined text-[16px]">close</span>
                     </button>
                 </div>
 
                 <!-- نموذج إضافة الاستثناء -->
-                <form id="add-exception-form" onsubmit="handleAddExceptionSubmit(event)" class="space-y-3.5 text-start">
+                <form id="add-exception-form" data-on-submit="handleAddExceptionSubmit(event)" class="space-y-3.5 text-start">
                     <!-- 1. الفرع المستهدف -->
                     <div>
                         <label for="exception-branch-id" class="text-[10px] font-black text-clinic-muted block mb-1">
@@ -401,14 +401,14 @@
                         </label>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/50 transition-all has-[:checked]:border-rose-500 has-[:checked]:bg-rose-500/10">
-                                <input type="radio" name="is_closed" value="1" checked onchange="toggleCustomTimesWrapper(true)" class="accent-rose-500" />
+                                <input type="radio" name="is_closed" value="1" checked data-on-change="toggleCustomTimesWrapper(true)" class="accent-rose-500" />
                                 <div>
                                     <span class="text-xs font-black text-clinic-text block">{{ __('إغلاق كامل') }}</span>
                                     <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إيقاف الحجز كلياً') }}</span>
                                 </div>
                             </label>
                             <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/50 transition-all has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
-                                <input type="radio" name="is_closed" value="0" onchange="toggleCustomTimesWrapper(false)" class="accent-amber-500" />
+                                <input type="radio" name="is_closed" value="0" data-on-change="toggleCustomTimesWrapper(false)" class="accent-amber-500" />
                                 <div>
                                     <span class="text-xs font-black text-clinic-text block">{{ __('ساعات مخصصة') }}</span>
                                     <span class="text-[9px] text-clinic-muted font-bold block">{{ __('تعديل الدوام والسعة') }}</span>
@@ -467,7 +467,7 @@
                             <span class="material-symbols-outlined text-[18px]">save</span>
                             <span>{{ __('حفظ الاستثناء') }}</span>
                         </button>
-                        <button type="button" onclick="closeAddExceptionModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
+                        <button type="button" data-on-click="closeAddExceptionModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
                             {{ __('إلغاء') }}
                         </button>
                     </div>
@@ -493,11 +493,11 @@
 
                 <!-- أزرار الإجراء -->
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="confirm-delete-btn" onclick="executeDeleteException()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" id="confirm-delete-btn" data-on-click="executeDeleteException()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">delete</span>
                         <span id="confirm-delete-btn-text">{{ __('نعم، حذف الاستثناء') }}</span>
                     </button>
-                    <button type="button" onclick="closeDeleteConfirmModal()" class="bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text text-xs font-bold py-3 px-4 rounded-2xl border border-clinic-border/60 transition-colors cursor-pointer">
+                    <button type="button" data-on-click="closeDeleteConfirmModal()" class="bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text text-xs font-bold py-3 px-4 rounded-2xl border border-clinic-border/60 transition-colors cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -505,7 +505,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             // إعدادات وبيانات المصادقة لربط الـ APIs
             const clinicId = '{{ $data["clinic_id"] ?? 0 }}';
@@ -747,13 +747,13 @@
                          data-capacity="${shift.capacity ?? ''}">
                         <div class="flex-1 min-w-0">
                             <span class="text-[9px] text-clinic-muted font-bold block mb-0.5">${escapeHtml(WEEK_TEXT.from)}</span>
-                            <select class="shift-start ${selectClass}" data-sheet-title="${escapeHtml(WEEK_TEXT.shift_start + ' - ' + dayLabel)}" onchange="refreshDaySummary(this)">${timeOptions(shift.start_time)}</select>
+                            <select class="shift-start ${selectClass}" data-sheet-title="${escapeHtml(WEEK_TEXT.shift_start + ' - ' + dayLabel)}" data-on-change="refreshDaySummary(this)">${timeOptions(shift.start_time)}</select>
                         </div>
                         <div class="flex-1 min-w-0">
                             <span class="text-[9px] text-clinic-muted font-bold block mb-0.5">${escapeHtml(WEEK_TEXT.to)}</span>
-                            <select class="shift-end ${selectClass}" data-sheet-title="${escapeHtml(WEEK_TEXT.shift_end + ' - ' + dayLabel)}" onchange="refreshDaySummary(this)">${timeOptions(shift.end_time)}</select>
+                            <select class="shift-end ${selectClass}" data-sheet-title="${escapeHtml(WEEK_TEXT.shift_end + ' - ' + dayLabel)}" data-on-change="refreshDaySummary(this)">${timeOptions(shift.end_time)}</select>
                         </div>
-                        <button type="button" onclick="removeShift(this)" aria-label="${escapeHtml(WEEK_TEXT.remove_shift)}"
+                        <button type="button" data-on-click="removeShift(this)" aria-label="${escapeHtml(WEEK_TEXT.remove_shift)}"
                                 class="mt-3.5 w-9 h-9 shrink-0 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center cursor-pointer active:scale-95">
                             <span class="material-symbols-outlined text-[18px]">delete</span>
                         </button>
@@ -773,13 +773,13 @@
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" ${isOpen ? 'checked' : ''} onchange="handleDayToggle(this)" class="day-active-toggle sr-only peer" />
+                                <input type="checkbox" ${isOpen ? 'checked' : ''} data-on-change="handleDayToggle(this)" class="day-active-toggle sr-only peer" />
                                 <div class="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-clinic-primary"></div>
                             </label>
                         </div>
                         <div class="day-shifts-body space-y-2 pt-2 border-t border-clinic-border/50 ${isOpen ? '' : 'hidden'}">
                             <div class="day-shifts space-y-2">${shifts.map(s => shiftHtml(s, dayLabel)).join('')}</div>
-                            <button type="button" onclick="addShift(this)" class="w-full flex items-center justify-center gap-1 text-[11px] font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 py-2 rounded-xl border border-clinic-primary/20 cursor-pointer active:scale-[0.98]">
+                            <button type="button" data-on-click="addShift(this)" class="w-full flex items-center justify-center gap-1 text-[11px] font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 py-2 rounded-xl border border-clinic-primary/20 cursor-pointer active:scale-[0.98]">
                                 <span class="material-symbols-outlined text-[15px]">add</span>
                                 <span>${escapeHtml(WEEK_TEXT.add_shift)}</span>
                             </button>
@@ -1291,7 +1291,7 @@
                                     </div>
                                 </div>
 
-                                <button type="button" onclick="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="${ {{ \Illuminate\Support\Js::from(__('حذف الاستثناء')) }} }">
+                                <button type="button" data-on-click="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="${ {{ \Illuminate\Support\Js::from(__('حذف الاستثناء')) }} }">
                                     <span class="material-symbols-outlined text-[15px]">delete</span>
                                 </button>
                             `;

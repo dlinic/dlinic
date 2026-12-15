@@ -5,7 +5,7 @@
         
         <div class="flex items-center justify-between">
             <h3 id="modal-service-title" class="text-base font-black text-clinic-text">تفاصيل الخدمة الطبية</h3>
-            <button type="button" onclick="closeDlinicServiceModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle flex items-center justify-center text-clinic-muted hover:text-clinic-text">
+            <button type="button" data-on-click="closeDlinicServiceModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle flex items-center justify-center text-clinic-muted hover:text-clinic-text">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
         </div>
@@ -26,7 +26,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     function openDlinicServiceModal(title, desc, price, bookUrl) {
         document.getElementById('modal-service-title').innerText = title;
         document.getElementById('modal-service-desc').innerText = desc;

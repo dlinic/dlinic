@@ -1,7 +1,7 @@
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>{{ __('mobile.preferences.page_title') }}</x-slot:title>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function() {
             try {
                 var isConfigured = localStorage.getItem('myclinic_preferences_configured');
@@ -171,7 +171,7 @@
                 ),
             ];
         @endphp
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             window.__PREF_TRANSLATIONS__ = @json($prefTranslations);
         </script>
         @vite(['resources/js/mobile/pages/preferencesPage.js'])

@@ -26,7 +26,7 @@
 
         <!-- زر إضافة سجل جديد -->
         <button type="button"
-                onclick="window.openAddMedicalRecordModal && window.openAddMedicalRecordModal()"
+                data-on-click="window.openAddMedicalRecordModal && window.openAddMedicalRecordModal()"
                 class="px-3 py-2 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 text-white text-xs font-black transition-all flex items-center gap-1 active:scale-95 shadow-md shadow-clinic-primary/20 cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">add</span>
             <span>{{ __('mobile.profile.components.mh_add_short') }}</span>

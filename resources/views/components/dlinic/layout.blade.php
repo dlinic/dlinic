@@ -40,6 +40,8 @@
             }
         }
     </style>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 <body class="bg-[#EDF4FA] min-h-screen py-0 sm:py-6 antialiased text-dlinic-text select-none flex items-center justify-center">
 

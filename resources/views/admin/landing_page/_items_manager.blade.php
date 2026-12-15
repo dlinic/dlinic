@@ -106,7 +106,7 @@
                                     </form>
                                 @endadminRoute
                                 @adminRoute('admin.landing-page.items.destroy')
-                                    <form method="POST" action="{{ route('admin.landing-page.items.destroy', $item) }}" class="d-inline" onsubmit="return confirm('{{ $isAr ? 'هل أنت متأكد من حذف هذا العنصر؟' : 'Delete this item?' }}')">
+                                    <form method="POST" action="{{ route('admin.landing-page.items.destroy', $item) }}" class="d-inline" data-on-submit="return confirm('{{ $isAr ? 'هل أنت متأكد من حذف هذا العنصر؟' : 'Delete this item?' }}')">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="_tab" value="{{ $tabKey }}">

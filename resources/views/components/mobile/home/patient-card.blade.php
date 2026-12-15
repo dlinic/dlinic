@@ -40,7 +40,7 @@
                     $cleanPatientDomId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$patientId) ?: 'default';
                 @endphp
                 @if ($hasCustomAvatar)
-                    <img src="{{ $patientAvatar }}" alt="" class="w-full h-full object-cover" onerror="this.remove(); var fb = document.getElementById('avatar-fallback-{{ $cleanPatientDomId }}'); if(fb) fb.style.display='flex';">
+                    <img src="{{ $patientAvatar }}" alt="" class="w-full h-full object-cover" data-on-error="dlAvatarFallback(this, 'avatar-fallback-{{ $cleanPatientDomId }}')">
                     <div id="avatar-fallback-{{ $cleanPatientDomId }}" class="w-full h-full items-center justify-center font-bold text-sm bg-white/20 text-white" style="display: none;">
                         {{ $patientInitial }}
                     </div>

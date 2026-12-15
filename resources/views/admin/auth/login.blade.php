@@ -25,6 +25,8 @@
     <link rel="shortcut icon" href="{{ asset('images/dlinic/favicon-32x32.png') }}">
 
     <title>{{ __('auth.login_title') }} | Dlinic</title>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 
 <body>

@@ -140,7 +140,7 @@
                 :successUrl="route('mobile.booking.appointment-details', ['appointment_id' => $data['id'] ?? $data['appointment_id']])"
                 :requireFullyPaid="true"
             />
-            <script>
+            <script nonce="{{ $cspNonce ?? '' }}">
                 document.getElementById('balance-pay-btn')?.addEventListener('click', function () {
                     window.dispatchEvent(new CustomEvent('paymob:open-iframe', {
                         detail: { method: @js($data['balance_due']['method']), total: @js((int) round($data['balance_due']['amount'])) }

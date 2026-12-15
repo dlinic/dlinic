@@ -3,7 +3,7 @@
     <div id="doctor-tabs-container" class="flex items-center gap-6 px-5 overflow-x-auto hide-scrollbar select-none cursor-grab active:cursor-grabbing touch-pan-x scroll-smooth">
         <!-- Tab 1: About & Specialties -->
         <button type="button" 
-                onclick="switchDoctorTab('about')"
+                data-on-click="switchDoctorTab('about')"
                 id="tab-btn-about"
                 class="doctor-tab-btn shrink-0 whitespace-nowrap py-3 border-b-2 border-clinic-primary text-clinic-primary font-black text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">person</span>
@@ -12,7 +12,7 @@
 
         <!-- Tab 2: Services & Pricing -->
         <button type="button" 
-                onclick="switchDoctorTab('services')"
+                data-on-click="switchDoctorTab('services')"
                 id="tab-btn-services"
                 class="doctor-tab-btn shrink-0 whitespace-nowrap py-3 border-b-2 border-transparent text-clinic-muted hover:text-clinic-text font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">medical_information</span>
@@ -21,7 +21,7 @@
 
         <!-- Tab 3: Branches & Schedule -->
         <button type="button" 
-                onclick="switchDoctorTab('branches')"
+                data-on-click="switchDoctorTab('branches')"
                 id="tab-btn-branches"
                 class="doctor-tab-btn shrink-0 whitespace-nowrap py-3 border-b-2 border-transparent text-clinic-muted hover:text-clinic-text font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">location_on</span>

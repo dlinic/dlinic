@@ -224,7 +224,7 @@
                                 </td>
                                 <td>
                                     @if($member->staff_type === 'doctor')
-                                        @adminRoute('admin.clinics.reset-doctor-password')<form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" onsubmit="return confirm('{{ __('clinics.confirm_reset_doctor_password') }}');">
+                                        @adminRoute('admin.clinics.reset-doctor-password')<form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" data-on-submit="return confirm('{{ __('clinics.confirm_reset_doctor_password') }}');">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-warning">
                                                 <i class="fa fa-key"></i> {{ __('clinics.reset_doctor_password_btn') }}
@@ -446,7 +446,7 @@
                                         </div>
                                     </div>
                                     <div class="mt-3">
-                                        <button type="button" class="btn btn-primary btn-sm px-3" onclick="printQr()">
+                                        <button type="button" class="btn btn-primary btn-sm px-3" data-on-click="printQr()">
                                             <i class="fa fa-print"></i> {{ __('clinics.print_qr_code') }}
                                         </button>
                                     </div>
@@ -470,7 +470,7 @@
                                                 {{ __('clinics.regenerate_qr_warning') }}
                                                 <strong>{{ __('branches.notes') }}:</strong> {{ __('clinics.regenerate_qr_note') }}
                                             </p>
-                                            @adminRoute('admin.clinics.regenerate-qr-token')<form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" onsubmit="return confirm('{{ __('clinics.regenerate_qr_confirm') }}');">
+                                            @adminRoute('admin.clinics.regenerate-qr-token')<form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" data-on-submit="return confirm('{{ __('clinics.regenerate_qr_confirm') }}');">
                                                 @csrf
                                                 <button type="submit" class="btn btn-warning font-weight-bold btn-sm">
                                                     <i class="fa fa-refresh"></i> {{ __('clinics.regenerate_qr_submit') }}
@@ -832,7 +832,7 @@
 
                                                 <div class="form-group">
                                                     <label class="font-weight-bold" for="paymob_doctor_selector">{{ __('clinics.doctor_account_label') }}</label>
-                                                    <select id="paymob_doctor_selector" class="form-control" onchange="if(this.value){window.location.href='{{ route('admin.clinics.show', $clinic) }}?doctor_id='+this.value+'#payment-gateway'}">
+                                                    <select id="paymob_doctor_selector" class="form-control" data-on-change="dlGoWithValue(this, @js(route('admin.clinics.show', $clinic).'?doctor_id='), '#payment-gateway')">
                                                         @foreach($doctorsList as $doc)
                                                             <option value="{{ $doc->id }}" @selected((int) $selectedDoctorId === (int) $doc->id)>{{ $doc->name }} ({{ $doc->specialty ?: __('clinics.doctor_default_title') }})</option>
                                                         @endforeach
@@ -976,7 +976,7 @@
                                             <div class="input-group mb-2">
                                                 <input type="text" class="form-control form-control-sm text-left font-mono" readonly value="{{ $callback['processed_url'] }}" dir="ltr">
                                                 <div class="input-group-append">
-                                                    <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText(this.closest('.input-group').querySelector('input').value); if (typeof toastr !== 'undefined') toastr.success('{{ __('clinics.webhook_copied') }}');">
+                                                    <button class="btn btn-sm btn-secondary" type="button" data-on-click="dlCopyText(this, 'input', @js(__('clinics.webhook_copied')))">
                                                         <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
                                                     </button>
                                                 </div>
@@ -985,7 +985,7 @@
                                             <div class="input-group">
                                                 <input type="text" class="form-control form-control-sm text-left font-mono" readonly value="{{ $callback['response_url'] }}" dir="ltr">
                                                 <div class="input-group-append">
-                                                    <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText(this.closest('.input-group').querySelector('input').value); if (typeof toastr !== 'undefined') toastr.success('{{ __('clinics.webhook_copied') }}');">
+                                                    <button class="btn btn-sm btn-secondary" type="button" data-on-click="dlCopyText(this, 'input', @js(__('clinics.webhook_copied')))">
                                                         <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
                                                     </button>
                                                 </div>

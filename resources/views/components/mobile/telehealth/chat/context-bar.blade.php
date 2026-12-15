@@ -27,7 +27,7 @@
     @else
         <button type="button"
                 id="btn-open-clinic-details"
-                onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()"
+                data-on-click="window.openClinicDetailsSheet && window.openClinicDetailsSheet()"
                 class="text-clinic-primary font-black hover:underline shrink-0 text-[10px] ms-2 px-2 py-0.5 rounded-md hover:bg-clinic-primary/10 transition-colors cursor-pointer flex items-center gap-0.5">
             <span>{{ __('mobile.telehealth.chat.clinic_details_btn') }}</span>
             <span class="material-symbols-outlined text-[13px]">info</span>

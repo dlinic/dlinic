@@ -116,7 +116,7 @@
                 </li>
                 <li>
                     <a class="dropdown-item d-flex align-items-center py-2 text-danger" href="{{ route('admin.logout') }}"
-                        onclick="event.preventDefault();document.getElementById('logout-form').submit();">
+                        data-on-click="event.preventDefault();document.getElementById('logout-form').submit();">
                         <span class="material-symbols-outlined text-danger mr-2">logout</span>
                         <span>{{ __('auth.logout') }}</span>
                     </a>

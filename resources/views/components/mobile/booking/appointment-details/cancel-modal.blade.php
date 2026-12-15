@@ -111,7 +111,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         const openModalBtn = document.getElementById('open-cancel-modal-btn');
         const closeModalBtn = document.getElementById('close-cancel-modal-btn');

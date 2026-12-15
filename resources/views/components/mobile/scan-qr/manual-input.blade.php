@@ -22,7 +22,7 @@
         <h4 class="text-xs font-black text-clinic-text">{{ $displayTitle }}</h4>
     </div>
 
-    <form id="manual-code-form" class="flex items-center gap-2" onsubmit="return false;">
+    <form id="manual-code-form" class="flex items-center gap-2" data-on-submit="return false;">
         <div class="relative flex-1">
             <input type="text"
                    id="manual-doctor-code-input"

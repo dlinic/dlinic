@@ -55,7 +55,7 @@
             @if(!empty($data['stories']) && count($data['stories']) > 0)
             <div class="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-clinic-card rounded-2xl p-3.5 border border-emerald-500/30 shadow-xs flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="relative cursor-pointer" onclick="openStoryPlayer(0)">
+                    <div class="relative cursor-pointer" data-on-click="openStoryPlayer(0)">
                         <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-emerald-400 via-teal-500 to-clinic-primary animate-pulse">
                             <div class="w-full h-full rounded-full bg-slate-950 flex items-center justify-center overflow-hidden">
                                 <span class="material-symbols-outlined text-emerald-400 text-[24px]">play_arrow</span>
@@ -73,7 +73,7 @@
                         <p class="text-[10px] text-clinic-muted mt-0.5">{{ __('شاهد كيف تظهر الحالات المتتالية للمرضى مع شريط التقدم') }}</p>
                     </div>
                 </div>
-                <button type="button" onclick="openStoryPlayer(0)" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm active:scale-95 cursor-pointer">
+                <button type="button" data-on-click="openStoryPlayer(0)" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[15px]">play_circle</span>
                     <span>{{ __('تشغيل') }}</span>
                 </button>
@@ -115,7 +115,7 @@
                                 <span class="material-symbols-outlined text-[16px]">play_circle</span>
                                 <span>{{ __('معاينة قبل النشر:') }}</span>
                             </span>
-                            <button type="button" onclick="clearSelectedStoryFile()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
+                            <button type="button" data-on-click="clearSelectedStoryFile()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
                                 {{ __('إلغاء الملف') }}
                             </button>
                         </div>
@@ -163,7 +163,7 @@
                 </div>
 
                 <!-- زر النشر -->
-                <button type="button" id="btn-submit-story" onclick="submitStoryUpload()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl font-black text-xs transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" id="btn-submit-story" data-on-click="submitStoryUpload()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl font-black text-xs transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">publish</span>
                     <span id="btn-submit-story-text">{{ __('نشر الحالة الآن (24 ساعة)') }}</span>
                     <div id="btn-submit-story-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -188,7 +188,7 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <!-- Play Thumbnail -->
-                                    <div class="w-14 h-14 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer group" onclick="openStoryPlayer({{ $index }})">
+                                    <div class="w-14 h-14 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer group" data-on-click="openStoryPlayer({{ $index }})">
                                         @if($story->video_url && $story->media_type === 'image')
                                             <img src="{{ $story->video_url }}" alt="" class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform">
                                         @elseif($story->video_url)
@@ -221,7 +221,7 @@
                                 </div>
 
                                 <!-- زر الحذف -->
-                                <button type="button" onclick="confirmDeleteStory({{ $story->id }}, '{{ addslashes($story->title ?: __('هذه الستوري')) }}')" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الستوري') }}">
+                                <button type="button" data-on-click="confirmDeleteStory({{ $story->id }}, '{{ addslashes($story->title ?: __('هذه الستوري')) }}')" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الستوري') }}">
                                     <span class="material-symbols-outlined text-[17px]">delete</span>
                                 </button>
                             </div>
@@ -270,10 +270,10 @@
                     <p class="text-xs text-clinic-muted" id="delete-story-modal-text">{{ __('هل أنت متأكد من حذف هذه الستوري نهائياً؟ سيتم إزالتها من شريط الواتساب للمرضى وحذف ملف الفيديو فوراً.') }}</p>
                 </div>
                 <div class="flex items-center gap-2 pt-2">
-                    <button type="button" onclick="closeDeleteStoryModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-text hover:bg-clinic-bg-subtle transition-colors cursor-pointer">
+                    <button type="button" data-on-click="closeDeleteStoryModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-text hover:bg-clinic-bg-subtle transition-colors cursor-pointer">
                         {{ __('تراجع') }}
                     </button>
-                    <button type="button" id="confirm-delete-story-btn" onclick="executeDeleteStory()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-colors shadow-md cursor-pointer flex items-center justify-center gap-1">
+                    <button type="button" id="confirm-delete-story-btn" data-on-click="executeDeleteStory()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-colors shadow-md cursor-pointer flex items-center justify-center gap-1">
                         <span class="material-symbols-outlined text-[16px]">check</span>
                         <span id="confirm-delete-btn-text">{{ __('تأكيد الحذف') }}</span>
                     </button>
@@ -300,7 +300,7 @@
                             <span class="text-[10px] text-slate-300 font-mono" id="player-story-branch">{{ __('الفرع الرئيسي') }}</span>
                         </div>
                     </div>
-                    <button type="button" onclick="closeStoryPlayer()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer transition-colors">
+                    <button type="button" data-on-click="closeStoryPlayer()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer transition-colors">
                         <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
@@ -312,9 +312,9 @@
                 <img id="player-active-image" alt="" class="hidden w-full max-h-full object-contain rounded-2xl">
 
                 <!-- Left Tap Zone (Previous Story) -->
-                <div class="absolute left-0 top-0 w-1/3 h-full z-10 cursor-pointer" onclick="prevStoryInPlayer()"></div>
+                <div class="absolute left-0 top-0 w-1/3 h-full z-10 cursor-pointer" data-on-click="prevStoryInPlayer()"></div>
                 <!-- Right Tap Zone (Next Story) -->
-                <div class="absolute right-0 top-0 w-1/3 h-full z-10 cursor-pointer" onclick="nextStoryInPlayer()"></div>
+                <div class="absolute right-0 top-0 w-1/3 h-full z-10 cursor-pointer" data-on-click="nextStoryInPlayer()"></div>
             </div>
 
             <!-- Bottom Stats Bar -->
@@ -338,7 +338,7 @@
     </div>
 
     <!-- 🔹 Client Side Script -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         var CLINIC_ID = {{ $data['clinic_id'] ?? 0 }};
         var API_TOKEN = '{{ $data['api_token'] ?? '' }}';
         var detectedDuration = 15;

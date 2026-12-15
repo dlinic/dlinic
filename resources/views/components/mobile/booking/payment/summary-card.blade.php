@@ -66,7 +66,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const baseTotal = {{ (int) ($pricing['total'] ?? 0) }};
     const totalEl = document.getElementById('summary-total-price');

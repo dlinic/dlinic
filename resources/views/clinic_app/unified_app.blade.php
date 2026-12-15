@@ -18,7 +18,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <!-- AlpineJS CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <style>
         body {
@@ -79,6 +79,8 @@
             border: 1px solid rgba(226, 232, 240, 0.8);
         }
     </style>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 <body class="flex items-center justify-center p-4 min-h-screen bg-slate-950">
 
@@ -439,7 +441,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function unifiedApp() {
             return {
                 currentScreen: 'splash', // splash, phone_entry, staff_password, patient_otp, complete_profile, dashboard

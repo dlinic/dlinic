@@ -146,7 +146,7 @@
                     </div>
                     <div class="row d-print-none mt-4">
                         <div class="col-12 {{ $endAlign }}">
-                            <a class="btn btn-primary font-weight-bold" href="javascript:window.print();"><i class="fa fa-print"></i> {{ __('subscriptions.print_invoice') }}</a>
+                            <a class="btn btn-primary font-weight-bold" href="#" data-on-click="window.print(); return false"><i class="fa fa-print"></i> {{ __('subscriptions.print_invoice') }}</a>
                             @adminRoute('admin.subscriptions.index')<a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa {{ $backArrow }}"></i> {{ __('subscriptions.back_to_invoices') }}</a>@endadminRoute
                         </div>
                     </div>

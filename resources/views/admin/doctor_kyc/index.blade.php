@@ -152,7 +152,7 @@
                                         </a>@endadminRoute
 
                                         @if($doctor->kyc_status !== 'approved')
-                                            @adminRoute('admin.doctor-kyc.approve')<form method="POST" action="{{ route('admin.doctor-kyc.approve', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.doctor_kyc.approve_confirm') }}');">
+                                            @adminRoute('admin.doctor-kyc.approve')<form method="POST" action="{{ route('admin.doctor-kyc.approve', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]) }}" class="d-inline" data-on-submit="return confirm('{{ __('admin.doctor_kyc.approve_confirm') }}');">
                                                 @csrf
                                                 <input type="hidden" name="clinic_id" value="{{ $doctor->clinic_id }}">
                                                 <button type="submit" class="btn btn-sm btn-success" title="{{ __('admin.doctor_kyc.approve_tooltip') }}">

@@ -25,6 +25,8 @@
         li { margin-bottom: 6px; }
         footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 32px; }
     </style>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 <body>
     <header>

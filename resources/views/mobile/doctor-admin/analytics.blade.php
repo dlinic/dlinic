@@ -12,7 +12,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div class="space-y-1">
                             <label class="text-[10px] font-bold text-clinic-muted block">{{ __('الفترة الزمنية') }}</label>
-                            <select name="period" onchange="document.getElementById('analyticsFilterForm').submit()"
+                            <select name="period" data-on-change="document.getElementById('analyticsFilterForm').submit()"
                                     class="w-full text-xs font-bold bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-xl px-2.5 py-2 focus:outline-none focus:border-clinic-primary">
                                 <option value="this_month" {{ ($data['selected_period'] ?? '') === 'this_month' ? 'selected' : '' }}>{{ __('الشهر الحالي') }}</option>
                                 <option value="last_month" {{ ($data['selected_period'] ?? '') === 'last_month' ? 'selected' : '' }}>{{ __('الشهر السابق') }}</option>
@@ -24,7 +24,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] font-bold text-clinic-muted block">{{ __('الفرع') }}</label>
-                            <select name="branch_id" onchange="document.getElementById('analyticsFilterForm').submit()"
+                            <select name="branch_id" data-on-change="document.getElementById('analyticsFilterForm').submit()"
                                     class="w-full text-xs font-bold bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-xl px-2.5 py-2 focus:outline-none focus:border-clinic-primary">
                                 <option value="">{{ __('جميع الفروع') }}</option>
                                 @if(!empty($data['branches_list']))

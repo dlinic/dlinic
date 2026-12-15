@@ -254,7 +254,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', () => {
             const form = document.getElementById('contact-us-form');
             const emailInput = document.getElementById('contact-email-input');

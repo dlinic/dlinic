@@ -27,7 +27,7 @@
     <!-- خلفية معتمة -->
     <div id="clinic-details-backdrop"
          class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs opacity-0 transition-opacity duration-300 cursor-pointer"
-         onclick="window.closeClinicDetailsSheet && window.closeClinicDetailsSheet()">
+         data-on-click="window.closeClinicDetailsSheet && window.closeClinicDetailsSheet()">
     </div>
 
     <!-- نافذة البوتوم شيت -->
@@ -35,7 +35,7 @@
          class="relative w-full max-h-[85%] bg-clinic-card rounded-t-[32px] border-t border-clinic-border p-5 pb-7 z-10 transform translate-y-full transition-transform duration-300 select-none shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col space-y-4 overflow-y-auto hide-scrollbar">
         <!-- مقبض السحب -->
         <div class="w-12 h-1.5 rounded-full bg-clinic-border/80 hover:bg-clinic-primary mx-auto cursor-pointer transition-colors"
-             onclick="window.closeClinicDetailsSheet && window.closeClinicDetailsSheet()"></div>
+             data-on-click="window.closeClinicDetailsSheet && window.closeClinicDetailsSheet()"></div>
 
         <!-- رأس الشيت -->
         <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
@@ -49,7 +49,7 @@
                 </div>
             </div>
             <button type="button"
-                    onclick="window.closeClinicDetailsSheet && window.closeClinicDetailsSheet()"
+                    data-on-click="window.closeClinicDetailsSheet && window.closeClinicDetailsSheet()"
                     class="w-7 h-7 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
                 <span class="material-symbols-outlined text-[16px]">close</span>
             </button>

@@ -149,17 +149,17 @@
     @endif
 
     <!-- 🌐 Global Mobile i18n & Localization Context -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         window.__locale = '{{ app()->getLocale() }}';
         window.__dir = '{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}';
         window.__multiLanguageEnabled = {{ app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled() ? 'true' : 'false' }};
         window.__appMode = '{{ $appMode }}';
     </script>
     {{-- Translations load once as a cached script instead of ~400 KB inside every page. --}}
-    <script src="{{ \App\Http\Controllers\Mobile\MobileTranslationsController::url(app()->getLocale()) }}"></script>
+    <script nonce="{{ $cspNonce ?? '' }}" src="{{ \App\Http\Controllers\Mobile\MobileTranslationsController::url(app()->getLocale()) }}"></script>
 
     <!-- 🚀 Critical Inline Theme Controller to Ensure Flawless Zero-Lag Operation -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             function updateThemeIcons() {
                 var isDark = document.documentElement.classList.contains('dark');
@@ -663,7 +663,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap">
     {{-- The icon font ships with the app's own files (resources/fonts) and stays on the phone
          after the first download: show icons only once it is ready (never their names). --}}
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             var root = document.documentElement;
             var ready = function () { root.classList.add('icons-ready'); };
@@ -687,6 +687,8 @@
 
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 @if ($showSimulator)
 <body class="bg-[#EDF4FA] dark:bg-slate-950 h-screen sm:min-h-screen py-0 sm:py-4 antialiased text-clinic-text select-none flex flex-col sm:flex-row sm:items-start sm:justify-center overflow-hidden sm:overflow-auto">

@@ -42,7 +42,7 @@
                     <div class="space-y-2">
                         <!-- الخيار 1: جميع المرضى -->
                         <label class="audience-option cursor-pointer block rounded-2xl border-2 border-clinic-primary bg-clinic-primary-soft/30 p-3 transition-all" data-target="patients">
-                            <input type="radio" name="audience" value="patients" checked onchange="updateAudienceSelection(this, 'patients', {{ json_encode(__('جميع المرضى'), JSON_UNESCAPED_UNICODE) }}, {{ (int) ($data['patients_count'] ?? 0) }})" class="sr-only" />
+                            <input type="radio" name="audience" value="patients" checked data-on-change="updateAudienceSelection(this, 'patients', {{ json_encode(__('جميع المرضى'), JSON_UNESCAPED_UNICODE) }}, {{ (int) ($data['patients_count'] ?? 0) }})" class="sr-only" />
                             <div class="flex items-center justify-between gap-2.5">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <span class="audience-icon w-9 h-9 rounded-xl bg-clinic-primary text-white flex items-center justify-center shrink-0">
@@ -69,7 +69,7 @@
 
                         <!-- الخيار 2: طاقم التمريض -->
                         <label class="audience-option cursor-pointer block rounded-2xl border border-clinic-border bg-clinic-card p-3 transition-all hover:border-clinic-border/90" data-target="nurse">
-                            <input type="radio" name="audience" value="nurse" onchange="updateAudienceSelection(this, 'nurse', {{ json_encode(__('طاقم التمريض'), JSON_UNESCAPED_UNICODE) }}, {{ (int) ($data['nurses_count'] ?? 0) }})" class="sr-only" />
+                            <input type="radio" name="audience" value="nurse" data-on-change="updateAudienceSelection(this, 'nurse', {{ json_encode(__('طاقم التمريض'), JSON_UNESCAPED_UNICODE) }}, {{ (int) ($data['nurses_count'] ?? 0) }})" class="sr-only" />
                             <div class="flex items-center justify-between gap-2.5">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <span class="audience-icon w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center shrink-0 border border-clinic-border/60">
@@ -96,7 +96,7 @@
 
                         <!-- الخيار 3: طاقم السكرتاريا -->
                         <label class="audience-option cursor-pointer block rounded-2xl border border-clinic-border bg-clinic-card p-3 transition-all hover:border-clinic-border/90" data-target="secretary">
-                            <input type="radio" name="audience" value="secretary" onchange="updateAudienceSelection(this, 'secretary', {{ json_encode(__('طاقم السكرتاريا'), JSON_UNESCAPED_UNICODE) }}, {{ (int) ($data['secretaries_count'] ?? 0) }})" class="sr-only" />
+                            <input type="radio" name="audience" value="secretary" data-on-change="updateAudienceSelection(this, 'secretary', {{ json_encode(__('طاقم السكرتاريا'), JSON_UNESCAPED_UNICODE) }}, {{ (int) ($data['secretaries_count'] ?? 0) }})" class="sr-only" />
                             <div class="flex items-center justify-between gap-2.5">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     <span class="audience-icon w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center shrink-0 border border-clinic-border/60">
@@ -134,7 +134,7 @@
                             </label>
                             <span id="title-counter" class="text-[11px] font-mono font-bold text-clinic-muted">0/80</span>
                         </div>
-                        <input type="text" id="broadcast-title-input" maxlength="80" oninput="updateLivePreview()" placeholder="{{ __('مثال: تنبيه هام بشأن مواعيد العمل أو تنظيم العيادة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-start transition-all" />
+                        <input type="text" id="broadcast-title-input" maxlength="80" data-on-input="updateLivePreview()" placeholder="{{ __('مثال: تنبيه هام بشأن مواعيد العمل أو تنظيم العيادة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-start transition-all" />
                     </div>
 
                     <!-- حقل Description -->
@@ -146,7 +146,7 @@
                             </label>
                             <span id="desc-counter" class="text-[11px] font-mono font-bold text-clinic-muted">0/500</span>
                         </div>
-                        <textarea rows="3" id="broadcast-description-input" maxlength="500" oninput="updateLivePreview()" placeholder="{{ __('اكتب نص وتفاصيل الإشعار الذي سيظهر للمستهدفين في شريط التنبيهات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs font-medium text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-start leading-relaxed transition-all resize-none"></textarea>
+                        <textarea rows="3" id="broadcast-description-input" maxlength="500" data-on-input="updateLivePreview()" placeholder="{{ __('اكتب نص وتفاصيل الإشعار الذي سيظهر للمستهدفين في شريط التنبيهات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs font-medium text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-start leading-relaxed transition-all resize-none"></textarea>
                     </div>
                 </div>
 
@@ -186,7 +186,7 @@
                 </div>
 
                 <!-- زر الإرسال -->
-                <button type="button" id="broadcast-submit-btn" onclick="openConfirmationModal()" class="w-full min-h-[46px] bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.99] text-white text-xs font-black py-2.5 px-4 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" id="broadcast-submit-btn" data-on-click="openConfirmationModal()" class="w-full min-h-[46px] bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.99] text-white text-xs font-black py-2.5 px-4 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[19px]">send</span>
                     <span>{{ __('مراجعة وتأكيد إرسال الإشعار (Push Notification)') }}</span>
                 </button>
@@ -288,10 +288,10 @@
             </div>
 
             <div class="flex items-center gap-2 pt-1">
-                <button type="button" onclick="closeConfirmationModal()" class="flex-1 min-h-[42px] py-2 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
+                <button type="button" data-on-click="closeConfirmationModal()" class="flex-1 min-h-[42px] py-2 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
                     {{ __('تراجع') }}
                 </button>
-                <button type="button" id="modal-confirm-btn" onclick="executeSendBroadcast()" class="flex-1 min-h-[42px] py-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs">
+                <button type="button" id="modal-confirm-btn" data-on-click="executeSendBroadcast()" class="flex-1 min-h-[42px] py-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs">
                     <span class="material-symbols-outlined text-[16px]">send</span>
                     <span>{{ __('تأكيد وإرسال') }}</span>
                 </button>
@@ -299,7 +299,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         var selectedAudienceKey = 'patients';
         var selectedAudienceLabel = {{ \Illuminate\Support\Js::from(__('جميع المرضى')) }};
         var selectedAudienceCount = {{ (int) ($data['patients_count'] ?? 0) }};

@@ -54,10 +54,10 @@
             {{-- شريط البحث وتحديث الـ API --}}
             <div class="flex items-center gap-2">
                 <div class="relative flex-1">
-                    <input type="text" id="services-search-input" oninput="filterServices()" placeholder="{{ __('ابحث باسم الخدمة، الوصف، أو التصنيف...') }}" class="w-full bg-clinic-card border border-clinic-border rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary shadow-2xs transition-all" />
+                    <input type="text" id="services-search-input" data-on-input="filterServices()" placeholder="{{ __('ابحث باسم الخدمة، الوصف، أو التصنيف...') }}" class="w-full bg-clinic-card border border-clinic-border rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary shadow-2xs transition-all" />
                     <span class="material-symbols-outlined absolute left-3 top-2.5 text-clinic-muted text-base pointer-events-none">search</span>
                 </div>
-                <button type="button" onclick="fetchServicesFromApi(true)" title="{{ __('تحديث من API') }}" class="w-10 h-10 rounded-2xl bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/40 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95">
+                <button type="button" data-on-click="fetchServicesFromApi(true)" title="{{ __('تحديث من API') }}" class="w-10 h-10 rounded-2xl bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/40 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95">
                     <span class="material-symbols-outlined text-lg transition-transform" id="refresh-icon">sync</span>
                 </button>
             </div>
@@ -68,11 +68,11 @@
                     <span class="material-symbols-outlined text-[13px]">category</span>
                     <span>{{ __('تصنيفات الخدمات') }}</span>
                 </a>
-                <button type="button" onclick="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-clinic-primary text-white shadow-2xs">
+                <button type="button" data-on-click="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-clinic-primary text-white shadow-2xs">
                     {{ __('الكل (') }}<span id="count-cat-all">{{ count($data['services'] ?? []) }}</span>)
                 </button>
                 @foreach ($data['categories'] ?? [] as $cat)
-                    <button type="button" onclick="selectCategoryFilter({{ $cat->id }})" data-cat-id="{{ $cat->id }}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text hover:border-clinic-primary/30">
+                    <button type="button" data-on-click="selectCategoryFilter({{ $cat->id }})" data-cat-id="{{ $cat->id }}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text hover:border-clinic-primary/30">
                         {{ $cat->name }}
                     </button>
                 @endforeach
@@ -167,7 +167,7 @@
                             <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-clinic-border/60">
                                 {{-- زر تبديل الحالة --}}
                                 <button type="button" 
-                                    onclick="handleToggleServiceStatus({{ $srv->id }})" 
+                                    data-on-click="handleToggleServiceStatus({{ $srv->id }})" 
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer {{ $srv->is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20' }}" 
                                     title="{{ $srv->is_active ? __('تعطيل الخدمة') : __('تفعيل الخدمة') }}">
                                     <span class="material-symbols-outlined text-[14px]">{{ $srv->is_active ? 'toggle_on' : 'toggle_off' }}</span>
@@ -176,7 +176,7 @@
 
                                 {{-- زر التعديل --}}
                                 <button type="button" 
-                                    onclick="prepareEditModalFromElement(this)"
+                                    data-on-click="prepareEditModalFromElement(this)"
                                     data-id="{{ $srv->id }}"
                                     data-title="{{ $srv->title }}"
                                     data-price="{{ (float) $srv->price }}"
@@ -193,7 +193,7 @@
 
                                 {{-- زر الحذف --}}
                                 <button type="button" 
-                                    onclick="promptDeleteService({{ $srv->id }}, '{{ addslashes($srv->title) }}')" 
+                                    data-on-click="promptDeleteService({{ $srv->id }}, '{{ addslashes($srv->title) }}')" 
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[14px]">delete</span>
                                     <span>{{ __('حذف') }}</span>
@@ -211,7 +211,7 @@
             </div>
 
             {{-- زر فتح نافذة إضافة خدمة جديدة --}}
-            <button type="button" onclick="openAddModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-on-click="openAddModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">add_circle</span>
                 <span>{{ __('إضافة خدمة طبية جديدة') }}</span>
             </button>
@@ -225,7 +225,7 @@
                         <span class="material-symbols-outlined text-clinic-primary text-xl">add_circle</span>
                         <h3 class="text-xs font-black text-clinic-text">{{ __('إضافة خدمة طبية جديدة') }}</h3>
                     </div>
-                    <button type="button" onclick="closeAddModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <button type="button" data-on-click="closeAddModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-base">close</span>
                     </button>
                 </div>
@@ -233,7 +233,7 @@
                 {{-- رسالة أخطاء الـ API --}}
                 <div id="add-modal-errors" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1"></div>
 
-                <form id="add-service-form" action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" onsubmit="handleCreateService(event)" class="space-y-3.5 text-start">
+                <form id="add-service-form" action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" data-on-submit="handleCreateService(event)" class="space-y-3.5 text-start">
                     @csrf
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('اسم الخدمة الطبية') }} <span class="text-rose-500">*</span></label>
@@ -334,7 +334,7 @@
                     </div>
 
                     <div class="flex items-center gap-2 pt-2 border-t border-clinic-border/60">
-                        <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
+                        <button type="button" data-on-click="closeAddModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
                             {{ __('إلغاء') }}
                         </button>
                         <button type="submit" id="add-service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
@@ -354,7 +354,7 @@
                         <span class="material-symbols-outlined text-clinic-primary text-xl">edit_note</span>
                         <h3 class="text-xs font-black text-clinic-text">{{ __('تعديل بيانات الخدمة الطبية') }}</h3>
                     </div>
-                    <button type="button" onclick="closeEditModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <button type="button" data-on-click="closeEditModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-base">close</span>
                     </button>
                 </div>
@@ -362,7 +362,7 @@
                 {{-- رسالة أخطاء الـ API --}}
                 <div id="edit-modal-errors" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1"></div>
 
-                <form id="edit-service-form" action="" method="POST" onsubmit="handleUpdateService(event)" class="space-y-3.5 text-start">
+                <form id="edit-service-form" action="" method="POST" data-on-submit="handleUpdateService(event)" class="space-y-3.5 text-start">
                     @csrf
                     @method('PUT')
                     <input type="hidden" id="edit_service_id" name="service_id" value="" />
@@ -466,7 +466,7 @@
                     </div>
 
                     <div class="flex items-center gap-2 pt-2 border-t border-clinic-border/60">
-                        <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
+                        <button type="button" data-on-click="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
                             {{ __('إلغاء') }}
                         </button>
                         <button type="submit" id="edit-service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
@@ -490,10 +490,10 @@
                 </div>
 
                 <div class="flex items-center gap-2 pt-2">
-                    <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
+                    <button type="button" data-on-click="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
-                    <button type="button" id="confirm-delete-btn" onclick="executeDeleteService()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center justify-center gap-1">
+                    <button type="button" id="confirm-delete-btn" data-on-click="executeDeleteService()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center justify-center gap-1">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
                         <span>{{ __('نعم، حذف الخدمة') }}</span>
                     </button>
@@ -504,7 +504,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         // إعداد بيانات العميل وترويسات الـ API
         var clinicId = {{ (int) ($data['clinic_id'] ?? 0) }};
         var csrfToken = '{{ csrf_token() }}';
@@ -699,7 +699,7 @@
             if (!container) return;
 
             let html = `
-                <button type="button" onclick="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 ${activeCategoryFilter === 'all' ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
+                <button type="button" data-on-click="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 ${activeCategoryFilter === 'all' ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
                     ${ {{ \Illuminate\Support\Js::from(__('الكل (')) }} }<span id="count-cat-all">${loadedServices.length}</span>)
                 </button>
             `;
@@ -708,7 +708,7 @@
                 const isSelected = String(activeCategoryFilter) === String(cat.id);
                 const count = loadedServices.filter(s => String(s.category_id) === String(cat.id)).length;
                 html += `
-                    <button type="button" onclick="selectCategoryFilter(${cat.id})" data-cat-id="${cat.id}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 ${isSelected ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
+                    <button type="button" data-on-click="selectCategoryFilter(${cat.id})" data-cat-id="${cat.id}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 ${isSelected ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
                         ${escapeHtml(cat.name)} (${count})
                     </button>
                 `;
@@ -853,7 +853,7 @@
 
                         <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-clinic-border/60">
                             <button type="button" 
-                                onclick="handleToggleServiceStatus(${srv.id})" 
+                                data-on-click="handleToggleServiceStatus(${srv.id})" 
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer ${srv.is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'}" 
                                 title="${srv.is_active ? {{ \Illuminate\Support\Js::from(__('تعطيل الخدمة')) }} : {{ \Illuminate\Support\Js::from(__('تفعيل الخدمة')) }}}">
                                 <span class="material-symbols-outlined text-[14px]">${srv.is_active ? 'toggle_on' : 'toggle_off'}</span>
@@ -861,14 +861,14 @@
                             </button>
 
                             <button type="button" 
-                                onclick="openEditModalById(${srv.id})"
+                                data-on-click="openEditModalById(${srv.id})"
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border transition-all flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[14px] text-clinic-primary">edit</span>
                                 <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                             </button>
 
                             <button type="button" 
-                                onclick="promptDeleteService(${srv.id}, '${escapeJs(srv.title)}')" 
+                                data-on-click="promptDeleteService(${srv.id}, '${escapeJs(srv.title)}')" 
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[14px]">delete</span>
                                 <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>

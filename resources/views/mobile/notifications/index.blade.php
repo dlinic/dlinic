@@ -113,7 +113,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             function initNotificationFilters() {
                 const root = document.getElementById('mobile-main-viewport') || document;

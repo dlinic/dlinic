@@ -1,7 +1,7 @@
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>{{ __('mobile.complete_profile.page_title') }}</x-slot:title>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             try {
                 localStorage.removeItem('myclinic_custom_branding');
@@ -38,7 +38,7 @@
             </div>
 
             <!-- Form -->
-            <form id="complete-profile-form" method="POST" action="/mobile/complete-profile" class="space-y-4 pt-1" onsubmit="return false;">
+            <form id="complete-profile-form" method="POST" action="/mobile/complete-profile" class="space-y-4 pt-1" data-on-submit="return false;">
                 @csrf
 
                 @php

@@ -602,6 +602,26 @@ function trackPageNavigationListeners(run) {
     }
 }
 
+/**
+ * The Content-Security-Policy nonce of the page that is open. Each server response has its own
+ * nonce, but the policy in force is the first page's: scripts of a page opened in-frame run with
+ * this one — only those the server marked with a nonce (never a script injected without one).
+ */
+function documentNonce() {
+    const tagged = typeof document.querySelector === 'function' ? document.querySelector('script[nonce]') : null;
+    return (tagged && (tagged.nonce || tagged.getAttribute('nonce'))) || '';
+}
+
+function copyScriptAttributes(oldScript, newScript) {
+    Array.from(oldScript.attributes).forEach(attribute => {
+        if (attribute.name !== 'nonce') newScript.setAttribute(attribute.name, attribute.value);
+    });
+    if (oldScript.hasAttribute && oldScript.hasAttribute('nonce')) {
+        const nonce = documentNonce();
+        if (nonce) newScript.setAttribute('nonce', nonce);
+    }
+}
+
 export function executePageScripts(newDoc) {
     const scripts = newDoc.querySelectorAll(
         'main script, #mobile-footer-container script, #mobile-modals-container script, #mobile-page-scripts script, script[data-page-script]'
@@ -625,7 +645,7 @@ export function executePageScripts(newDoc) {
             }
 
             const newScript = document.createElement('script');
-            Array.from(oldScript.attributes).forEach(attribute => newScript.setAttribute(attribute.name, attribute.value));
+            copyScriptAttributes(oldScript, newScript);
             const hasAsyncAttribute = oldScript.hasAttribute ? oldScript.hasAttribute('async') : false;
             if (!hasAsyncAttribute) newScript.async = false;
             const loaded = new Promise(resolve => {
@@ -645,7 +665,7 @@ export function executePageScripts(newDoc) {
         }
 
         const newScript = document.createElement('script');
-        Array.from(oldScript.attributes).forEach(attribute => newScript.setAttribute(attribute.name, attribute.value));
+        copyScriptAttributes(oldScript, newScript);
         if (oldScript.textContent) newScript.textContent = oldScript.textContent;
         try {
             trackPageNavigationListeners(() => document.body.appendChild(newScript));

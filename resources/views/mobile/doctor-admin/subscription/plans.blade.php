@@ -21,12 +21,12 @@
         <!-- شريط التبويب بين الباقات والمميزات (كل واحدة لوحدها) -->
         <div class="px-4 py-2.5 bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 sticky top-0 z-20">
             <div class="grid grid-cols-2 gap-2 bg-clinic-bg-subtle p-1 rounded-2xl border border-clinic-border">
-                <button type="button" id="tab-btn-packages" onclick="switchPlansTab('packages')"
+                <button type="button" id="tab-btn-packages" data-on-click="switchPlansTab('packages')"
                         class="py-2 px-3 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-clinic-primary text-white shadow-xs">
                     <span class="material-symbols-outlined text-[16px]">workspace_premium</span>
                     <span>{{ __('الباقات المتاحة (') }}{{ count($data['packages']) }})</span>
                 </button>
-                <button type="button" id="tab-btn-features" onclick="switchPlansTab('features')"
+                <button type="button" id="tab-btn-features" data-on-click="switchPlansTab('features')"
                         class="py-2 px-3 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer text-clinic-muted hover:text-clinic-text">
                     <span class="material-symbols-outlined text-[16px]">extension</span>
                     <span>{{ __('المميزات الإضافية (') }}{{ count($data['features']) }})</span>
@@ -111,7 +111,7 @@
                             @else
                                 <button type="button"
                                         data-package="{{ json_encode($pkg, JSON_UNESCAPED_UNICODE) }}"
-                                        onclick="openPackageCheckoutModal(this)"
+                                        data-on-click="openPackageCheckoutModal(this)"
                                         class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">swap_horiz</span>
                                     <span>{{ __('اختيار والاشتراك في هذه الباقة') }}</span>
@@ -164,7 +164,7 @@
                         @if ($feat['can_purchase'] && count($paymentMethods) > 0)
                             <button type="button"
                                     data-feature="{{ json_encode($feat, JSON_UNESCAPED_UNICODE) }}"
-                                    onclick="openFeatureCheckoutModal(this)"
+                                    data-on-click="openFeatureCheckoutModal(this)"
                                     class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
                                 <span>{{ __('إضافة وتفعيل على باقتي الحالية') }}</span>
@@ -187,7 +187,7 @@
                             <h3 id="pkg-modal-title" class="text-xs font-black text-clinic-text">{{ __('الاشتراك في باقة') }}</h3>
                             <span id="pkg-modal-subtitle" class="text-[10px] text-clinic-muted font-bold block"></span>
                         </div>
-                        <button type="button" onclick="closePackageCheckoutModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center cursor-pointer">
+                        <button type="button" data-on-click="closePackageCheckoutModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">close</span>
                         </button>
                     </div>
@@ -202,7 +202,7 @@
                             <label class="text-[10.5px] font-black text-clinic-text block">{{ __('مدة الاشتراك (عدد الشهور)') }}</label>
                             <div class="grid grid-cols-4 gap-1.5">
                                 @foreach ([1 => __('شهر'), 3 => __('3 شهور'), 6 => __('6 شهور'), 12 => __('سنة')] as $mVal => $mLbl)
-                                    <button type="button" onclick="setPackageMonths({{ $mVal }})"
+                                    <button type="button" data-on-click="setPackageMonths({{ $mVal }})"
                                             class="pkg-month-chip py-1.5 rounded-xl border text-[10.5px] font-black cursor-pointer {{ $mVal === 1 ? 'bg-clinic-primary text-white border-clinic-primary' : 'bg-clinic-bg-subtle text-clinic-text border-clinic-border' }}"
                                             data-months="{{ $mVal }}">
                                         {{ $mLbl }}
@@ -210,7 +210,7 @@
                                 @endforeach
                             </div>
                             <input type="number" name="months_count" id="pkg-months-input" min="1" max="120" required value="1"
-                                   oninput="recalculatePackageModal()"
+                                   data-on-input="recalculatePackageModal()"
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-clinic-text" />
                         </div>
 
@@ -219,7 +219,7 @@
                             <label class="text-[10.5px] font-black text-clinic-text block">{{ __('توقيت تفعيل الباقة الجديدة') }}</label>
 
                             <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition-all bg-clinic-bg-subtle border-clinic-border has-[:checked]:bg-clinic-primary/10 has-[:checked]:border-clinic-primary">
-                                <input type="radio" name="activation_mode" value="after_current" checked onchange="toggleImmediateWarning()" class="mt-0.5 accent-clinic-primary" />
+                                <input type="radio" name="activation_mode" value="after_current" checked data-on-change="toggleImmediateWarning()" class="mt-0.5 accent-clinic-primary" />
                                 <div>
                                     <span class="text-xs font-black text-clinic-text block">{{ __('تبدأ بعد انتهاء الفاتورة الحالية (الموصى به)') }}</span>
                                     <span class="text-[9.5px] text-clinic-muted font-medium block">{{ __('تبدأ بتاريخ') }} {{ $afterCurrentStart }} {{ __('حفاظاً على مدتك الحالية المدفوعة.') }}</span>
@@ -227,7 +227,7 @@
                             </label>
 
                             <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition-all bg-clinic-bg-subtle border-clinic-border has-[:checked]:bg-amber-500/10 has-[:checked]:border-amber-500">
-                                <input type="radio" name="activation_mode" value="immediate" id="pkg-mode-immediate" onchange="toggleImmediateWarning()" class="mt-0.5 accent-amber-500" />
+                                <input type="radio" name="activation_mode" value="immediate" id="pkg-mode-immediate" data-on-change="toggleImmediateWarning()" class="mt-0.5 accent-amber-500" />
                                 <div>
                                     <span class="text-xs font-black text-clinic-text block">{{ __('تبدأ فوراً من تاريخ الدفع (اليوم)') }}</span>
                                     <span class="text-[9.5px] text-clinic-muted font-medium block">{{ __('تفعيل ميزات الباقة الجديدة مباشرة بمجرد سداد الفاتورة.') }}</span>
@@ -242,7 +242,7 @@
                                 </div>
                                 <label class="flex items-center gap-2 text-[11px] font-black text-clinic-text cursor-pointer">
                                     <input type="checkbox" name="acknowledge_no_refund" id="pkg-ack-checkbox" value="1"
-                                           onchange="updatePackageSubmitState()" class="w-4 h-4 accent-rose-600 rounded" />
+                                           data-on-change="updatePackageSubmitState()" class="w-4 h-4 accent-rose-600 rounded" />
                                     <span>{{ __('أقر وأوافق على بدء الباقة فوراً وعدم مطالبة المنصة بأي فرق مالي.') }}</span>
                                 </label>
                             </div>
@@ -285,7 +285,7 @@
                             <h3 id="feat-modal-title" class="text-xs font-black text-clinic-text">{{ __('تفعيل ميزة إضافية') }}</h3>
                             <span id="feat-modal-subtitle" class="text-[10px] text-clinic-muted font-bold block"></span>
                         </div>
-                        <button type="button" onclick="closeFeatureCheckoutModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center cursor-pointer">
+                        <button type="button" data-on-click="closeFeatureCheckoutModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">close</span>
                         </button>
                     </div>
@@ -298,7 +298,7 @@
                         <div id="feat-months-wrapper" class="space-y-1.5">
                             <label class="text-[10.5px] font-black text-clinic-text block">{{ __('مدة التفعيل المبدئية (بالشهور)') }}</label>
                             <input type="number" name="months_count" id="feat-months-input" min="1" max="120" value="1"
-                                   oninput="recalculateFeatureModal()"
+                                   data-on-input="recalculateFeatureModal()"
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-clinic-text" />
                         </div>
 
@@ -330,7 +330,7 @@
         </x-slot:modals>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             const defaultExtraMonthlySum = {{ $extraMonthlySum }};
             let currentPackagePrice = 0;

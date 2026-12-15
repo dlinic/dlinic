@@ -84,17 +84,17 @@
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" onclick="openEditPermissionsModal('{{ $member['id'] ?? 0 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="{{ __('تعديل الصلاحيات') }}">
+                            <button type="button" data-on-click="openEditPermissionsModal('{{ $member['id'] ?? 0 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="{{ __('تعديل الصلاحيات') }}">
                                 <span class="material-symbols-outlined text-[14px]">shield_person</span>
                                 <span>{{ __('الصلاحيات') }}</span>
                             </button>
 
-                            <button type="button" onclick="openEditStaffModal('{{ $member['id'] ?? 0 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل بيانات الموظف') }}">
+                            <button type="button" data-on-click="openEditStaffModal('{{ $member['id'] ?? 0 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل بيانات الموظف') }}">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>{{ __('تعديل') }}</span>
                             </button>
 
-                            <button type="button" onclick="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الموظف') }}">
+                            <button type="button" data-on-click="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الموظف') }}">
                                 <span class="material-symbols-outlined text-[14px]">delete</span>
                                 <span>{{ __('حذف') }}</span>
                             </button>
@@ -110,14 +110,14 @@
                 </div>
                 <h4 class="font-extrabold text-xs text-clinic-text">{{ __('لا يوجد موظفون في هذا القسم') }}</h4>
                 <p class="text-[10px] text-clinic-muted">{{ __('اضغط على زر إضافة فرد جديد أو اختر "الكل" لعرض كامل الطاقم.') }}</p>
-                <button type="button" onclick="resetStaffFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
+                <button type="button" data-on-click="resetStaffFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
                     {{ __('عرض جميع الطاقم') }}
                 </button>
             </div>
 
             <!-- زر إضافة موظف جديد -->
             <div class="pt-2">
-                <button type="button" onclick="openAddStaffModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" data-on-click="openAddStaffModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">person_add</span>
                     <span>{{ __('إضافة فرد جديد لطاقم العيادة') }}</span>
                 </button>
@@ -133,7 +133,7 @@
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">person_add</span>
                         <h3 class="text-xs font-black text-clinic-text">{{ __('إضافة فرد لطاقم العيادة') }}</h3>
                     </div>
-                    <button type="button" onclick="closeAddStaffModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
+                    <button type="button" data-on-click="closeAddStaffModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                         <span class="material-symbols-outlined text-[16px]">close</span>
                     </button>
                 </div>
@@ -224,7 +224,7 @@
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('كلمة المرور') }}</label>
                             <div class="relative">
                                 <input type="password" id="staff-password-input" placeholder="••••••••" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 pl-8 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
-                                <button type="button" onclick="togglePasswordVisibility('staff-password-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 text-clinic-muted hover:text-clinic-text transition-colors">
+                                <button type="button" data-on-click="togglePasswordVisibility('staff-password-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 text-clinic-muted hover:text-clinic-text transition-colors">
                                     <span class="material-symbols-outlined text-[16px]">visibility</span>
                                 </button>
                             </div>
@@ -281,11 +281,11 @@
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="submit-staff-btn" onclick="submitNewStaffMember()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" id="submit-staff-btn" data-on-click="submitNewStaffMember()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">send</span>
                         <span>{{ __('حفظ وإرسال دعوة الانضمام') }}</span>
                     </button>
-                    <button type="button" onclick="closeAddStaffModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text cursor-pointer">
+                    <button type="button" data-on-click="closeAddStaffModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -301,7 +301,7 @@
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">edit</span>
                         <h3 class="text-xs font-black text-clinic-text">{{ __('تعديل بيانات الموظف') }}</h3>
                     </div>
-                    <button type="button" onclick="closeEditStaffModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <button type="button" data-on-click="closeEditStaffModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">close</span>
                     </button>
                 </div>
@@ -439,11 +439,11 @@
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="submit-edit-staff-btn" onclick="submitUpdateStaffMember()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" id="submit-edit-staff-btn" data-on-click="submitUpdateStaffMember()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">save</span>
                         <span id="submit-edit-staff-btn-text">{{ __('حفظ التعديلات') }}</span>
                     </button>
-                    <button type="button" onclick="closeEditStaffModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text cursor-pointer">
+                    <button type="button" data-on-click="closeEditStaffModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -468,11 +468,11 @@
 
                 <!-- أزرار الإجراء -->
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="confirm-delete-btn" onclick="executeDeleteStaff()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer text-xs">
+                    <button type="button" id="confirm-delete-btn" data-on-click="executeDeleteStaff()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer text-xs">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
                         <span id="confirm-delete-btn-text">{{ __('نعم، تأكيد الحذف') }}</span>
                     </button>
-                    <button type="button" onclick="closeDeleteConfirmModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
+                    <button type="button" data-on-click="closeDeleteConfirmModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -493,7 +493,7 @@
                             <span id="edit-permissions-staff-title" class="text-[10px] text-clinic-primary font-bold block"></span>
                         </div>
                     </div>
-                    <button type="button" onclick="closeEditPermissionsModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <button type="button" data-on-click="closeEditPermissionsModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">close</span>
                     </button>
                 </div>
@@ -520,11 +520,11 @@
 
                 <!-- Footer Actions -->
                 <div class="pt-2 flex items-center gap-2 border-t border-clinic-border/60 shrink-0">
-                    <button type="button" id="save-permissions-btn" onclick="saveStaffPermissions()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" id="save-permissions-btn" data-on-click="saveStaffPermissions()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">check_circle</span>
                         <span id="save-permissions-btn-text">{{ __('حفظ الصلاحيات') }}</span>
                     </button>
-                    <button type="button" onclick="closeEditPermissionsModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
+                    <button type="button" data-on-click="closeEditPermissionsModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -532,7 +532,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             // بيانات الاعتماد والـ API
             const clinicId = '{{ $data["clinic_id"] ?? session("active_clinic_id") ?? 0 }}';
@@ -791,17 +791,17 @@
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" onclick="openEditPermissionsModal('${member.id}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل الصلاحيات')) }} }">
+                            <button type="button" data-on-click="openEditPermissionsModal('${member.id}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل الصلاحيات')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">shield_person</span>
                                 <span>${ {{ \Illuminate\Support\Js::from(__('الصلاحيات')) }} }</span>
                             </button>
 
-                            <button type="button" onclick="openEditStaffModal('${member.id}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل بيانات الموظف')) }} }">
+                            <button type="button" data-on-click="openEditStaffModal('${member.id}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل بيانات الموظف')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                             </button>
 
-                            <button type="button" onclick="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف الموظف')) }} }">
+                            <button type="button" data-on-click="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف الموظف')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">delete</span>
                                 <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                             </button>

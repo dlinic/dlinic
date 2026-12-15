@@ -6,7 +6,7 @@
         ? 'c'.$__mcCacheClinicId.'_s'.$__mcCacheStaff->id
         : ($__mcCachePatient ? 'c'.$__mcCacheClinicId.'_p'.$__mcCachePatient->id : 'c'.$__mcCacheClinicId.'_guest');
 @endphp
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     const CACHE_SCOPE = @json($__mcCacheScope);
     if (window.MyClinicChatMedia) {

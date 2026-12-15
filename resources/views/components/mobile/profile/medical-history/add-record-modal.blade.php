@@ -7,7 +7,7 @@
     <!-- خلفية معتمة -->
     <div id="add-record-backdrop"
          class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs transition-opacity duration-300 cursor-pointer"
-         onclick="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"></div>
+         data-on-click="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"></div>
 
     <!-- نافذة البوتوم شيت -->
     <div id="add-record-sheet"
@@ -15,7 +15,7 @@
 
         <!-- مقبض السحب بالأعلى -->
         <div class="w-12 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto cursor-pointer transition-colors"
-             onclick="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"></div>
+             data-on-click="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"></div>
 
         <!-- رأس المودال -->
         <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
@@ -30,7 +30,7 @@
                 </div>
             </div>
             <button type="button"
-                    onclick="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"
+                    data-on-click="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"
                     class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center border border-clinic-border transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -76,13 +76,13 @@
         <!-- أزرار الإجراء السفلية -->
         <div class="grid grid-cols-2 gap-2.5 pt-1">
             <button type="button"
-                    onclick="window.submitNewMedicalRecord && window.submitNewMedicalRecord()"
+                    data-on-click="window.submitNewMedicalRecord && window.submitNewMedicalRecord()"
                     class="h-11 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-md shadow-clinic-primary/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
                 <span>{{ __('mobile.profile.components.mh_save_record_btn') }}</span>
             </button>
             <button type="button"
-                    onclick="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"
+                    data-on-click="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"
                     class="h-11 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-text border border-clinic-border text-xs font-bold rounded-2xl transition-colors flex items-center justify-center cursor-pointer">
                 <span>{{ __('mobile.common.cancel') }}</span>
             </button>

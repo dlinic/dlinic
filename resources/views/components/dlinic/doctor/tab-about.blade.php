@@ -28,7 +28,7 @@
             </p>
             <button type="button" 
                     id="bio-read-more-btn"
-                    onclick="const p = document.getElementById('doctor-bio-text'); p.classList.toggle('line-clamp-3'); this.innerText = p.classList.contains('line-clamp-3') ? 'قراءة المزيد' : 'عرض أقل';"
+                    data-on-click="dlToggleClamp(this, 'doctor-bio-text', 'قراءة المزيد', 'عرض أقل')"
                     class="text-clinic-primary font-bold text-xs mt-1.5 inline-flex items-center gap-0.5 hover:underline cursor-pointer">
                 قراءة المزيد
             </button>

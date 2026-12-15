@@ -105,6 +105,8 @@
 
         .staff a:hover { text-decoration: underline; }
     </style>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 <body>
     <main class="card">

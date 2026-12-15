@@ -33,7 +33,7 @@
             </div>
 
             <!-- Form -->
-            <form id="force-change-password-form" method="POST" action="/api/v1/auth/change-password" class="space-y-4" novalidate onsubmit="return false;">
+            <form id="force-change-password-form" method="POST" action="/api/v1/auth/change-password" class="space-y-4" novalidate data-on-submit="return false;">
                 @csrf
 
                 <!-- Current / Temporary Password Field -->

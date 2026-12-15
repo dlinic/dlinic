@@ -143,7 +143,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         var clinicStartsAtStr = "{{ $subscription->clinic && $subscription->clinic->starts_at ? $subscription->clinic->starts_at->format('Y-m-d') : '' }}";
         var clinicEndsAtStr = "{{ $subscription->clinic && $subscription->clinic->ends_at ? $subscription->clinic->ends_at->format('Y-m-d') : '' }}";

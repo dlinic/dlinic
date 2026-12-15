@@ -366,7 +366,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function setupUiKitInteractions() {
             // Smooth scrolling within phone simulator viewport
             const viewport = document.getElementById('mobile-main-viewport');

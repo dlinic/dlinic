@@ -14,7 +14,7 @@
                     <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
                         <strong>{{ __('clinics.temp_password_label') }}:</strong>
                         <code id="generatedDoctorTempPassword" class="px-2 py-1 bg-light border rounded font-weight-bold text-danger" style="font-size: 15px;" dir="ltr">{{ $creds['temporary_password'] ?? '' }}</code>
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="(function(){ var el = document.getElementById('generatedDoctorTempPassword'); if (el && navigator.clipboard) { navigator.clipboard.writeText(el.textContent.trim()); } })()">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-on-click="dlCopyText(this, '#generatedDoctorTempPassword')">
                             <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
                         </button>
                     </div>

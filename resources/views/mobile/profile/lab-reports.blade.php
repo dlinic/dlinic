@@ -39,7 +39,7 @@
                     </div>
                     <div class="pt-2 flex items-center justify-center">
                         <button type="button" 
-                                onclick="window.openLabUploadModal && window.openLabUploadModal()"
+                                data-on-click="window.openLabUploadModal && window.openLabUploadModal()"
                                 class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">upload_file</span>
                             <span>{{ __('mobile.profile.upload_report_btn') }}</span>
@@ -57,7 +57,7 @@
     </x-slot:modals>
 
     @push('scripts')
-    <script data-page-script>
+    <script nonce="{{ $cspNonce ?? '' }}" data-page-script>
         (function() {
             // Messages show as the app's toast, not a browser alert box. A success message
             // is kept across the reload that refreshes the list, then shown.

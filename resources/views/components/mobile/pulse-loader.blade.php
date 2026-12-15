@@ -82,7 +82,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         let safetyTimeout = null;
         const defaultLoadingText = @js(__('mobile.common.loading'));

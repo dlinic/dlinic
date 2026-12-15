@@ -29,7 +29,7 @@
     <div id="login-restoring" class="hidden fixed inset-0 z-[300] bg-clinic-bg flex items-center justify-center">
         <div class="w-10 h-10 rounded-full border-4 border-clinic-primary/20 border-t-clinic-primary animate-spin"></div>
     </div>
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         try {
             if (localStorage.getItem('myclinic_auth_token') && localStorage.getItem('myclinic_clinic_id')) {
                 document.getElementById('login-restoring').classList.remove('hidden');
@@ -84,7 +84,7 @@
             </div>
 
             <!-- Login Form -->
-            <form id="login-form" data-role="{{ $role }}" method="POST" action="/mobile/login" class="space-y-4" novalidate onsubmit="return false;">
+            <form id="login-form" data-role="{{ $role }}" method="POST" action="/mobile/login" class="space-y-4" novalidate data-on-submit="return false;">
                 @csrf
 
                 <!-- Phone Field -->

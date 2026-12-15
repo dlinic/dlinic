@@ -37,7 +37,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         const refreshBtn = document.getElementById('refresh-queue-btn');
         const refreshIcon = document.getElementById('refresh-icon');

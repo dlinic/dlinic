@@ -316,7 +316,7 @@
             <p class="text-muted small">{{ __('تشغيل مهام حذف الملفات المنتهية الصلاحية فوراً لتحرير المساحة في Cloudflare R2.') }}</p>
 
             @adminRoute('admin.storage.cleanup')
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2" data-submit-once onsubmit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2" data-submit-once data-on-submit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="chat">
                 <button type="submit" class="btn btn-outline-warning btn-block text-dark font-weight-bold">
@@ -324,7 +324,7 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2" data-submit-once onsubmit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2" data-submit-once data-on-submit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="stories">
                 <button type="submit" class="btn btn-outline-info btn-block font-weight-bold">
@@ -332,7 +332,7 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-3" data-submit-once onsubmit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-3" data-submit-once data-on-submit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="videos">
                 <button type="submit" class="btn btn-outline-secondary btn-block font-weight-bold">
@@ -340,7 +340,7 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" data-submit-once onsubmit="return confirm('هل تريد تشغيل التنظيف الشامل للملفات المنتهية؟');">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" data-submit-once data-on-submit="return confirm('هل تريد تشغيل التنظيف الشامل للملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="all">
                 <button type="submit" class="btn btn-danger btn-block font-weight-bold">

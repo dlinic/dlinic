@@ -15,7 +15,7 @@
         <ul id="likers-list" class="overflow-y-auto p-3 space-y-2"></ul>
     </div>
 </div>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     const sheet = document.getElementById('likers-sheet');
     const list = document.getElementById('likers-list');

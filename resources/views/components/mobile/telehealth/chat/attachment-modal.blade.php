@@ -12,7 +12,7 @@
     <!-- خلفية معتمة -->
     <div id="attachment-sheet-backdrop"
          class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs opacity-0 transition-opacity duration-300 cursor-pointer"
-         onclick="window.closeAttachmentSheet && window.closeAttachmentSheet()">
+         data-on-click="window.closeAttachmentSheet && window.closeAttachmentSheet()">
     </div>
 
     <!-- نافذة البوتوم شيت -->
@@ -20,7 +20,7 @@
          class="relative w-full max-h-[88%] bg-clinic-card rounded-t-[32px] border-t border-clinic-border p-5 pb-7 z-10 transform translate-y-full transition-transform duration-300 select-none shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col space-y-3.5">
         <!-- مقبض السحب -->
         <div class="w-12 h-1.5 rounded-full bg-clinic-border/80 hover:bg-clinic-primary mx-auto cursor-pointer transition-colors"
-             onclick="window.closeAttachmentSheet && window.closeAttachmentSheet()"></div>
+             data-on-click="window.closeAttachmentSheet && window.closeAttachmentSheet()"></div>
 
         <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
             <div class="flex items-center gap-2">
@@ -30,7 +30,7 @@
                 <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.telehealth.chat.attach_modal_title') }}</h4>
             </div>
             <button type="button"
-                    onclick="window.closeAttachmentSheet && window.closeAttachmentSheet()"
+                    data-on-click="window.closeAttachmentSheet && window.closeAttachmentSheet()"
                     class="w-7 h-7 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
                 <span class="material-symbols-outlined text-[16px]">close</span>
             </button>

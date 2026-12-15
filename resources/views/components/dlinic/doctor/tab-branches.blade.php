@@ -153,7 +153,7 @@
                 </a>
 
                 <button type="button" 
-                        onclick="openBranchMapModal('maadi')"
+                        data-on-click="openBranchMapModal('maadi')"
                         class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">map</span>
                     <span class="group-hover:text-white transition-colors">عرض على الخريطة</span>
@@ -269,7 +269,7 @@
                 </a>
 
                 <button type="button" 
-                        onclick="openBranchMapModal('tagamoa')"
+                        data-on-click="openBranchMapModal('tagamoa')"
                         class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">map</span>
                     <span class="group-hover:text-white transition-colors">عرض على الخريطة</span>

@@ -51,7 +51,7 @@
 
         <!-- زر تذكير يومي -->
         <button type="button"
-                onclick="window.toggleDietReminder && window.toggleDietReminder(this)"
+                data-on-click="window.toggleDietReminder && window.toggleDietReminder(this)"
                 class="w-8 h-8 rounded-full bg-clinic-bg-subtle hover:bg-clinic-border/60 text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border shrink-0 transition-colors cursor-pointer"
                 title="{{ __('mobile.profile.components.diet_daily_reminder_title') }}">
             <span class="material-symbols-outlined text-[16px]">notifications_active</span>
@@ -89,7 +89,7 @@
             @foreach (($plan['tips'] ?? []) as $idx => $tip)
                 <div
                     class="tip-checkbox-item group flex items-start gap-3 p-2.5 rounded-2xl hover:bg-clinic-bg-subtle/80 border border-transparent hover:border-clinic-border/60 transition-all cursor-pointer select-none"
-                    onclick="window.toggleTipItem && window.toggleTipItem(this)">
+                    data-on-click="window.toggleTipItem && window.toggleTipItem(this)">
                     <!-- مربع الاختيار المصمم باحترافية -->
                     <div
                         class="w-5.5 h-5.5 rounded-lg border-2 border-clinic-border bg-clinic-card group-hover:border-clinic-primary/60 flex items-center justify-center shrink-0 mt-0.5 transition-all tip-checkbox-box shadow-2xs">

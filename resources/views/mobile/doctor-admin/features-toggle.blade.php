@@ -71,7 +71,7 @@
             <!-- زر الحفظ العائم -->
             @if ($anyFeatureVisible)
                 <div class="pt-2">
-                    <button type="button" onclick="saveAllFeatures()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" data-on-click="saveAllFeatures()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">check_circle</span>
                         <span>{{ __('حفظ الميزات المحدثة') }}</span>
                     </button>
@@ -81,7 +81,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function saveAllFeatures() {
             const inputs = document.querySelectorAll('.feature-toggle-input');
             const data = {};

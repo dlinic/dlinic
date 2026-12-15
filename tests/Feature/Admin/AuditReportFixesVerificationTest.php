@@ -280,7 +280,7 @@ class AuditReportFixesVerificationTest extends TestCase
             ->get(route('admin.dashboard'));
 
         $response->assertOk();
-        $csp = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+        $csp = (string) $response->headers->get('Content-Security-Policy');
         $this->assertNotEmpty($csp);
         $this->assertMatchesRegularExpression("/'nonce-[A-Za-z0-9+\\/=]+'/", $csp);
 

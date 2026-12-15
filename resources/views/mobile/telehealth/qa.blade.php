@@ -107,7 +107,7 @@
     </x-slot:modals>
 
     @push('scripts')
-    <script data-page-script>
+    <script nonce="{{ $cspNonce ?? '' }}" data-page-script>
         (function() {
             const QA_I18N = {
                 sendError: @json(__('mobile.telehealth.qa.send_error')),

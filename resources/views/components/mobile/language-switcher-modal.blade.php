@@ -104,7 +104,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         function initLanguageModal() {
             const modal = document.getElementById('language-switcher-modal');

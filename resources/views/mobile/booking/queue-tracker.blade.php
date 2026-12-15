@@ -91,7 +91,7 @@
 
 @push('scripts')
 @if (!empty($data['is_today']) && empty($data['is_cancelled']))
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function () {
     const appointmentId = @json($data['id'] ?? $data['appointment_id'] ?? null);
     const bookingCode = @json($data['booking_id'] ?? null);

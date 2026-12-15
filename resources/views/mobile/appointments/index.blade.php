@@ -94,7 +94,7 @@
 
     <!-- 🔹 3. Tab Switcher Logic -->
     @push('scripts')
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             // "عرض المزيد" on the past and cancelled tabs: the next cards come ready-made.
             (function () {
                 document.querySelectorAll('[data-history-more]').forEach(function (btn) {
@@ -122,7 +122,7 @@
                 });
             })();
         </script>
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             (function () {
                 function initAppointmentsTabs() {
                     const root = document.getElementById('mobile-main-viewport') || document;

@@ -40,7 +40,7 @@
     </div>
 
     @push('scripts')
-    <script data-page-script>
+    <script nonce="{{ $cspNonce ?? '' }}" data-page-script>
         (function() {
             // عناصر التحكم في الكاميرا والمايك
             const btnToggleCam = document.getElementById('btn-toggle-cam-preview');

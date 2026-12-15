@@ -131,7 +131,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.getElementById('broadcastForm')?.addEventListener('submit', function(event) {
         if (!confirm(@json(__('admin.broadcasts.send_confirm')))) event.preventDefault();
     });

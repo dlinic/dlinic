@@ -34,7 +34,7 @@
     </div>
 
     @if(request('scroll') === 'paymob')
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             document.addEventListener('DOMContentLoaded', function() {
                 setTimeout(function() {
                     var target = document.getElementById('payment-methods-group');
@@ -47,7 +47,7 @@
     @endif
 
     @if(request('open_paymob'))
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             document.addEventListener('DOMContentLoaded', function() {
                 setTimeout(function() {
                     window.dispatchEvent(new CustomEvent('paymob:open-iframe', {
@@ -85,7 +85,7 @@
         />
 
         @if(request('open_iframe'))
-            <script>
+            <script nonce="{{ $cspNonce ?? '' }}">
                 document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(function() {
                         window.dispatchEvent(new CustomEvent('paymob:open-iframe', {

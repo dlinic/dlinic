@@ -1,7 +1,7 @@
 {{-- Clears up chat voice notes while they are recorded. Phone mics give a bass-heavy, dull
      voice; this trims the low rumble, lifts the clarity range and evens out the loudness
      (the "after2" setting the owner picked by ear). Any failure falls back to the raw mic. --}}
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     if (window.DlinicVoice) return;
 

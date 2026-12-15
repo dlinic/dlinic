@@ -183,7 +183,7 @@
     </div>
 
     @push('scripts')
-    <script type="module">
+    <script nonce="{{ $cspNonce ?? '' }}" type="module">
         import { initTheme, toggleThemeMode } from '/resources/js/mobile/services/themeManager.js';
         import { initDrawer } from '/resources/js/mobile/services/drawerManager.js';
         import { initSimulatorClock } from '/resources/js/mobile/services/simulatorClock.js';

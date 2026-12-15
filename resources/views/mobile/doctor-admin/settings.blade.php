@@ -563,7 +563,7 @@
                     <h5 class="text-xs font-black text-clinic-text px-1">{{ __('إعدادات العيادة المتقدمة') }}</h5>
 
                     <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
-                        <button type="button" onclick="window.openBackgroundGuide && window.openBackgroundGuide()" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors text-start bg-transparent border-0 cursor-pointer">
+                        <button type="button" data-on-click="window.openBackgroundGuide && window.openBackgroundGuide()" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors text-start bg-transparent border-0 cursor-pointer">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">notifications_active</span>
                                 <span class="text-xs font-bold text-clinic-text">{{ __('mobile.background_guide.settings_title') }}</span>
@@ -727,7 +727,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('DOMContentLoaded', async () => {
             const clinicId = '{{ session('active_clinic_id') ?? ($data['clinic_id'] ?? 0) }}';
             const sessionToken = '{{ $data['api_token'] ?? '' }}';

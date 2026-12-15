@@ -65,7 +65,7 @@
                                 <span class="material-symbols-outlined text-[16px]">play_circle</span>
                                 <span>{{ __('معاينة الفيديو قبل النشر:') }}</span>
                             </span>
-                            <button type="button" onclick="clearSelectedVideo()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
+                            <button type="button" data-on-click="clearSelectedVideo()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
                                 {{ __('إلغاء الملف') }}
                             </button>
                         </div>
@@ -201,7 +201,7 @@
                                                 <span class="material-symbols-outlined text-[18px]">play_circle</span>
                                             </a>
                                         @endif
-                                        <button type="button" onclick="confirmDeleteVideo({{ $video->id }}, '{{ addslashes($video->title ?: __('هذا الفيديو')) }}')" aria-label="{{ __('حذف الفيديو') }}" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الفيديو') }}">
+                                        <button type="button" data-on-click="confirmDeleteVideo({{ $video->id }}, '{{ addslashes($video->title ?: __('هذا الفيديو')) }}')" aria-label="{{ __('حذف الفيديو') }}" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الفيديو') }}">
                                             <span class="material-symbols-outlined text-[18px]">delete</span>
                                         </button>
                                     </div>
@@ -251,10 +251,10 @@
             </div>
 
             <div class="flex items-center gap-2 pt-1">
-                <button type="button" onclick="closeDeleteModal()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
+                <button type="button" data-on-click="closeDeleteModal()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
                     {{ __('إلغاء') }}
                 </button>
-                <button type="button" id="confirm-delete-btn" onclick="executeDeleteVideo()" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
+                <button type="button" id="confirm-delete-btn" data-on-click="executeDeleteVideo()" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px]">delete</span>
                     <span>{{ __('تأكيد الحذف') }}</span>
                 </button>
@@ -262,7 +262,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             const clinicId = {{ $data['clinic_id'] ?? 0 }};
             const authToken = @json($data['api_token'] ?? null);

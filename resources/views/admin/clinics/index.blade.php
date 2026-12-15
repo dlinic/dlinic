@@ -198,7 +198,7 @@
                                             </button>@endadminRoute
 
                                             @if(!$clinic->isArchived())
-                                                @adminRoute('admin.clinics.archive')<form action="{{ route('admin.clinics.archive', $clinic) }}" method="POST" class="d-inline-block m-0" data-submit-once onsubmit="return confirm('هل تريد أرشفة هذه العيادة؟');">
+                                                @adminRoute('admin.clinics.archive')<form action="{{ route('admin.clinics.archive', $clinic) }}" method="POST" class="d-inline-block m-0" data-submit-once data-on-submit="return confirm('هل تريد أرشفة هذه العيادة؟');">
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-secondary" title="{{ __('clinics.archive_clinic') }}"><i class="fa fa-archive"></i></button>
                                                 </form>@endadminRoute

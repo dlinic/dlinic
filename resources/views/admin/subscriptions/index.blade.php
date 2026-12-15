@@ -256,7 +256,7 @@
                                             @endif
 
                                             @if(!empty($sub->paymob_transaction_id) && in_array($sub->payment_status, ['paid', 'partially_refunded'], true))
-                                                @adminRoute('admin.subscriptions.refund')<form action="{{ route('admin.subscriptions.refund', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-inline-block m-0" data-submit-once onsubmit="return confirm('هل أنت متأكد من استرداد مبلغ هذه الفاتورة عبر بوابة Paymob للمنصة؟');">
+                                                @adminRoute('admin.subscriptions.refund')<form action="{{ route('admin.subscriptions.refund', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-inline-block m-0" data-submit-once data-on-submit="return confirm('هل أنت متأكد من استرداد مبلغ هذه الفاتورة عبر بوابة Paymob للمنصة؟');">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $sub->clinic_id }}">
                                                     <input type="hidden" name="refund_reason" value="استرداد فاتورة اشتراك من لوحة تحكم المنصة">

@@ -57,7 +57,7 @@
                            value="{{ $data['filters']['search'] ?? '' }}"
                            placeholder="{{ __('ابحث باسم المريض، رقم الهاتف، أو الملاحظات...') }}"
                            class="w-full bg-clinic-card text-clinic-text text-xs rounded-2xl py-2.5 pe-9 ps-3 border border-clinic-border/80 focus:border-clinic-primary focus:outline-hidden transition-colors"
-                           oninput="filterPatientCards()"
+                           data-on-input="filterPatientCards()"
                     />
                     <span class="material-symbols-outlined absolute end-3 top-2.5 text-clinic-muted text-[18px]">search</span>
                 </div>
@@ -199,7 +199,7 @@
 
                             <!-- زر عرض الملف الطبي الكامل -->
                             <button type="button"
-                                    onclick="openPatientDetailsModal({{ $patient['id'] }})"
+                                    data-on-click="openPatientDetailsModal({{ $patient['id'] }})"
                                     class="px-3 py-1.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer">
                                 <span>{{ __('الملف والتفاصيل') }}</span>
                                 <span class="material-symbols-outlined text-[14px]">arrow_back</span>
@@ -253,7 +253,7 @@
                             <span class="text-[9.5px] text-clinic-muted font-bold block" id="modal-patient-phone">{{ __('جاري التحميل...') }}</span>
                         </div>
                     </div>
-                    <button type="button" onclick="closePatientDetailsModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer">
+                    <button type="button" data-on-click="closePatientDetailsModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer">
                         <span class="material-symbols-outlined text-[17px]">close</span>
                     </button>
                 </div>
@@ -281,7 +281,7 @@
         </div>
     </x-slot:modals>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         /**
          * Client-side live search filtering across patient directory cards.
          */

@@ -296,7 +296,7 @@
     </div>
 
     <!-- 🔹 محرك التفاعل والاتصال WebRTC & UI Engine -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
     // 🌟 استعادة وضع الثيم وأيقونات شريط الحالة المعتمدة للمستخدم عند مغادرة الشاشة
     function restoreThemeOnExit() {
         try {

@@ -5,7 +5,7 @@
         
         <div class="flex items-center justify-between">
             <h3 id="modal-branch-title" class="text-base font-black text-clinic-text">موقع الفرع على الخريطة GPS</h3>
-            <button type="button" onclick="closeBranchMapModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle flex items-center justify-center text-clinic-muted hover:text-clinic-text">
+            <button type="button" data-on-click="closeBranchMapModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle flex items-center justify-center text-clinic-muted hover:text-clinic-text">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
         </div>
@@ -38,7 +38,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     function openBranchMapModal(branchKey) {
         const titleEl = document.getElementById('modal-branch-title');
         const addrEl = document.getElementById('modal-branch-address');

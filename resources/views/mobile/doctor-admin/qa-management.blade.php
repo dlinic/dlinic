@@ -8,15 +8,15 @@
         <!-- 🔹 Sticky Tab Switcher -->
         <div class="px-4 pt-3 pb-2 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-start">
             <div class="flex items-center gap-1.5 p-1 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60">
-                <button type="button" onclick="switchQATab('pending')" id="tab-btn-pending" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl bg-clinic-primary text-white shadow-xs transition-all flex items-center justify-center gap-1.5">
+                <button type="button" data-on-click="switchQATab('pending')" id="tab-btn-pending" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl bg-clinic-primary text-white shadow-xs transition-all flex items-center justify-center gap-1.5">
                     <span>{{ __('أسئلة بانتظار الإجابة') }}</span>
                     <span id="qa-pending-count" class="w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center">{{ $data['unanswered_count'] ?? count($data['pending_questions']) }}</span>
                 </button>
-                <button type="button" onclick="switchQATab('published')" id="tab-btn-published" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
+                <button type="button" data-on-click="switchQATab('published')" id="tab-btn-published" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
                     <span>{{ __('الأسئلة الشائعة المنشورة') }}</span>
                     <span id="qa-published-count" class="text-[10px] font-mono text-clinic-muted font-bold">({{ $data['published_count'] ?? count($data['published_faqs']) }})</span>
                 </button>
-                <button type="button" onclick="switchQATab('categories')" id="tab-btn-categories" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
+                <button type="button" data-on-click="switchQATab('categories')" id="tab-btn-categories" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
                     <span>{{ __('التصنيفات') }}</span>
                     <span class="text-[10px] font-mono text-clinic-muted font-bold">({{ count($data['category_list'] ?? []) }})</span>
                 </button>
@@ -91,16 +91,16 @@
                                 <input type="checkbox" id="publish-{{ $q['id'] }}" checked class="qa-publish-toggle w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
                             </label>
 
-                            <button type="button" onclick="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['patient_name'] ?? $q['mother_name'] }}')" class="w-full py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
+                            <button type="button" data-on-click="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['patient_name'] ?? $q['mother_name'] }}')" class="w-full py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">send</span>
                                 <span>{{ __('إرسال الرد واعتماده') }}</span>
                             </button>
                             <div class="flex items-center gap-2">
-                                <button type="button" onclick="rejectQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-amber-600 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-amber-500/40 transition-all cursor-pointer">
+                                <button type="button" data-on-click="rejectQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-amber-600 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-amber-500/40 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">block</span>
                                     <span>{{ __('رفض السؤال') }}</span>
                                 </button>
-                                <button type="button" onclick="deleteQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-rose-500 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-rose-500/40 transition-all cursor-pointer">
+                                <button type="button" data-on-click="deleteQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-rose-500 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-rose-500/40 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">delete</span>
                                     <span>{{ __('حذف') }}</span>
                                 </button>
@@ -156,15 +156,15 @@
                                 </div>
 
                                 <div class="flex items-center gap-2">
-                                    <button type="button" onclick="openEditAnswerModal('{{ $faq['raw_id'] ?? $faq['id'] }}', @js($faq['question']), @js($faq['answer']), @js($faq['answer_en'] ?? ''))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
+                                    <button type="button" data-on-click="openEditAnswerModal('{{ $faq['raw_id'] ?? $faq['id'] }}', @js($faq['question']), @js($faq['answer']), @js($faq['answer_en'] ?? ''))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
                                         {{ __('تعديل') }}
                                     </button>
                                     <span class="text-clinic-muted">•</span>
-                                    <button type="button" onclick="hideFaq('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
+                                    <button type="button" data-on-click="hideFaq('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
                                         {{ __('إخفاء') }}
                                     </button>
                                     <span class="text-clinic-muted">•</span>
-                                    <button type="button" onclick="deleteQuestion('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
+                                    <button type="button" data-on-click="deleteQuestion('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
                                         {{ __('حذف') }}
                                     </button>
                                 </div>
@@ -186,7 +186,7 @@
                     <span class="text-[11px] font-bold text-clinic-muted">{{ __('يختار المريض تصنيف سؤاله من التصنيفات الظاهرة، وتُستخدم لفرز الأسئلة الشائعة.') }}</span>
                 </div>
 
-                <form id="qa-category-form" onsubmit="event.preventDefault(); saveQaCategory();" class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5">
+                <form id="qa-category-form" data-on-submit="event.preventDefault(); saveQaCategory();" class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5">
                     <input type="hidden" id="qa-category-id" value="" />
                     <label for="qa-category-name" class="text-[10px] font-bold text-clinic-text block" id="qa-category-form-title">{{ __('إضافة تصنيف جديد') }}</label>
                     <input id="qa-category-name" type="text" maxlength="100" required placeholder="{{ __('مثال: التغذية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary" />
@@ -195,7 +195,7 @@
                     @endif
                     <div class="flex items-center gap-2">
                         <button type="submit" class="flex-1 py-2 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl hover:opacity-90 transition-all cursor-pointer">{{ __('حفظ التصنيف') }}</button>
-                        <button type="button" id="qa-category-cancel" onclick="resetQaCategoryForm()" class="hidden px-4 py-2 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl cursor-pointer">{{ __('إلغاء') }}</button>
+                        <button type="button" id="qa-category-cancel" data-on-click="resetQaCategoryForm()" class="hidden px-4 py-2 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl cursor-pointer">{{ __('إلغاء') }}</button>
                     </div>
                 </form>
 
@@ -211,11 +211,11 @@
                                 <span class="text-[9px] text-clinic-muted font-bold">{{ __(':count سؤال', ['count' => $category['questions_count']]) }}@unless ($category['is_active']) • {{ __('مخفي عن المرضى') }}@endunless</span>
                             </div>
                             <div class="flex items-center gap-2 shrink-0 text-[10px] font-bold">
-                                <button type="button" onclick="editQaCategory({{ $category['id'] }}, @js($category['name']), @js($category['name_en'] ?? ''))" class="text-clinic-primary hover:underline cursor-pointer">{{ __('تعديل') }}</button>
+                                <button type="button" data-on-click="editQaCategory({{ $category['id'] }}, @js($category['name']), @js($category['name_en'] ?? ''))" class="text-clinic-primary hover:underline cursor-pointer">{{ __('تعديل') }}</button>
                                 <span class="text-clinic-muted">•</span>
-                                <button type="button" onclick="toggleQaCategory({{ $category['id'] }}, @js($category['name']), @js($category['name_en'] ?? ''), {{ $category['is_active'] ? 'false' : 'true' }})" class="text-amber-600 hover:underline cursor-pointer">{{ $category['is_active'] ? __('إخفاء') : __('إظهار') }}</button>
+                                <button type="button" data-on-click="toggleQaCategory({{ $category['id'] }}, @js($category['name']), @js($category['name_en'] ?? ''), {{ $category['is_active'] ? 'false' : 'true' }})" class="text-amber-600 hover:underline cursor-pointer">{{ $category['is_active'] ? __('إخفاء') : __('إظهار') }}</button>
                                 <span class="text-clinic-muted">•</span>
-                                <button type="button" onclick="deleteQaCategory({{ $category['id'] }})" class="text-rose-500 hover:underline cursor-pointer">{{ __('حذف') }}</button>
+                                <button type="button" data-on-click="deleteQaCategory({{ $category['id'] }})" class="text-rose-500 hover:underline cursor-pointer">{{ __('حذف') }}</button>
                             </div>
                         </div>
                     @empty
@@ -235,7 +235,7 @@
             <div class="w-full max-w-md bg-clinic-card rounded-t-3xl border-t border-clinic-border p-4 space-y-3 transform translate-y-full transition-transform duration-300 text-start overflow-hidden shadow-2xl">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <h3 class="font-extrabold text-sm text-clinic-text">{{ __('تعديل الإجابة الطبية') }}</h3>
-                    <button type="button" onclick="closeEditAnswerModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
+                    <button type="button" data-on-click="closeEditAnswerModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                         <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
@@ -264,10 +264,10 @@
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" onclick="submitEditAnswer()" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl shadow-xs hover:opacity-90 transition-all cursor-pointer">
+                    <button type="button" data-on-click="submitEditAnswer()" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl shadow-xs hover:opacity-90 transition-all cursor-pointer">
                         {{ __('حفظ التعديل') }}
                     </button>
-                    <button type="button" onclick="closeEditAnswerModal()" class="px-4 py-2.5 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl cursor-pointer">
+                    <button type="button" data-on-click="closeEditAnswerModal()" class="px-4 py-2.5 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl cursor-pointer">
                         {{ __('إلغاء') }}
                     </button>
                 </div>
@@ -282,7 +282,7 @@
     </div>
 
     <!-- 🔹 Client-Side JavaScript Logic -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         window.switchQATab = function (tab) {
             ['pending', 'published', 'categories'].forEach(function (name) {
                 const btn = document.getElementById('tab-btn-' + name);
@@ -355,7 +355,8 @@
             const modalBody = modal.querySelector('div');
             modal.classList.remove('pointer-events-none', 'opacity-0');
             if (modalBody) modalBody.classList.remove('translate-y-full');
-            / No auto-focus: the doctor reads the patient/x27s question first; the keyboard would cover it./n        };
+            // No auto-focus: the doctor reads the patient's question first; the keyboard would cover it.
+        };
 
         window.closeEditAnswerModal = function () {
             const modal = document.getElementById('edit-answer-modal');

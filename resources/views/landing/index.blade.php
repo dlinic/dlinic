@@ -273,6 +273,8 @@
             [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
         }
     </style>
+    {{-- Runs data-on-* handlers without inline scripts (Content-Security-Policy). --}}
+    @vite('resources/js/csp-actions.js')
 </head>
 <body class="antialiased selection:bg-sky-500/20"
       x-data="{
@@ -344,7 +346,7 @@
 
     <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
-            // Click handlers live here (not in onclick="") so the page can run under an enforced CSP.
+            // Click handlers live here (not in data-on-click="") so the page can run under an enforced CSP.
             document.getElementById('lp-back-top')?.addEventListener('click', function () {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });

@@ -69,7 +69,7 @@
                @if($min !== null) min="{{ $min }}" @endif
                @if($max !== null) max="{{ $max }}" @endif
                @if($step !== null) step="{{ $step }}" @endif
-               @if($oninput) oninput="{{ $oninput }}" @endif
+               @if($oninput) data-on-input="{{ $oninput }}" @endif
                @if($dir) dir="{{ $dir }}" @endif
                {{ $attributes->merge([
                    'class' => 'w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-clinic-muted disabled:cursor-not-allowed'

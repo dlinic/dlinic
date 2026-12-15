@@ -105,7 +105,7 @@
                 {{-- Full-screen window: keep the header below the phone's status bar (clock, battery), like the other headers. --}}
                 <div class="p-3 bg-clinic-card border-b border-clinic-border/80 flex items-center justify-between flex-shrink-0 z-10 shadow-xs" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem), calc(var(--inset-top, 0px) + 0.75rem));">
                     <div class="flex items-center gap-2.5">
-                        <button type="button" onclick="closeChatConversation()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
+                        <button type="button" data-on-click="closeChatConversation()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                             <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
                         </button>
                         <div class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
@@ -214,7 +214,7 @@
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
                         @foreach ($data['selected_chat']['quick_replies'] ?? [] as $qr)
-                            <button type="button" onclick="insertQuickReply('{{ addslashes($qr) }}')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
+                            <button type="button" data-on-click="insertQuickReply('{{ addslashes($qr) }}')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
                                 {{ $qr }}
                             </button>
                         @endforeach
@@ -234,19 +234,19 @@
                 <!-- Chat Input Controls Bar -->
                 {{-- pb-safe-action: keeps the box above the phone's back/home buttons (and drops that gap while typing). --}}
                 <div class="p-3 pb-safe-action bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
-                    <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرفاق ملفات متعددة') }}">
+                    <button type="button" data-on-click="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرفاق ملفات متعددة') }}">
                         <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
                     </button>
-                    <input type="file" id="doctor-chat-file-input" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" multiple onchange="uploadDoctorAttachment(this)" />
-                    <button type="button" id="doctor-chat-sticker-button" onclick="toggleDoctorStickerPicker()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرسال ملصق') }}">
+                    <input type="file" id="doctor-chat-file-input" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" multiple data-on-change="uploadDoctorAttachment(this)" />
+                    <button type="button" id="doctor-chat-sticker-button" data-on-click="toggleDoctorStickerPicker()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرسال ملصق') }}">
                         <span class="material-symbols-outlined text-[18px]">mood</span>
                     </button>
 
                     <div class="flex-1 relative">
-                        <input type="text" id="doctor-chat-input" oninput="updateDoctorComposerMode()" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); handleDoctorComposerAction(); }" placeholder="{{ !empty($data['is_pediatric']) ? __('اكتب ردك الطبي هنا للأم...') : __('اكتب توجيهك الطبي هنا للمريض...') }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-start" />
+                        <input type="text" id="doctor-chat-input" data-on-input="updateDoctorComposerMode()" data-on-keydown="dlEnterSends(event, 'handleDoctorComposerAction')" placeholder="{{ !empty($data['is_pediatric']) ? __('اكتب ردك الطبي هنا للأم...') : __('اكتب توجيهك الطبي هنا للمريض...') }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-start" />
                     </div>
 
-                    <button type="button" id="doctor-chat-send-btn" onclick="handleDoctorComposerAction()" title="{{ __('تسجيل رسالة صوتية') }}" aria-label="{{ __('تسجيل رسالة صوتية') }}" class="w-9 h-9 rounded-full bg-[#0084FF] text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
+                    <button type="button" id="doctor-chat-send-btn" data-on-click="handleDoctorComposerAction()" title="{{ __('تسجيل رسالة صوتية') }}" aria-label="{{ __('تسجيل رسالة صوتية') }}" class="w-9 h-9 rounded-full bg-[#0084FF] text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
                         <span id="doctor-chat-send-icon" class="material-symbols-outlined text-[20px]">mic</span>
                     </button>
                 </div>
@@ -265,7 +265,7 @@
     @include('mobile.partials.voice-enhance')
 
     <!-- 🔹 Client-Side JavaScript Logic & Real-time WebSockets -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         // المتغيرات العامة للمحادثة والعيادة
         var clinicId = @json($data['clinic_id'] ?? null);
         var currentChatId = @json($data['selected_chat']['id'] ?? null);
