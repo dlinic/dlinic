@@ -51,11 +51,21 @@ final class ClinicOperationLock
             return;
         }
         $key = $this->clinicKey($clinicId);
-        if (! isset($this->requestReleases[$key])) {
+        if (isset($this->requestReleases[$key])) {
+            return;
+        }
+        if (isset($this->held[$key]) || ! $this->usesNamedLocks()) {
             // An inner operation may finish before the surrounding transaction.
             // Transfer its lease to the request rather than releasing it early.
+            // (SQLite runtimes keep one exclusive lease per clinic.)
             $this->requestReleases[$key] = $this->held[$key] ?? $this->lease($key);
+
+            return;
         }
+        // Ordinary writing requests share the clinic: each holds one of SHARED_SLOTS slots, so
+        // several can save at the same moment, while a database move or deletion (run(): the
+        // gate plus every slot) still waits for all of them and keeps new ones out.
+        $this->requestReleases[$key] = $this->sharedSlotLease($clinicId);
     }
 
     /**
@@ -76,9 +86,10 @@ final class ClinicOperationLock
         }
     }
 
+    /** Exclusive: no other operation and no writing request of this clinic runs meanwhile. */
     public function run(int $clinicId, callable $callback): mixed
     {
-        return $this->acquire($this->clinicKey($clinicId), $callback);
+        return $this->acquire($this->clinicKey($clinicId), $callback, $clinicId);
     }
 
     public function runForDatabase(string $databaseName, callable $callback): mixed
@@ -89,12 +100,12 @@ final class ClinicOperationLock
         return $this->acquire($key, $callback);
     }
 
-    private function acquire(string $key, callable $callback): mixed
+    private function acquire(string $key, callable $callback, ?int $clinicId = null): mixed
     {
         if (isset($this->held[$key])) {
             return $callback();
         }
-        $release = $this->lease($key);
+        $release = $clinicId !== null ? $this->exclusiveClinicLease($clinicId) : $this->lease($key);
         try {
             return $callback();
         } finally {
@@ -109,6 +120,120 @@ final class ClinicOperationLock
         $connection = DB::connection((new Clinic)->getConnectionName());
 
         return substr('clinic_operation:'.hash('sha256', $connection->getDatabaseName().'|'.$clinicId), 0, 64);
+    }
+
+    /** How many writing requests of one clinic may run at the same moment. */
+    public const SHARED_SLOTS = 8;
+
+    private const WAIT_SECONDS = 5;
+
+    /** @return list<string> */
+    private function slotKeys(int $clinicId): array
+    {
+        $hash = hash('sha256', DB::connection((new Clinic)->getConnectionName())->getDatabaseName().'|'.$clinicId);
+
+        return array_map(fn (int $slot): string => substr("clinic_slot:{$slot}:{$hash}", 0, 64), range(0, self::SHARED_SLOTS - 1));
+    }
+
+    private function usesNamedLocks(): bool
+    {
+        return DB::connection((new Clinic)->getConnectionName())->getDriverName() === 'mysql';
+    }
+
+    private function busy(): \Symfony\Component\HttpKernel\Exception\HttpException
+    {
+        return new \Symfony\Component\HttpKernel\Exception\HttpException(409,
+            __('توجد عملية أخرى قيد التنفيذ على هذه العيادة. حاول مرة أخرى بعد قليل.'), null, ['Retry-After' => '5']);
+    }
+
+    private function namedLock(\Illuminate\Database\Connection $connection, string $key, int $waitSeconds): bool
+    {
+        return (int) ($connection->selectOne('SELECT GET_LOCK(?, ?) AS acquired', [$key, max(0, $waitSeconds)], false)->acquired ?? 0) === 1;
+    }
+
+    private function releaseNamedLock(\Illuminate\Database\Connection $connection, string $key): void
+    {
+        $connection->selectOne('SELECT RELEASE_LOCK(?) AS released', [$key], false);
+    }
+
+    /** The gate and every slot: waits for the clinic's writing requests to finish and keeps new ones out. */
+    private function exclusiveClinicLease(int $clinicId): Closure
+    {
+        $gate = $this->clinicKey($clinicId);
+        $releaseGate = $this->lease($gate);
+        if (! $this->usesNamedLocks()) {
+            return $releaseGate;
+        }
+
+        $connection = DB::connection((new Clinic)->getConnectionName());
+        $deadline = microtime(true) + self::WAIT_SECONDS;
+        $acquired = [];
+        try {
+            foreach ($this->slotKeys($clinicId) as $slot) {
+                // A slot this session already holds (its own request write) is taken again: named locks nest.
+                if (! $this->namedLock($connection, $slot, (int) ceil($deadline - microtime(true)))) {
+                    throw $this->busy();
+                }
+                $acquired[] = $slot;
+            }
+        } catch (\Throwable $exception) {
+            foreach ($acquired as $slot) {
+                $this->releaseNamedLock($connection, $slot);
+            }
+            $releaseGate();
+            throw $exception;
+        }
+
+        return $this->held[$gate] = function () use ($gate, $acquired, $connection, $releaseGate): void {
+            if (! isset($this->held[$gate])) {
+                return;
+            }
+            foreach ($acquired as $slot) {
+                $this->releaseNamedLock($connection, $slot);
+            }
+            $releaseGate();
+        };
+    }
+
+    /** One free slot, taken after passing the gate (so a waiting move or deletion is not starved). */
+    private function sharedSlotLease(int $clinicId): Closure
+    {
+        $connection = DB::connection((new Clinic)->getConnectionName());
+        $gate = $this->clinicKey($clinicId);
+        if (! $this->namedLock($connection, $gate, self::WAIT_SECONDS)) {
+            throw $this->busy();
+        }
+        try {
+            $slots = $this->slotKeys($clinicId);
+            $start = random_int(0, count($slots) - 1);
+            $taken = null;
+            for ($offset = 0; $offset < count($slots) && $taken === null; $offset++) {
+                $candidate = $slots[($start + $offset) % count($slots)];
+                if ($this->namedLock($connection, $candidate, 0)) {
+                    $taken = $candidate;
+                }
+            }
+            // Every slot busy: wait for one.
+            if ($taken === null && $this->namedLock($connection, $slots[$start], self::WAIT_SECONDS)) {
+                $taken = $slots[$start];
+            }
+            if ($taken === null) {
+                throw $this->busy();
+            }
+        } finally {
+            $this->releaseNamedLock($connection, $gate);
+        }
+
+        $released = false;
+
+        return function () use ($connection, $taken, &$released): void {
+            if ($released) {
+                return;
+            }
+            $released = true;
+            // MySQL also releases the lock if this worker's connection closes.
+            $this->releaseNamedLock($connection, $taken);
+        };
     }
 
     /** Acquire on the primary connection: a replica cannot coordinate tenant cutover. */

@@ -315,7 +315,10 @@ export function initInFrameNavigator() {
     document.addEventListener('click', handleLinkClick);
     window.addEventListener('popstate', () => {
         const url = window.location.href;
-        if (isMobileUrl(url)) navigateToUrl(url, false);
+        // Back/forward: return to where the list was (saved by nativeFeel.js while scrolling).
+        const state = window.history.state;
+        const scrollTop = state && typeof state.scrollTop === 'number' ? state.scrollTop : 0;
+        if (isMobileUrl(url)) navigateToUrl(url, false, {scrollTop});
     });
     window.addEventListener('mobile:session-invalidated', () => {
         navigationGeneration += 1;
@@ -383,7 +386,53 @@ function showProgress(progressBar, scale) {
     if (progressBar) progressBar.style.transform = 'scaleX(' + scale + ')';
 }
 
-export async function navigateToUrl(url, pushState = true) {
+const SKELETON_ID = 'mobile-navigation-skeleton';
+const SKELETON_DELAY_MS = 120;
+
+/** Placeholder blocks over the page while a page that is not saved yet loads (never on a fast load). */
+function showNavigationSkeleton(mainViewport) {
+    try {
+        if (!mainViewport || typeof document.createElement !== 'function' || document.getElementById(SKELETON_ID)) return;
+        const rect = mainViewport.getBoundingClientRect();
+        const skeleton = document.createElement('div');
+        skeleton.id = SKELETON_ID;
+        skeleton.className = 'dl-nav-skeleton';
+        skeleton.setAttribute('aria-hidden', 'true');
+        skeleton.style.top = `${rect.top}px`;
+        skeleton.style.left = `${rect.left}px`;
+        skeleton.style.width = `${rect.width}px`;
+        skeleton.style.height = `${rect.height}px`;
+        skeleton.innerHTML = '<div class="dl-sk dl-sk-title"></div><div class="dl-sk dl-sk-card"></div>'
+            + '<div class="dl-sk dl-sk-row"></div><div class="dl-sk dl-sk-row"></div><div class="dl-sk dl-sk-row"></div>';
+        document.body.appendChild(skeleton);
+    } catch {
+        // Fake DOMs in tests have no layout.
+    }
+}
+
+function hideNavigationSkeleton() {
+    try {
+        const skeleton = document.getElementById(SKELETON_ID);
+        if (skeleton && typeof skeleton.remove === 'function') skeleton.remove();
+    } catch {
+        // ignore
+    }
+}
+
+/** Pull-to-refresh: load the current page again from the server and swap it in place. */
+export async function refreshCurrentPage() {
+    const url = window.location.href;
+    if (!isMobileUrl(url)) {
+        window.location.reload();
+        return false;
+    }
+    const html = await fetchPageHtml(url, 'foreground');
+    if (!html || !isCurrentUrl(url)) return false;
+    await applyPageHtml(html, url, false, {preserveScroll: true});
+    return true;
+}
+
+export async function navigateToUrl(url, pushState = true, options = {}) {
     if (!isMobileUrl(url)) {
         if (typeof window !== 'undefined') window.location.href = url;
         return;
@@ -404,7 +453,7 @@ export async function navigateToUrl(url, pushState = true) {
 
     if (cached) {
         const interactionAtDisplay = interactionGeneration;
-        const applied = applyPageHtml(cached.html, targetUrl, pushState);
+        const applied = applyPageHtml(cached.html, targetUrl, pushState, {scrollTop: options.scrollTop});
         fetchPageHtml(targetUrl, 'revalidate').then(async freshHtml => {
             if (generation !== navigationGeneration || !isCurrentUrl(targetUrl)) return;
 
@@ -442,6 +491,9 @@ export async function navigateToUrl(url, pushState = true) {
     }
 
     showProgress(progressBar, 0.25);
+    const skeletonTimer = setTimeout(() => {
+        if (stillCurrent()) showNavigationSkeleton(mainViewport);
+    }, SKELETON_DELAY_MS);
     const stalledTimer = setTimeout(() => {
         if (stillCurrent()) {
             navigationGeneration += 1;
@@ -457,7 +509,7 @@ export async function navigateToUrl(url, pushState = true) {
             return;
         }
         showProgress(progressBar, 0.8);
-        await applyPageHtml(html, targetUrl, pushState);
+        await applyPageHtml(html, targetUrl, pushState, {scrollTop: options.scrollTop});
     } catch (error) {
         if (!error || error.name !== 'AbortError') {
             // Offline: stay on this page and say so, instead of loading the browser's error page.
@@ -476,6 +528,8 @@ export async function navigateToUrl(url, pushState = true) {
         }
     } finally {
         clearTimeout(stalledTimer);
+        clearTimeout(skeletonTimer);
+        if (generation === navigationGeneration) hideNavigationSkeleton();
         if (generation === navigationGeneration) {
             showProgress(progressBar, 0);
             if (mainViewport) mainViewport.style.opacity = '1';
@@ -488,9 +542,11 @@ async function applyPageHtml(html, url, pushState = true, options = {}) {
     const mainViewport = document.getElementById('mobile-main-viewport');
     const previousScrollTop = mainViewport ? mainViewport.scrollTop : 0;
     const newMain = newDoc.getElementById('mobile-main-viewport');
+    hideNavigationSkeleton();
+    const restoreScrollTop = typeof options.scrollTop === 'number' && options.scrollTop > 0 ? options.scrollTop : 0;
     if (mainViewport && newMain) {
         mainViewport.innerHTML = newMain.innerHTML;
-        mainViewport.scrollTop = options.preserveScroll ? previousScrollTop : 0;
+        mainViewport.scrollTop = options.preserveScroll ? previousScrollTop : restoreScrollTop;
         mainViewport.style.opacity = '1';
         if (typeof mainViewport.removeAttribute === 'function') {
             mainViewport.removeAttribute('aria-busy');
@@ -534,6 +590,10 @@ async function applyPageHtml(html, url, pushState = true, options = {}) {
     initSimulatorClock();
     dispatchNavigationEvent(url);
     await scriptsReady;
+    // Lists drawn by the page's own scripts make the page taller only now: scroll back again.
+    if (restoreScrollTop && mainViewport && !options.preserveScroll && mainViewport.scrollTop < restoreScrollTop) {
+        mainViewport.scrollTop = restoreScrollTop;
+    }
 }
 
 export function dispatchNavigationEvent(url) {

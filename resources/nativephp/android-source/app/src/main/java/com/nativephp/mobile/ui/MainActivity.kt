@@ -229,6 +229,9 @@ class MainActivity : FragmentActivity(), WebViewProvider {
             )
             settings.mediaPlaybackRequiresUserGesture = false
         }
+        // Paint the app's own background (light or dark, as last reported by the page) behind the
+        // page from the first frame, so no white frame shows between the splash and the page.
+        DlinicNativeFeelBridge.applyBackground(this, webView, DlinicNativeFeelBridge.savedBackground(this))
 
         if (trustedBackendOrigin == null && !releaseOriginConfigurationMissing) {
             LaravelCookieStore.init(applicationContext)
@@ -257,6 +260,7 @@ class MainActivity : FragmentActivity(), WebViewProvider {
             // Native push token for the trusted backend page only (free FCM, no paid plugin).
             com.nativephp.mobile.push.DlinicPushBridge.attach(this, webView, trustedBackendOrigin)
             DlinicStatusBarBridge.attach(this, webView, trustedBackendOrigin)
+            DlinicNativeFeelBridge.attach(this, webView, trustedBackendOrigin)
             if (trustedBackendOrigin == null && !releaseOriginConfigurationMissing) {
                 coord = NativeActionCoordinator.install(this)
             }
@@ -316,12 +320,30 @@ class MainActivity : FragmentActivity(), WebViewProvider {
         }
 
         onBackPressedDispatcher.addCallback(this) {
-            if (webView.canGoBack()) {
-                webView.goBack()
-            } else {
-                // Keep activity alive in background like standard Android messaging/social apps
-                // It only closes when the user swipes away the app from Recents
-                moveTaskToBack(true)
+            // Ask the page first (window.__dlinicHandleBack, resources/js/mobile/services/nativeFeel.js):
+            // "handled" = it closed an open sheet, dialog or menu; "exit" = this is the home tab, so
+            // leave the app instead of walking back into sign-in pages. Anything else: page history.
+            val goBackOrLeave = {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    // Keep activity alive in background like standard Android messaging/social apps
+                    // It only closes when the user swipes away the app from Recents
+                    moveTaskToBack(true)
+                }
+            }
+            try {
+                webView.evaluateJavascript(
+                    "(function(){try{return window.__dlinicHandleBack?String(window.__dlinicHandleBack()):'none'}catch(e){return 'none'}})()"
+                ) { result ->
+                    when (result?.trim('"')) {
+                        "handled" -> Unit
+                        "exit" -> moveTaskToBack(true)
+                        else -> goBackOrLeave()
+                    }
+                }
+            } catch (exception: Exception) {
+                goBackOrLeave()
             }
         }
     }
@@ -1094,6 +1116,8 @@ class MainActivity : FragmentActivity(), WebViewProvider {
                     // Scaffold provides standard Material3 layout with FAB support
                     // Configure for edge-to-edge by using zero content window insets
                     Scaffold(
+                        // Same colour as the page behind it (see DlinicNativeFeelBridge), not Material white.
+                        containerColor = Color(DlinicNativeFeelBridge.savedBackground(this@MainActivity)),
                         topBar = {
                             NativeTopBar(
                                 onMenuClick = {

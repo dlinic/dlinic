@@ -177,6 +177,7 @@
 
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
+                    e.preventDefault(); // tells the Android back button the sheet was closed
                     closeModal();
                 }
             });

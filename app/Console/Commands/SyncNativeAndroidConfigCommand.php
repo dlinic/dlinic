@@ -118,6 +118,7 @@ class SyncNativeAndroidConfigCommand extends Command
             'java/com/nativephp/mobile/push/DlinicPushBridge.kt',
             'java/com/nativephp/mobile/push/DlinicMessagingService.kt',
             'java/com/nativephp/mobile/ui/DlinicStatusBarBridge.kt',
+            'java/com/nativephp/mobile/ui/DlinicNativeFeelBridge.kt',
         ];
         $allSynced = true;
 

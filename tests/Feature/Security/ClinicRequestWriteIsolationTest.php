@@ -50,6 +50,37 @@ class ClinicRequestWriteIsolationTest extends TestCase
         $this->assertTrue($competitor());
     }
 
+    public function test_writing_requests_share_the_clinic_but_a_move_still_waits_for_them(): void
+    {
+        $clinic = Clinic::factory()->create();
+        app(TenantManager::class)->setTenant($clinic);
+        $locks = app(ClinicOperationLock::class);
+        $slots = (new \ReflectionMethod($locks, 'slotKeys'))->invoke($locks, (int) $clinic->id);
+        config(['database.connections.lock_competitor' => config('database.connections.'.DB::getDefaultConnection())]);
+        $other = DB::connection('lock_competitor');
+        $take = fn (string $key): bool => (int) $other->selectOne('SELECT GET_LOCK(?, 0) AS acquired', [$key])->acquired === 1;
+        $free = fn (string $key) => $other->selectOne('SELECT RELEASE_LOCK(?) AS released', [$key]);
+
+        $locks->runForRequest(function () use ($clinic, $slots, $take, $free, $locks): void {
+            DB::table('patients')->insert(['clinic_id' => $clinic->id, 'name' => 'Shared writer', 'phone' => '01099001133']);
+
+            // Another writing request gets in: the gate is free and other slots are free.
+            $this->assertTrue($take((new \ReflectionMethod($locks, 'clinicKey'))->invoke($locks, (int) $clinic->id)));
+            $free((new \ReflectionMethod($locks, 'clinicKey'))->invoke($locks, (int) $clinic->id));
+            $freeSlots = array_values(array_filter($slots, fn (string $slot): bool => $take($slot)));
+            $this->assertCount(count($slots) - 1, $freeSlots, 'Exactly one slot is held by the writing request.');
+            array_map($free, $freeSlots);
+
+            // A move/deletion needs every slot: it cannot start while this request runs.
+            $this->assertFalse(collect($slots)->every(fn (string $slot): bool => $take($slot)));
+            array_map($free, $slots);
+        });
+
+        // Request finished: every slot is free again.
+        $this->assertTrue(collect($slots)->every(fn (string $slot): bool => $take($slot)));
+        array_map($free, $slots);
+    }
+
     private function otherSessionCanTakeClinicLock(ClinicOperationLock $locks, int $clinicId): bool
     {
         $key = (new \ReflectionMethod($locks, 'clinicKey'))->invoke($locks, $clinicId);

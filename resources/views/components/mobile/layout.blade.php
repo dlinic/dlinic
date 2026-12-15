@@ -657,10 +657,9 @@
         }
     </style>
 
-    <!-- Preconnect & Fast Google Fonts for Arabic Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap">
+    {{-- Cairo ships with the app's own files (resources/fonts, declared in app.css): ask for the
+         Arabic part right away so text appears in its final font from the first paint, also offline. --}}
+    <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('resources/fonts/cairo-arabic.woff2') }}" crossorigin>
     {{-- The icon font ships with the app's own files (resources/fonts) and stays on the phone
          after the first download: show icons only once it is ready (never their names). --}}
     <script nonce="{{ $cspNonce ?? '' }}">

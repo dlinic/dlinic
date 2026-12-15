@@ -22,6 +22,7 @@ import { initAppDialog } from './services/appDialog.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator, prefetchUrl, prefetchUrlsSequentially, prioritizeNavigationRequest } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
+import { initNativeFeel } from './services/nativeFeel.js';
 import { api, getAuthToken, getAuthUser, getClinicId, authService, clearAuthData } from './services/apiService.js';
 import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
 import {
@@ -194,6 +195,9 @@ function setupGlobalMobileBehaviors() {
 
     // 6. Zero-Flash In-Frame SPA Navigator
     initInFrameNavigator();
+
+    // 7. Phone-app touches: haptics, back button, busy buttons, scroll memory, pull to refresh
+    initNativeFeel();
 
     // Expired authenticated API sessions must stop private work and real-time
     // subscriptions before the user is sent back through sign-in.
