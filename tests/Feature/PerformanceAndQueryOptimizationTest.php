@@ -114,7 +114,9 @@ class PerformanceAndQueryOptimizationTest extends TestCase
                 'end_time' => sprintf('%02d:30:00', 8 + ($i % 12)),
                 'status' => 'confirmed',
                 'queue_number' => $i,
-                'queue_status' => $i === 1 ? 'called' : 'waiting',
+                // Everyone has arrived (reception checked them in): only arrived patients are in the queue.
+                'queue_status' => $i === 1 ? 'called' : 'checked_in',
+                'checked_in_at' => now(),
                 'payment_method' => 'cash',
                 'payment_status' => 'paid',
                 'paid_amount' => 250.00,

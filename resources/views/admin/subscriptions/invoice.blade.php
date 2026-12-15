@@ -5,6 +5,13 @@
 @endsection
 
 @section('content')
+    @php
+        // Alignments and the back arrow follow the page language.
+        $isRtl = app()->getLocale() === 'ar';
+        $endAlign = $isRtl ? 'text-left' : 'text-right';
+        $backArrow = $isRtl ? 'fa-arrow-right' : 'fa-arrow-left';
+        $landing = app(\App\Services\LandingPageService::class)->getSettings();
+    @endphp
     <div class="app-title">
         <div>
             <h1><i class="fa fa-file-text-o"></i> {{ __('subscriptions.myclinic_subscription_invoice') }}</h1>
@@ -25,7 +32,7 @@
                         <div class="col-6">
                             <h2 class="page-header"><i class="fa fa-hospital-o text-primary"></i> {{ __('subscriptions.myclinic_platform') }}</h2>
                         </div>
-                        <div class="col-6 text-left">
+                        <div class="col-6 {{ $endAlign }}">
                             <h5 class="text-muted">{{ __('subscriptions.invoice_date') }} {{ $subscription->created_at ? $subscription->created_at->format('Y-m-d') : date('Y-m-d') }}</h5>
                         </div>
                     </div>
@@ -35,8 +42,8 @@
                                 <strong>Dlinic</strong><br>
                                 {{ __('subscriptions.cairo_egypt') }}<br>
                                 {{-- The platform's contact email from the landing page settings. --}}
-                                {{ __('subscriptions.technical_support') }} {{ app(\App\Services\LandingPageService::class)->getSettings()['landing_contact_email'] ?? '' }}<br>
-                                {{ __('subscriptions.phone') }} 01015949894
+                                {{ __('subscriptions.technical_support') }} {{ $landing['landing_contact_email'] ?? '' }}<br>
+                                {{ __('subscriptions.phone') }} <span dir="ltr">{{ $landing['landing_contact_phone'] ?? '' }}</span>
                             </address>
                         </div>
                         <div class="col-4"><strong>{{ __('subscriptions.to_client_clinic') }}</strong>
@@ -138,9 +145,9 @@
                         </div>
                     </div>
                     <div class="row d-print-none mt-4">
-                        <div class="col-12 text-left">
+                        <div class="col-12 {{ $endAlign }}">
                             <a class="btn btn-primary font-weight-bold" href="javascript:window.print();"><i class="fa fa-print"></i> {{ __('subscriptions.print_invoice') }}</a>
-                            @adminRoute('admin.subscriptions.index')<a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-arrow-right"></i> {{ __('subscriptions.back_to_invoices') }}</a>@endadminRoute
+                            @adminRoute('admin.subscriptions.index')<a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa {{ $backArrow }}"></i> {{ __('subscriptions.back_to_invoices') }}</a>@endadminRoute
                         </div>
                     </div>
                 </section>

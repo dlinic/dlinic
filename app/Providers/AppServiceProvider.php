@@ -361,6 +361,30 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // ── A background job failed for good (all tries used): tell the admins in the panel ──
+        // One alert per job type every 10 minutes, so a broken provider doesn't flood the bell.
+        \Illuminate\Support\Facades\Queue::failing(static function (\Illuminate\Queue\Events\JobFailed $event): void {
+            try {
+                $jobName = class_basename((string) $event->job->resolveName());
+                if (! \Illuminate\Support\Facades\Cache::add('admin-alert:job-failed:'.$jobName, 1, 600)) {
+                    return;
+                }
+                app(\Modules\Notification\Services\AdminNotificationService::class)->sendToAdmins(
+                    title: 'فشل تنفيذ مهمة في الخلفية',
+                    message: "المهمة «{$jobName}» فشلت بعد كل المحاولات: "
+                        .\Illuminate\Support\Str::limit($event->exception->getMessage(), 180),
+                    url: null,
+                    icon: 'error',
+                    color: 'danger',
+                    type: 'general',
+                    extra: ['job' => $jobName, 'queue' => $event->job->getQueue()]
+                );
+            } catch (\Throwable $e) {
+                // The alert must never break the worker.
+                \Illuminate\Support\Facades\Log::warning('Failed-job admin alert not sent: '.$e->getMessage());
+            }
+        });
+
         Event::listen(\Illuminate\Database\Events\MigrationsEnded::class, static function (): void {
             \App\Support\SchemaCache::reset();
         });

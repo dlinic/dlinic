@@ -19,6 +19,9 @@ final class ClinicOperationLock
     /** @var array<string, Closure> */
     private array $requestReleases = [];
 
+    /** @var array<string, true> clinics whose freeze/pointer check passed while this request holds their lease */
+    private array $verifiedWrites = [];
+
     /** Read requests take no lock; the first tenant write leases it through request completion. */
     public function runForRequest(callable $callback): mixed
     {
@@ -30,6 +33,7 @@ final class ClinicOperationLock
             if ($this->requestDepth === 0) {
                 $releases = array_reverse($this->requestReleases);
                 $this->requestReleases = [];
+                $this->verifiedWrites = [];
                 foreach ($releases as $release) {
                     try {
                         $release();
@@ -51,6 +55,24 @@ final class ClinicOperationLock
             // An inner operation may finish before the surrounding transaction.
             // Transfer its lease to the request rather than releasing it early.
             $this->requestReleases[$key] = $this->held[$key] ?? $this->lease($key);
+        }
+    }
+
+    /**
+     * True when this request already holds the clinic's write lease and its freeze/pointer
+     * check passed: a move or deletion needs the same lease, so nothing changed since.
+     */
+    public function writeAlreadyVerified(int $clinicId, string $connectionScope): bool
+    {
+        return $this->requestDepth > 0
+            && isset($this->verifiedWrites[$this->clinicKey($clinicId).'|'.$connectionScope]);
+    }
+
+    public function markWriteVerified(int $clinicId, string $connectionScope): void
+    {
+        $key = $this->clinicKey($clinicId);
+        if ($this->requestDepth > 0 && isset($this->requestReleases[$key])) {
+            $this->verifiedWrites[$key.'|'.$connectionScope] = true;
         }
     }
 

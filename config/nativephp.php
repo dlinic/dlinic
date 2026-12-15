@@ -90,6 +90,26 @@ return [
         'NATIVEPHP_AZURE_ENDPOINT',
         'NATIVEPHP_AZURE_CERTIFICATE_PROFILE_NAME',
         'NATIVEPHP_AZURE_CODE_SIGNING_ACCOUNT_NAME',
+        // Server-only secrets and service keys: the phone never needs them.
+        'R2_*',
+        'TWILIO_*',
+        'ULTRAMSG_*',
+        'CLOUDFLARE_*',
+        'WEBRTC_TURN_*',
+        'FCM_*',
+        'FIREBASE_CREDENTIALS',
+        'MAIL_*',
+        'MOBILE_PREVIEW_TOKEN',
+        'HEALTH_TOKEN',
+        'AUTH_OTP_TEST_CODE',
+        'ADMIN_*',
+        'TELESCOPE_*',
+        'BACKUP_*',
+        'MEMCACHED_*',
+        '*_TOKEN',
+        '*_PASSWORD',
+        '*_SECRET_*',
+        '*_API_KEY',
     ],
 
     /**
@@ -132,6 +152,13 @@ return [
         'storage/framework/testing',
         'storage/logs/*.log',
         'database/database.sqlite',
+        // Server key files and backups never ship inside the app.
+        'storage/app/firebase',
+        'storage/app/firebase/*',
+        'storage/app/private',
+        'storage/app/private/*',
+        'storage/app/backups',
+        'storage/app/backups/*',
     ],
 
     // Native push (free FCM bridge in resources/nativephp/android-source/.../push).

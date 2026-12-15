@@ -32,6 +32,13 @@ Route::post('/landing/contact', [\App\Http\Controllers\LandingController::class,
     ->name('landing.contact');
 
 // The platform's public legal pages (the store listings link here).
+// A clinic QR scanned with the phone camera opens the app at /join-workspace?code=…
+Route::get('/join-workspace', function (\Illuminate\Http\Request $request) {
+    $code = mb_substr(trim((string) $request->query('code', '')), 0, 50);
+
+    return redirect()->route('mobile.scan-qr', $code !== '' ? ['code' => $code] : []);
+})->name('join-workspace');
+
 Route::get('/privacy-policy', [\App\Http\Controllers\LegalPageController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms', [\App\Http\Controllers\LegalPageController::class, 'terms'])->name('legal.terms');
 

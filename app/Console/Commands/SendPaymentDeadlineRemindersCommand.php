@@ -30,7 +30,17 @@ class SendPaymentDeadlineRemindersCommand extends Command
 
         $this->info('بدء فحص الحجوزات المعلقة لإرسال تذكيرات مهلة السداد...');
 
-        $remindedCount = $appointmentService->sendPaymentDeadlineReminders($clinicId);
+        // Once per clinic database, so clinics with a database of their own are reminded too.
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        if ($clinicId) {
+            $remindedCount = (int) $tenantManager->runForClinicId($clinicId, fn () => $appointmentService->sendPaymentDeadlineReminders($clinicId));
+        } else {
+            $report = $tenantManager->forEachDatabaseWithReport(fn () => $appointmentService->sendPaymentDeadlineReminders(null));
+            $remindedCount = (int) array_sum(array_map('intval', $report['results']));
+            foreach ($report['failed'] as $database => $error) {
+                $this->error("Payment reminders failed for {$database}: {$error}");
+            }
+        }
 
         $this->info("تم إرسال {$remindedCount} إشعار تذكيري لمهلة السداد بنجاح.");
 

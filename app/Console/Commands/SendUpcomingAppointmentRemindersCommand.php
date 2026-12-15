@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Booking\AppointmentService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
 
 class SendUpcomingAppointmentRemindersCommand extends Command
@@ -22,17 +23,37 @@ class SendUpcomingAppointmentRemindersCommand extends Command
     protected $description = 'إرسال إشعارات تذكيرية ذكية للمرضى قبل موعد الكشف بـ 24 ساعة وساعتين لتقليل نسبة التغيب (No-show)';
 
     /**
-     * Execute the console command.
+     * Execute the console command. Runs once per clinic database, so clinics with a
+     * database of their own get their reminders too.
      */
-    public function handle(AppointmentService $appointmentService): int
+    public function handle(AppointmentService $appointmentService, TenantManager $tenantManager): int
     {
         $clinicId = $this->option('clinic') ? (int) $this->option('clinic') : null;
 
         $this->info('بدء فحص الحجوزات المؤكدة لإرسال تذكيرات الحضور الذكية...');
 
-        $result = $appointmentService->sendUpcomingAppointmentReminders($clinicId);
+        $totals = ['reminders_24h_sent' => 0, 'reminders_2h_sent' => 0, 'total_sent' => 0];
+        $add = function (array $result) use (&$totals): void {
+            foreach ($totals as $key => $value) {
+                $totals[$key] = $value + (int) ($result[$key] ?? 0);
+            }
+        };
 
-        $this->info("تم إرسال {$result['reminders_24h_sent']} تذكير (24 ساعة) و {$result['reminders_2h_sent']} تذكير (ساعتين) بنجاح. الإجمالي: {$result['total_sent']}.");
+        if ($clinicId) {
+            $add($tenantManager->runForClinicId($clinicId, fn () => $appointmentService->sendUpcomingAppointmentReminders($clinicId)));
+        } else {
+            $report = $tenantManager->forEachDatabaseWithReport(fn () => $appointmentService->sendUpcomingAppointmentReminders(null));
+            foreach ($report['results'] as $result) {
+                if (is_array($result)) {
+                    $add($result);
+                }
+            }
+            foreach ($report['failed'] as $database => $error) {
+                $this->error("Reminders failed for {$database}: {$error}");
+            }
+        }
+
+        $this->info("تم إرسال {$totals['reminders_24h_sent']} تذكير (24 ساعة) و {$totals['reminders_2h_sent']} تذكير (ساعتين) بنجاح. الإجمالي: {$totals['total_sent']}.");
 
         return Command::SUCCESS;
     }

@@ -348,12 +348,10 @@ class ScheduleManagementService
             6 => 'saturday',
         ];
 
+        // Carbon numbering (0 = Sunday … 6 = Saturday), and ISO 7 = Sunday. The old
+        // 1-based reading turned every 1..6 a day early (1 = Monday became Sunday).
         if (is_numeric($day)) {
-            $num = (int)$day;
-            if ($num >= 1 && $num <= 7) {
-                return $numToName[$num - 1] ?? 'sunday';
-            }
-            return $numToName[$num] ?? 'sunday';
+            return $numToName[((int) $day) % 7] ?? 'sunday';
         }
 
         $cleaned = strtolower(trim((string)$day));

@@ -205,7 +205,7 @@ class ComprehensiveSevenLayerTest extends TestCase
             $appointment->update([
                 'status' => 'confirmed',
                 'queue_number' => 1,
-                'queue_status' => 'waiting',
+                'queue_status' => 'checked_in',
                 'checked_in_at' => now(),
             ]);
 

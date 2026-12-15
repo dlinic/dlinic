@@ -230,8 +230,9 @@ export async function removeDeviceTokenFromBackend(token = null) {
 
     if (authToken) {
         try {
+            // api.delete takes fetch options: the token goes in the body.
             await api.delete('/v1/notifications/device-token', {
-                device_token: tokenToRemove,
+                body: JSON.stringify({ device_token: tokenToRemove }),
             });
         } catch (_) {}
     }

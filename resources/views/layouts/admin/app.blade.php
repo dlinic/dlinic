@@ -15,7 +15,7 @@
     <meta property="og:site_name" content="Dlinic Platform">
     <meta property="og:title" content="Dlinic - Care Closer To You">
     <meta property="og:description" content="{{ __('admin.meta_description') }}">
-    <meta property="og:image" content="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}">
+    <meta property="og:image" content="{{ asset('images/dlinic/og-image.jpg') }}">
 
     <!-- Dlinic Favicon Suite -->
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/dlinic/favicon-32x32.png') }}">

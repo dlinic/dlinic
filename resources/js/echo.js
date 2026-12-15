@@ -80,14 +80,27 @@ try {
         // Graceful reconnect throttling for local development when Reverb is not running
         if (window.Echo.connector && window.Echo.connector.pusher && window.Echo.connector.pusher.connection) {
             let consecutiveFailures = 0;
+            const pusher = window.Echo.connector.pusher;
             window.Echo.connector.pusher.connection.bind('error', (err) => {
                 consecutiveFailures++;
-                if (consecutiveFailures >= 3) {
+                // Only in local development: on a real phone a few network errors (a tunnel, a lift)
+                // must not switch live updates off for the rest of the session.
+                if (import.meta.env.DEV && consecutiveFailures >= 3) {
                     console.info('[Echo] Reverb WebSocket unreachable locally. Pausing reconnection attempts to keep simulator smooth.');
                     try {
                         window.Echo.connector.pusher.disconnect();
                     } catch (_) {}
                 }
+            });
+            // Back online: reconnect right away instead of waiting for the next retry.
+            window.addEventListener('online', () => {
+                try {
+                    const state = pusher.connection.state;
+                    if (state !== 'connected' && state !== 'connecting') {
+                        consecutiveFailures = 0;
+                        pusher.connect();
+                    }
+                } catch (_) {}
             });
             window.Echo.connector.pusher.connection.bind('connected', () => {
                 consecutiveFailures = 0;

@@ -9,7 +9,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 use Modules\Appointment\Models\Appointment;
 
 /**
@@ -26,16 +25,23 @@ class SendBookingMessageToPatientJob implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [60];
 
-    public function __construct(public int $appointmentId) {}
+    /** The clinic id picks the clinic's database, so a clinic with its own database reads the right booking. */
+    public function __construct(public int $appointmentId, public ?int $clinicId = null) {}
 
     /** Queue the message after the booking is saved, only when messages are switched on. */
-    public static function dispatchForNoAppPatient(int $appointmentId): void
+    public static function dispatchForNoAppPatient(int $appointmentId, ?int $clinicId = null): void
     {
         if (! config('services.booking_message.enabled')) {
             return;
         }
 
-        static::dispatch($appointmentId)->afterCommit();
+        static::dispatch($appointmentId, $clinicId)->afterCommit();
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new \App\Jobs\Middleware\SetTenantContext()];
     }
 
     public static function messageFor(Appointment $appointment): string
@@ -55,7 +61,9 @@ class SendBookingMessageToPatientJob implements ShouldQueue
             return;
         }
 
-        $appointment = Appointment::withoutGlobalScopes()->with(['patient', 'clinic'])->find($this->appointmentId);
+        $appointment = Appointment::withoutGlobalScopes()->with(['patient', 'clinic'])
+            ->when($this->clinicId, fn ($q) => $q->where('clinic_id', $this->clinicId))
+            ->find($this->appointmentId);
         $patient = $appointment?->patient;
         // Only for a patient with no app account; account holders get the in-app notification.
         if (! $patient || $patient->global_profile_id || trim((string) $patient->phone) === '') {
@@ -68,7 +76,8 @@ class SendBookingMessageToPatientJob implements ShouldQueue
             (string) config('services.booking_message.channel', 'sms')
         );
         if (! $sent) {
-            Log::warning('Booking message to a no-app patient was not sent.', ['appointment_id' => $this->appointmentId]);
+            // Nothing went out: fail so the queue tries again ($tries); the last failure is logged.
+            throw new \RuntimeException('Booking message to a no-app patient was not sent (appointment '.$this->appointmentId.').');
         }
     }
 }

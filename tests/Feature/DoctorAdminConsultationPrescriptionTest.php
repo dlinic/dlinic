@@ -270,7 +270,8 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
         Storage::disk('local')->assertExists($prescription->file_path);
     }
 
-    public function test_authorized_clinic_staff_with_permission_can_issue_prescription(): void
+    /** A prescription is a medical act: staff cannot issue one even with the prescription permission (only the doctor). */
+    public function test_staff_with_prescription_permission_still_cannot_issue_prescription(): void
     {
         $payload = [
             'title' => 'استشارة تمريضية ومتابعة علاجية',
@@ -287,10 +288,8 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
                 $payload
             );
 
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('prescriptions', [
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patient->id,
+        $response->assertStatus(403);
+        $this->assertDatabaseMissing('prescriptions', [
             'video_call_id' => $this->videoCall->id,
             'title' => 'استشارة تمريضية ومتابعة علاجية',
         ]);

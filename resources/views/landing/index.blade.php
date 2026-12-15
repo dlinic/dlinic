@@ -21,7 +21,16 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ $metaTitle }}">
     <meta property="og:description" content="{{ $metaDesc }}">
-    <meta property="og:image" content="{{ asset($settings['landing_og_image_path'] ?? 'images/dlinic/Dlinic_Logo_Transparent.png') }}">
+    @php
+        // The old default (a large transparent PNG that some apps show on black) is replaced by a 1200x630 JPEG.
+        $ogImage = $settings['landing_og_image_path'] ?? null;
+        if (! $ogImage || $ogImage === 'images/dlinic/Dlinic_Logo_Transparent.png') {
+            $ogImage = 'images/dlinic/og-image.jpg';
+        }
+    @endphp
+    <meta property="og:image" content="{{ asset($ogImage) }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
 
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset($settings['landing_favicon_path'] ?? 'images/dlinic/favicon-32x32.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/dlinic/favicon-180x180.png') }}">

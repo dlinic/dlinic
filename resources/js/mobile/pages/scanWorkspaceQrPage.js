@@ -52,6 +52,17 @@ export class ScanWorkspaceQrPage {
         // 4. Setup Confirm Action CTA
         this.setupConfirmAction();
 
+        // Opened from a clinic QR scanned with the phone camera (dlinic://join-workspace?code=…):
+        // check that code straight away instead of opening the camera.
+        const linkedCode = new URLSearchParams(window.location.search).get('code');
+        const manualForm = document.getElementById('manual-code-form');
+        const manualInput = document.getElementById('manual-doctor-code-input');
+        if (linkedCode && manualForm && manualInput) {
+            manualInput.value = linkedCode.trim().slice(0, 50);
+            manualForm.requestSubmit ? manualForm.requestSubmit() : manualForm.dispatchEvent(new Event('submit', { cancelable: true }));
+            return;
+        }
+
         // 5. Automatically start live camera scanner on page open
         setTimeout(() => {
             this.triggerNativeScanner();

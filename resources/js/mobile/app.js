@@ -245,8 +245,15 @@ function setupGlobalMobileBehaviors() {
                     window.showToast(t('common.logging_out', 'جاري تسجيل الخروج...'), 'info');
                 }
                 // Attempt API logout with a tight 800ms race timeout to prevent any delay
+                // The phone's push token goes with the logout, so this phone stops getting
+                // the signed-out account's notifications.
+                let deviceToken = null;
+                try { deviceToken = localStorage.getItem('myclinic_device_token'); } catch (_) {}
                 await Promise.race([
-                    authService.logout(),
+                    Promise.allSettled([
+                        authService.logout(deviceToken),
+                        removeDeviceTokenFromBackend(deviceToken),
+                    ]),
                     new Promise(resolve => setTimeout(resolve, 800))
                 ]);
             } catch (err) {

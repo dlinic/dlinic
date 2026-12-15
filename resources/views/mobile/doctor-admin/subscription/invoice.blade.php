@@ -24,7 +24,7 @@
                 :showBack="true"
                 :backUrl="route('mobile.doctor-admin.subscription')"
                 :title="__('الفاتورة الرسمية')"
-                subtitle="فاتورة اشتراك منصة Dlinic رقم {{ $invNumber }}"
+                subtitle="{{ __('فاتورة اشتراك منصة Dlinic رقم :number', ['number' => $invNumber]) }}"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
@@ -86,7 +86,7 @@
                             @if ($subscription->isAddon() || $subscription->feature_id)
                                 {{ __('ميزة إضافية:') }} {{ $subscription->feature?->name ?? '-' }}
                             @else
-                                اشتراك باقة: {{ $subscription->package?->name ?? '-' }}
+                                {{ __('اشتراك باقة:') }} {{ $subscription->package?->name ?? '-' }}
                             @endif
                         </strong>
                     </div>
@@ -152,7 +152,7 @@
 
                     <a href="{{ route('mobile.doctor-admin.subscription') }}"
                        class="py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold flex items-center justify-center gap-1.5">
-                        <span class="material-symbols-outlined text-[17px]">arrow_forward</span>
+                        <span class="material-symbols-outlined text-[17px]">{{ app()->getLocale() === 'ar' ? 'arrow_forward' : 'arrow_back' }}</span>
                         <span>{{ __('رجوع للاشتراك') }}</span>
                     </a>
                 </div>

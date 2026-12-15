@@ -298,9 +298,9 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
                 'is_active' => true,
             ]);
         };
-        $nurse = $makeStaff('تمريض', ['view_patients', 'manage_appointments', 'check_in_patient'], '01011110021');
-        $secretary = $makeStaff('استقبال', ['view_patients', 'manage_patients'], '01011110022');
-        $prescriber = $makeStaff('مساعد طبيب', ['view_patients', 'prescribe_medications'], '01011110023');
+        $nurse = $makeStaff('تمريض', ['view_patients', 'view_medical_records', 'manage_appointments', 'check_in_patient'], '01011110021');
+        $secretary = $makeStaff('استقبال', ['view_patients', 'view_medical_records', 'manage_patients'], '01011110022');
+        $prescriber = $makeStaff('مساعد طبيب', ['view_patients', 'view_medical_records', 'prescribe_medications'], '01011110023');
 
         $url = "/mobile/doctor-admin/patients/{$this->patient1->id}/diet-instructions";
         $payload = ['category' => 'الحمية والتغذية', 'title' => 'تقليل السكريات'];

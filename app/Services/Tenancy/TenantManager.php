@@ -841,11 +841,15 @@ class TenantManager
     private function updateInflightRequestCount(int $clinicId, int $delta): void
     {
         // This counter is advisory; write leases, not cache contents, protect cutover.
+        // An atomic increment/decrement (no lock): every request passes here twice, so a
+        // lock per call queued the clinic's requests behind each other.
         $key = $this->inflightCacheKey($clinicId);
-        Cache::lock($key.':lock', 10)->block(5, function () use ($key, $delta): void {
-            $current = max(0, (int) Cache::get($key, 0));
-            Cache::put($key, max(0, $current + $delta), 300);
-        });
+        Cache::add($key, 0, 3600);
+        $value = $delta > 0 ? Cache::increment($key, $delta) : Cache::decrement($key, -$delta);
+        if ($value !== false && (int) $value < 0) {
+            // The key expired while a request was running: start again from zero.
+            Cache::put($key, 0, 3600);
+        }
     }
 
     public function getInflightRequestCount(int $clinicId): int
@@ -912,7 +916,12 @@ class TenantManager
             if ($clinicId !== null) {
                 // Acquire before checking the pointer/freeze, and retain until this
                 // HTTP request (including any open transaction) has completed.
-                app(ClinicOperationLock::class)->holdForRequestWrite((int) $clinicId);
+                $locks = app(ClinicOperationLock::class);
+                $connectionScope = $connection->getName().'|'.$connection->getDatabaseName();
+                if ($locks->writeAlreadyVerified((int) $clinicId, $connectionScope)) {
+                    return;
+                }
+                $locks->holdForRequestWrite((int) $clinicId);
                 $clinic = Clinic::query()->useWritePdo()->select(['id', 'database_name', 'write_frozen_at'])->find($clinicId);
                 if (! $clinic || $clinic->isWriteFrozen()) {
                     throw new ClinicWriteFrozenException();
@@ -927,6 +936,8 @@ class TenantManager
                             __('تم نقل قاعدة بيانات العيادة أثناء الطلب. أعد المحاولة لتحديث الاتصال.'));
                     }
                 }
+                // Later writes of this request on this connection skip the central query.
+                $locks->markWriteVerified((int) $clinicId, $connectionScope);
             }
 
             // Database-wide jobs have no clinic scope. They must wait if any tenant

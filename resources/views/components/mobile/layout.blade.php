@@ -27,8 +27,10 @@
     @php
         // Who is signed in, so data kept on the phone for offline use belongs to this account
         // only and is wiped when they sign out (see offlineStore.js).
-        $offlineIdentity = auth('staff')->check() ? 'staff:'.auth('staff')->id()
-            : (auth('patient')->check() ? 'patient:'.auth('patient')->id() : 'guest');
+        // The clinic is part of it: with a database per clinic, patient #1 of two clinics is not the same person,
+        // and switching clinic must not show the previous clinic's saved copy.
+        $offlineIdentity = auth('staff')->check() ? 'staff:'.auth('staff')->user()->clinic_id.':'.auth('staff')->id()
+            : (auth('patient')->check() ? 'patient:'.auth('patient')->user()->clinic_id.':'.auth('patient')->id() : 'guest');
     @endphp
     <meta name="dlinic-identity" content="{{ $offlineIdentity }}">
     @php

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Family\PatientFamilyLink;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
 use Modules\Notification\Models\MobilePatientNotification;
 use Modules\Notification\Services\PushNotificationService;
@@ -21,7 +22,7 @@ class RemindFamilyNationalIds extends Command
 
     public const EVERY_DAYS = 3;
 
-    public function handle(PushNotificationService $push): int
+    public function handle(PushNotificationService $push, TenantManager $tenantManager): int
     {
         $due = now()->subDays(self::EVERY_DAYS);
         $links = PatientFamilyLink::active()
@@ -34,27 +35,9 @@ class RemindFamilyNationalIds extends Command
 
         $sent = 0;
         foreach ($links->groupBy('guardian_profile_id') as $guardianId => $group) {
-            $file = Patient::withoutGlobalScopes()->where('global_profile_id', $guardianId)->latest('updated_at')->first();
-            if ($file) {
-                $names = $group->map(fn ($l) => \Illuminate\Support\Str::before(trim($l->member->name), ' '))->implode('، ');
-                $title = 'أضف الرقم القومي لـ'.$names;
-                $message = 'الرقم القومي للطفل مكتوب في شهادة الميلاد المميكنة (14 رقماً). إضافته بتحمي ملفه الطبي من إنه يتلخبط مع حد تاني، وبتخليه يستلم ملفه بنفسه لما يكبر.';
-                $titleEn = 'Add the national ID for '.$names;
-                $messageEn = "A child's national ID is on the computerised birth certificate (14 digits). It keeps their medical file from being mixed up with someone else's and lets them take it over when they grow up.";
-
-                MobilePatientNotification::create([
-                    'clinic_id' => $file->clinic_id, 'patient_id' => $file->id, 'type' => 'family_national_id',
-                    'title' => $title, 'title_en' => $titleEn, 'message' => $message, 'message_en' => $messageEn,
-                    'action_url' => '/mobile/profile/family-members',
-                    'action_label' => 'إضافة الرقم القومي', 'action_label_en' => 'Add national ID',
-                    'icon' => 'badge', 'color' => 'warning',
-                ]);
-                $isEn = ($file->globalProfile?->locale ?? $file->locale) === 'en';
-                try {
-                    $push->sendToUser($file, $isEn ? $titleEn : $title, $isEn ? $messageEn : $message, ['type' => 'family_national_id', 'url' => '/mobile/profile/family-members']);
-                } catch (\Throwable $e) {
-                    report($e);
-                }
+            // Family links are central; the guardian's clinic file can be in any clinic database.
+            $database = $this->latestFileDatabase($tenantManager, (int) $guardianId);
+            if ($database !== null && $tenantManager->runInDatabase($database, fn () => $this->remindGuardian($push, (int) $guardianId, $group))) {
                 $sent++;
             }
             PatientFamilyLink::whereKey($group->pluck('id'))->update(['id_reminder_sent_at' => now()]);
@@ -63,5 +46,51 @@ class RemindFamilyNationalIds extends Command
         $this->info("Reminded {$sent} guardian(s).");
 
         return self::SUCCESS;
+    }
+
+    /** The clinic database holding the guardian's most recently updated file. */
+    private function latestFileDatabase(TenantManager $tenantManager, int $guardianId): ?string
+    {
+        $latest = null;
+        $best = null;
+        foreach ($tenantManager->forEachDatabase(fn () => Patient::withoutGlobalScopes()->where('global_profile_id', $guardianId)->max('updated_at')) as $database => $updatedAt) {
+            if ($updatedAt !== null && ($latest === null || (string) $updatedAt > $latest)) {
+                $latest = (string) $updatedAt;
+                $best = (string) $database;
+            }
+        }
+
+        return $best;
+    }
+
+    /** Save the in-app card and send the push, inside the clinic database of the guardian's file. */
+    private function remindGuardian(PushNotificationService $push, int $guardianId, \Illuminate\Support\Collection $group): bool
+    {
+        $file = Patient::withoutGlobalScopes()->where('global_profile_id', $guardianId)->latest('updated_at')->first();
+        if (! $file) {
+            return false;
+        }
+
+        $names = $group->map(fn ($l) => \Illuminate\Support\Str::before(trim($l->member->name), ' '))->implode('، ');
+        $title = 'أضف الرقم القومي لـ'.$names;
+        $message = 'الرقم القومي للطفل مكتوب في شهادة الميلاد المميكنة (14 رقماً). إضافته بتحمي ملفه الطبي من إنه يتلخبط مع حد تاني، وبتخليه يستلم ملفه بنفسه لما يكبر.';
+        $titleEn = 'Add the national ID for '.$names;
+        $messageEn = "A child's national ID is on the computerised birth certificate (14 digits). It keeps their medical file from being mixed up with someone else's and lets them take it over when they grow up.";
+
+        MobilePatientNotification::create([
+            'clinic_id' => $file->clinic_id, 'patient_id' => $file->id, 'type' => 'family_national_id',
+            'title' => $title, 'title_en' => $titleEn, 'message' => $message, 'message_en' => $messageEn,
+            'action_url' => '/mobile/profile/family-members',
+            'action_label' => 'إضافة الرقم القومي', 'action_label_en' => 'Add national ID',
+            'icon' => 'badge', 'color' => 'warning',
+        ]);
+        $isEn = ($file->globalProfile?->locale ?? $file->locale) === 'en';
+        try {
+            $push->sendToUser($file, $isEn ? $titleEn : $title, $isEn ? $messageEn : $message, ['type' => 'family_national_id', 'url' => '/mobile/profile/family-members']);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return true;
     }
 }

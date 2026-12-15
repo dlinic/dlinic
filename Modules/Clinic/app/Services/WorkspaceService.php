@@ -29,6 +29,25 @@ class WorkspaceService
      * توليد توكن QR جديد لعيادة (يُستخدم عند تحويل عيادة لنوع Workspace لأول مرة،
      * أو عند إعادة التوليد يدويًا من الأدمن لإبطال أي QR قديم مسرّب).
      */
+    /**
+     * Runs a staff/patient lookup in every clinic database and merges the rows. With one shared
+     * database (the usual setup) this is the same single query as before; with a database per
+     * clinic, the other clinics' accounts are found too.
+     *
+     * @param  callable(): \Illuminate\Support\Collection  $query
+     */
+    private function acrossClinicDatabases(callable $query): \Illuminate\Support\Collection
+    {
+        $merged = collect();
+        foreach (app(\App\Services\Tenancy\TenantManager::class)->forEachDatabase(fn () => $query()) as $rows) {
+            if ($rows instanceof \Illuminate\Support\Collection) {
+                $merged = $merged->concat($rows->all());
+            }
+        }
+
+        return $merged->values();
+    }
+
     public function generateQrToken(Clinic $clinic): string
     {
         if ($clinic->app_type !== 'workspace') {
@@ -78,7 +97,9 @@ class WorkspaceService
             $clinic->refresh();
         }
 
-        $deepLink = "myclinicapp://join-workspace?token={$clinic->workspace_qr_token}";
+        // The app is registered for dlinic:// links, and refuses links that carry a "token":
+        // the QR carries the clinic's short code (the same code patients can type by hand).
+        $deepLink = 'dlinic://join-workspace?code='.rawurlencode((string) $clinic->workspace_short_code);
 
         return QrCodeSvgGenerator::generate($deepLink, 300);
     }
@@ -124,10 +145,10 @@ class WorkspaceService
      */
     public function findStaffAcrossWorkspaces(string $phone): \Illuminate\Support\Collection
     {
-        $staffMembers = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+        $staffMembers = $this->acrossClinicDatabases(fn () => ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
             ->where('phone', $phone)
             ->where('is_active', true)
-            ->get();
+            ->get());
 
         if ($staffMembers->isEmpty()) {
             return collect();
@@ -163,10 +184,10 @@ class WorkspaceService
     {
         // 1. Staff / Doctor user
         if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
-            $staffRecords = ClinicStaff::withoutGlobalScopes()
+            $staffRecords = $this->acrossClinicDatabases(fn () => ClinicStaff::withoutGlobalScopes()
                 ->where('phone', $patient->phone)
                 ->where('is_active', true)
-                ->get();
+                ->get());
 
             $clinicIds = $staffRecords->pluck('clinic_id')->filter()->unique()->all();
             if (empty($clinicIds)) {
@@ -220,9 +241,9 @@ class WorkspaceService
         }
 
         // 1. Fetch patient records from the tenant database
-        $patientRecords = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+        $patientRecords = $this->acrossClinicDatabases(fn () => Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
             ->where('global_profile_id', $globalProfileId)
-            ->get();
+            ->get());
 
         $clinicIds = $patientRecords->pluck('clinic_id')->filter()->unique()->all();
 
@@ -265,11 +286,11 @@ class WorkspaceService
     {
         // 1. Staff / Doctor switch
         if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
-            $targetStaffRecord = ClinicStaff::withoutGlobalScopes()
+            $targetStaffRecord = $this->acrossClinicDatabases(fn () => ClinicStaff::withoutGlobalScopes()
                 ->where('phone', $patient->phone)
                 ->where('clinic_id', $targetClinicId)
                 ->where('is_active', true)
-                ->first();
+                ->get())->first();
 
             if (! $targetStaffRecord) {
                 throw ValidationException::withMessages([
@@ -379,10 +400,10 @@ class WorkspaceService
             ]);
         }
 
-        $targetPatientRecord = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+        $targetPatientRecord = $this->acrossClinicDatabases(fn () => Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
             ->where('global_profile_id', $globalProfileId)
             ->where('clinic_id', $targetClinicId)
-            ->first();
+            ->get())->first();
 
         if (! $targetPatientRecord) {
             throw ValidationException::withMessages([
@@ -400,13 +421,14 @@ class WorkspaceService
         // Add clinic ability to current active token if missing and switch tokenable_id to target clinic
         $currentToken = $patient->currentAccessToken();
         if ($currentToken) {
-            $abilities = $currentToken->abilities ?? [];
-            $clinicAbility = "clinic:{$clinic->id}";
-
-            if (! in_array($clinicAbility, $abilities, true)) {
-                $abilities[] = $clinicAbility;
-                $currentToken->abilities = $abilities;
-            }
+            // The token works for one clinic at a time: the previous clinic's ability is dropped,
+            // like the staff switch above, so switching never piles up access to several clinics.
+            $abilities = array_values(array_filter(
+                (array) ($currentToken->abilities ?? []),
+                fn ($ability) => ! is_string($ability) || ! str_starts_with($ability, 'clinic:')
+            ));
+            $abilities[] = "clinic:{$clinic->id}";
+            $currentToken->abilities = $abilities;
 
             // Switch the active tokenable so future requests automatically resolve to this clinic's patient record
             $currentToken->tokenable_type = $targetPatientRecord->getMorphClass();
@@ -536,9 +558,9 @@ class WorkspaceService
             ]);
         }
 
-        $patientRecords = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+        $patientRecords = $this->acrossClinicDatabases(fn () => Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
             ->where('global_profile_id', $globalProfileId)
-            ->get();
+            ->get());
 
         if ($patientRecords->isEmpty()) {
             throw ValidationException::withMessages([

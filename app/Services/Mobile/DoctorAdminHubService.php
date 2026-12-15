@@ -5333,7 +5333,7 @@ HTML;
                     ->update(['queue_status' => 'checked_in', 'checked_in_at' => now()]);
             }
             if ($appointmentId) {
-                \App\Jobs\SendBookingMessageToPatientJob::dispatchForNoAppPatient((int) $appointmentId);
+                \App\Jobs\SendBookingMessageToPatientJob::dispatchForNoAppPatient((int) $appointmentId, (int) $clinic->id);
             }
         }
 

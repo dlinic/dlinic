@@ -4351,5 +4351,18 @@
     "المدفوعات الإلكترونية": "Online payments",
     "ميزة الدفع الإلكتروني (Paymob) غير مفعلة حالياً في اشتراك العيادة. الدفع النقدي بالعيادة يظل متاحاً للمرضى.": "Online payment (Paymob) isn't enabled in the clinic's subscription. Patients can still pay cash at the clinic.",
     "ترقية الباقة أو تفعيل الميزة": "Upgrade the package or enable the feature",
-    "المفتاح التقني ثابت لأنه مرتبط برمجياً بالـ Middleware والـ Routes.": "The technical key is fixed because the code (middleware and routes) depends on it."
+    "المفتاح التقني ثابت لأنه مرتبط برمجياً بالـ Middleware والـ Routes.": "The technical key is fixed because the code (middleware and routes) depends on it.",
+    "تفعيل ميزة إضافية للعيادة": "Add-on feature activated for the clinic",
+    "تأكيد سداد اشتراك العيادة": "Clinic subscription payment confirmed",
+    "الباقة المعتمدة": "Subscribed package",
+    "من :start إلى :end": "From :start to :end",
+    "تأكيد الدفع وفاتورة الاشتراك :invoice | منصة Dlinic": "Payment confirmed – subscription invoice :invoice | Dlinic",
+    "فاتورة اشتراك منصة Dlinic رقم :number": "Dlinic subscription invoice no. :number",
+    "أهلاً د. :name،": "Hello Dr. :name,",
+    "تم استلام دفعتك بنجاح عبر بوابة الدفع الإلكتروني :gateway وتفعيل الخدمة الخاصة بعيادة :clinic.": "We received your payment through :gateway and activated the service for :clinic.",
+    "الفترة": "Period",
+    "المبلغ الصافي المدفوع": "Net amount paid",
+    "عرض وتحميل الفاتورة": "View and download the invoice",
+    "هذه رسالة آلية من منصة Dlinic — في حال وجود أي استفسار يرجى التواصل مع الدعم الفني.": "This is an automated message from Dlinic. For any questions, please contact support.",
+    "فشل تنفيذ مهمة في الخلفية": "A background task failed"
 }

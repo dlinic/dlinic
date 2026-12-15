@@ -34,6 +34,8 @@ Schedule::command('queue:work --queue='.\App\Support\Queues::BACKGROUND.' --slee
     ->name('queue-worker-background')->everyMinute()->withoutOverlapping(60)->runInBackground();
 // Nightly database backup (14 days kept; BACKUP_PATH / BACKUP_DISK in .env).
 Schedule::command('db:backup')->dailyAt('03:30')->onOneServer()->withoutOverlapping(120);
+// Nightly copy of uploaded files (R2 + local) and the app key files, next to the database backups.
+Schedule::command('files:backup')->dailyAt('03:50')->onOneServer()->withoutOverlapping(120);
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->onOneServer()->withoutOverlapping(30);
 Schedule::command('subscriptions:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
