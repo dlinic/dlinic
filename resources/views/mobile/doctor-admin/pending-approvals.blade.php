@@ -217,7 +217,7 @@
                             <!-- أزرار القرار الطبي والإداري -->
                             <div class="flex items-center gap-2">
                                 <button type="button"
-                                        data-on-click="openRejectModal({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}', '{{ $apt['booking_code'] }}')"
+                                        data-on-click="openRejectModal({{ $apt['id'] }}, {{ Js::from((string) ($apt['patient_name'])) }}, {{ Js::from((string) ($apt['booking_code'])) }})"
                                         class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-500/10 border border-rose-500/30 transition-all active:scale-95 cursor-pointer flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[15px]">close</span>
                                     <span>{{ __('رفض') }}</span>

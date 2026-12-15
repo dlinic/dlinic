@@ -1028,7 +1028,7 @@ class ChatService
             ]);
 
         if ($updated > 0) {
-            broadcast(new MessagesRead($conversation->id, $readerType));
+            broadcast(new MessagesRead($conversation->id, $readerType, (int) $conversation->clinic_id));
         }
     }
 

@@ -12,6 +12,11 @@ return [
     // Days of backups kept.
     'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
 
+    // Optional passphrase: when set, every database dump is encrypted (AES-256) before it is saved
+    // or copied offsite. Keep it OUTSIDE the server (password manager): without it a dump cannot be read.
+    // Decrypt: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in FILE.sql.gz.enc -pass env:BACKUP_ENCRYPTION_KEY | gunzip
+    'encryption_key' => env('BACKUP_ENCRYPTION_KEY', ''),
+
     // Optional filesystems.php disk that also receives each dump (offsite copy).
     'disk' => env('BACKUP_DISK', ''),
 

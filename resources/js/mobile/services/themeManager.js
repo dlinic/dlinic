@@ -118,6 +118,15 @@ export function applyClinicFont(fontName, saveToStorage = true) {
     const root = document.documentElement;
     const preset = FONT_PRESETS.find(f => f.id.toLowerCase() === fontName.toLowerCase());
     const familyValue = preset ? preset.family : (fontName.includes(',') ? fontName : `'${fontName}', sans-serif`);
+    // Cairo ships with the app. Another font a clinic picked is fetched only then (not on every page).
+    if (preset && preset.id !== 'Cairo' && typeof document !== 'undefined' && document.head
+        && !document.querySelector(`link[data-clinic-font="${preset.id}"]`)) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(preset.id).replace(/%20/g, '+')}:wght@400;500;600;700;800&display=swap`;
+        link.setAttribute('data-clinic-font', preset.id);
+        document.head.appendChild(link);
+    }
 
     root.style.setProperty('--clinic-font-family', familyValue);
     root.style.setProperty('--clinic-font-heading', familyValue);

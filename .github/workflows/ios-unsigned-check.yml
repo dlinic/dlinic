@@ -5,13 +5,7 @@ on:
   push:
     branches:
       - codex/ios-unsigned-check-20261206
-    paths:
-      - .github/workflows/ios-unsigned-check.yml
-      - .github/scripts/diagnose-ios-copy.php
-      - fastlane/clinic_ios_check.rb
-      - tests/fastlane/clinic_ios_check_test.rb
-      - config/nativephp.php
-      - tests/Feature/SyncNativeAndroidConfigTest.php
+      - ios-check
 
 permissions:
   contents: read
@@ -111,6 +105,12 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = 'Dlinic Clinic QA'
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = '1.2.3'
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = '7'
+          # iOS closes the app on first camera / microphone / photo use without these reasons.
+          for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
+            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist")"
+            test -n "$value" || { echo "Missing $key in the built app" >&2; exit 1; }
+            echo "$key: $value"
+          done
 
       - name: Compile the unsigned iPhone simulator app
         working-directory: project/nativephp/ios
@@ -158,3 +158,120 @@ jobs:
       - name: Report available disk space on failure
         if: failure()
         run: df -h "$RUNNER_TEMP"
+
+  dlinic-app:
+    # The Dlinic app itself (the patients' app, not a clinic's own app): its iPhone build must carry
+    # the camera, microphone and photo reasons too, and must open on a simulator.
+    name: Dlinic iPhone app on a simulator (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: project
+    env:
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: project
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, curl, dom, fileinfo, gd, mbstring, openssl, pdo_sqlite, sodium, sqlite3, xml, zip
+          coverage: none
+
+      - name: Prepare a Dlinic app environment
+        run: |
+          cp .env.example .env
+          {
+            echo 'APP_ENV=production'
+            echo 'APP_DEBUG=false'
+            echo "APP_KEY=$APP_KEY"
+            echo 'NATIVEPHP_APP_ID=com.dlinic.app'
+            echo 'DB_CONNECTION=sqlite'
+            echo 'DB_DATABASE=:memory:'
+            echo 'CACHE_STORE=array'
+            echo 'SESSION_DRIVER=array'
+            echo 'QUEUE_CONNECTION=sync'
+            echo 'TENANCY_MULTI_DATABASE=false'
+          } >> .env
+
+      - name: Install PHP dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Generate the NativePHP iOS project
+        run: |
+          php artisan native:install ios --no-interaction
+          test -d nativephp/ios/NativePHP.xcodeproj
+          # Written on its own after native:install (AppServiceProvider); checked here.
+          php artisan native:sync-ios-permissions --check
+
+      - name: Install iOS native dependencies
+        working-directory: project/nativephp/ios
+        run: pod install --repo-update
+
+      - name: Remove server-only link from the disposable checkout
+        run: |
+          if [ -L public/images/chat ]; then
+            rm public/images/chat
+          fi
+
+      - name: Prepare the Laravel bundle outside Xcode
+        env:
+          NATIVEPHP_XCODE_BUILD: '1'
+        run: php artisan native:build --release --no-interaction
+
+      - name: Compile the unsigned iPhone simulator app
+        working-directory: project/nativephp/ios
+        env:
+          NATIVEPHP_CLI_BUILD: '1'
+        run: |
+          xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP-simulator \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dlinic-app-simulator" \
+            CODE_SIGNING_ALLOWED=NO build
+          plist="$RUNNER_TEMP/dlinic-app-simulator/Build/Products/Debug-iphonesimulator/NativePHP-simulator.app/Info.plist"
+          for key in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
+            value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist")"
+            test -n "$value" || { echo "Missing $key in the built Dlinic app" >&2; exit 1; }
+            echo "$key: $value"
+          done
+
+      - name: Install and start the Dlinic app on a simulator
+        run: |
+          simulator="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[d for runtime,values in data["devices"].items() if "iOS" in runtime for d in values if d.get("isAvailable") and d["name"].startswith("iPhone")]; assert devices, "No iPhone simulator is available"; print(devices[-1]["udid"])')"
+          xcrun simctl boot "$simulator" || true
+          xcrun simctl bootstatus "$simulator" -b
+          app="$RUNNER_TEMP/dlinic-app-simulator/Build/Products/Debug-iphonesimulator/NativePHP-simulator.app"
+          test -d "$app"
+          xcrun simctl install "$simulator" "$app"
+          bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+          launch="$(xcrun simctl launch "$simulator" "$bundle")"
+          printf '%s\n' "$launch"
+          pid="${launch##*: }"
+          case "$pid" in ''|*[!0-9]*) echo 'Simulator did not return an app process ID.' >&2; exit 1;; esac
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo 'The Dlinic app exited right after launch.' >&2
+            xcrun simctl spawn "$simulator" log show --last 2m --style compact --predicate 'process == "NativePHP-simulator"' | tail -n 60 || true
+            exit 1
+          fi
+          sleep 30
+          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/dlinic-ios-app.png"
+          xcrun simctl spawn "$simulator" log show --last 5m --style compact \
+            --predicate 'process CONTAINS[c] "NativePHP"' > "$RUNNER_TEMP/dlinic-ios-app.log" || true
+
+      - name: Save the Dlinic app screen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dlinic-ios-app-screen
+          path: |
+            ${{ runner.temp }}/dlinic-ios-app.png
+            ${{ runner.temp }}/dlinic-ios-app.log
+          retention-days: 3
+          if-no-files-found: warn

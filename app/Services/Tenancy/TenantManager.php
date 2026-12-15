@@ -49,6 +49,9 @@ class TenantManager
 
     protected bool $readOnlyClinicContext = false;
 
+    /** Set by forEachDatabaseReadOnly(): reads take no database lock. */
+    protected bool $skipDatabaseLock = false;
+
     /**
      * Tracked connection object IDs that already have the write-freeze guard attached.
      *
@@ -374,6 +377,18 @@ class TenantManager
         return $this->forEachDatabaseWithReport($callback, $databases, $continueOnError)['results'];
     }
 
+    /** Lookup sweep (listings, finding accounts): takes no database lock. Only for reads. */
+    public function forEachDatabaseReadOnly(callable $callback, ?array $databases = null): array
+    {
+        $previousSkip = $this->skipDatabaseLock;
+        $this->skipDatabaseLock = true;
+        try {
+            return $this->forEachDatabaseWithReport($callback, $databases)['results'];
+        } finally {
+            $this->skipDatabaseLock = $previousSkip;
+        }
+    }
+
     /**
      * Execute a callback against every distinct tenant database and report succeeded/failed databases.
      *
@@ -581,6 +596,20 @@ class TenantManager
         return $this->runInDatabase($this->getDefaultTenantDatabaseName(), $callback);
     }
 
+    /**
+     * Like runForClinicId(), but alongside the clinic's requests and other jobs (a shared lease):
+     * only a database move or deletion waits for it. For queued jobs and per-clinic reminders,
+     * which used to hold the whole clinic while sending notifications.
+     */
+    public function runForClinicIdShared(?int $clinicId, callable $callback): mixed
+    {
+        if ($clinicId) {
+            return app(ClinicOperationLock::class)->runShared($clinicId, fn () => $this->runForClinicIdWithLock($clinicId, $callback));
+        }
+
+        return $this->runInDatabase($this->getDefaultTenantDatabaseName(), $callback);
+    }
+
     private function runForClinicIdWithLock(?int $clinicId, callable $callback): mixed
     {
         $previousScope = $this->activeClinicIdScope;
@@ -733,7 +762,7 @@ class TenantManager
      */
     public function runInDatabase(string $databaseName, callable $callback): mixed
     {
-        if ($this->activeClinicIdScope === null && ! $this->inMigrationContext) {
+        if ($this->activeClinicIdScope === null && ! $this->inMigrationContext && ! $this->skipDatabaseLock) {
             return app(ClinicOperationLock::class)->runForDatabase($databaseName, fn () => $this->runInDatabaseWithLock($databaseName, $callback));
         }
 

@@ -84,12 +84,12 @@
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" data-on-click="openEditPermissionsModal('{{ $member['id'] ?? 0 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="{{ __('تعديل الصلاحيات') }}">
+                            <button type="button" data-on-click="openEditPermissionsModal({{ Js::from((string) ($member['id'] ?? 0)) }})" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="{{ __('تعديل الصلاحيات') }}">
                                 <span class="material-symbols-outlined text-[14px]">shield_person</span>
                                 <span>{{ __('الصلاحيات') }}</span>
                             </button>
 
-                            <button type="button" data-on-click="openEditStaffModal('{{ $member['id'] ?? 0 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل بيانات الموظف') }}">
+                            <button type="button" data-on-click="openEditStaffModal({{ Js::from((string) ($member['id'] ?? 0)) }})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل بيانات الموظف') }}">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>{{ __('تعديل') }}</span>
                             </button>

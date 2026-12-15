@@ -2095,6 +2095,11 @@ HTML;
         Cache::forget("api_clinic_app_config_{$clinic->id}");
         Cache::forget("api_clinic_app_config_{$clinic->id}_0");
         Cache::forget("api_clinic_app_config_{$clinic->id}_1");
+        // The app config is cached per language too.
+        foreach (['ar', 'en'] as $cacheLocale) {
+            Cache::forget("api_clinic_app_config_{$clinic->id}_0_{$cacheLocale}");
+            Cache::forget("api_clinic_app_config_{$clinic->id}_1_{$cacheLocale}");
+        }
         if (! empty($clinic->slug)) {
             Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
         }
@@ -2108,7 +2113,7 @@ HTML;
                 'app_name_en' => $clinicApp?->app_name_en,
                 'store_description_en' => $clinicApp?->store_description_en,
                 'store_keywords_en' => $clinicApp?->store_keywords_en,
-                'logo_url' => $clinic->logo ? asset('storage/'.ltrim($clinic->logo, '/')) : null,
+                'logo_url' => $clinic->logo_url ? asset($clinic->logo_url) : null,
             ],
         ];
     }
@@ -2406,6 +2411,11 @@ HTML;
                 Cache::forget("api_clinic_app_config_{$clinic->id}");
                 Cache::forget("api_clinic_app_config_{$clinic->id}_0");
                 Cache::forget("api_clinic_app_config_{$clinic->id}_1");
+                // The app config is cached per language too.
+                foreach (['ar', 'en'] as $cacheLocale) {
+                    Cache::forget("api_clinic_app_config_{$clinic->id}_0_{$cacheLocale}");
+                    Cache::forget("api_clinic_app_config_{$clinic->id}_1_{$cacheLocale}");
+                }
                 if (! empty($clinic->slug)) {
                     Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
                 }

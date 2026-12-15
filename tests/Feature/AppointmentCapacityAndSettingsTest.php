@@ -798,6 +798,36 @@ class AppointmentCapacityAndSettingsTest extends TestCase
     }
 
     /** Patients can only book a service the clinic has priced. */
+    public function test_a_booking_moved_onto_a_day_the_doctor_already_started_gets_the_next_number(): void
+    {
+        $started = now()->addDays(3)->toDateString();
+        $other = now()->addDays(4)->toDateString();
+        $make = fn (string $day, string $start) => Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => $day,
+            'start_time' => $start,
+            'end_time' => $start,
+            'status' => 'confirmed',
+        ]);
+
+        $first = $make($started, '09:00:00');
+        $make($started, '10:00:00');
+        $first->update(['queue_status' => 'in_consultation', 'called_in_at' => now()]);
+        $moving = $make($other, '08:00:00');
+        $this->assertSame(1, (int) $moving->fresh()->queue_number);
+
+        // Number 1 is taken on the started day: the moved booking goes to the end (3), never a second 1.
+        $moving->update(['appointment_date' => $started]);
+
+        $numbers = Appointment::withoutGlobalScopes()->where('appointment_date', $started)
+            ->orderBy('queue_number')->pluck('queue_number')->map(fn ($n) => (int) $n)->all();
+        $this->assertSame([1, 2, 3], $numbers);
+        $this->assertSame(3, (int) $moving->fresh()->queue_number);
+    }
+
     public function test_follow_up_price_is_known_before_booking_and_charged_instead_of_the_service_price(): void
     {
         \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(

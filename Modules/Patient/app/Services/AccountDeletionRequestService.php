@@ -162,6 +162,20 @@ class AccountDeletionRequestService
             $profile = \Modules\Auth\Models\PatientGlobalProfile::query()->find($profileId);
             if ($profile) {
                 $profile->tokens()->delete();
+                // No clinic file is left: the sign-in identity itself is wiped too
+                // (name, phone, email, password, national ID).
+                $profile->forceFill([
+                    'name' => "حساب محذوف #{$profileId}",
+                    'phone' => "deleted_{$profileId}_".now()->format('YmdHis'),
+                    'email' => null,
+                    'password' => null,
+                    'birth_date' => null,
+                    'age' => null,
+                    'gender' => null,
+                    'phone_verified_at' => null,
+                ]);
+                $profile->setIdentityDocument(null, null);
+                $profile->save();
             }
         }
     }
@@ -368,7 +382,10 @@ class AccountDeletionRequestService
             'phone_verified_at' => null,
             'remember_token' => null,
             'global_profile_id' => null,
-        ])->save();
+        ]);
+        // The national ID / passport number goes with the rest of the personal data.
+        $patient->setIdentityDocument(null, null);
+        $patient->save();
 
         $patient->delete();
     }

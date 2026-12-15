@@ -28,7 +28,8 @@ class DatabaseBackupCommand extends Command
         $dir = $base.'/'.now()->format('Y-m-d');
         File::ensureDirectoryExists($dir, 0700);
 
-        $central = config('database.connections.mysql');
+        // The central database is the one the Clinic model lives on (not necessarily named "mysql").
+        $central = config('database.connections.'.((new \App\Models\Clinic)->getConnectionName() ?: config('database.default')));
         $tenantConfig = config('database.connections.tenant') ?: $central;
         $targets = [(string) $central['database'] => $central];
         foreach ($tenants->getDistinctDatabases() as $database) {
@@ -40,10 +41,14 @@ class DatabaseBackupCommand extends Command
             if ($database === '' || ($connection['driver'] ?? 'mysql') !== 'mysql' && ($connection['driver'] ?? '') !== 'mariadb') {
                 continue;
             }
-            $file = $dir.'/'.$database.'_'.now()->format('His').'.sql.gz';
+            $file = $dir.'/'.$database.'_'.now()->format('His').'.sql.gz'.($this->passphrase() !== '' ? '.enc' : '');
             if ($this->dump($connection, $database, $file)) {
                 $this->info("OK {$database} (".round(filesize($file) / 1024).' KB)');
-                $this->copyOffsite($file);
+                if (! $this->copyOffsite($file)) {
+                    // The local copy exists, but a backup that never left the server does not count.
+                    $failed++;
+                    $this->error("OFFSITE COPY FAILED {$database}");
+                }
             } else {
                 $failed++;
                 @unlink($file);
@@ -53,6 +58,10 @@ class DatabaseBackupCommand extends Command
         }
 
         $this->prune($base, (int) ($this->option('keep') ?: config('backup.keep_days', 14)));
+
+        if ($failed > 0) {
+            $this->alertAdmins($failed);
+        }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
@@ -68,8 +77,14 @@ class DatabaseBackupCommand extends Command
             '--default-character-set=utf8mb4',
             $database,
         ];
-        $command = implode(' ', array_map('escapeshellarg', $args)).' | gzip -c > '.escapeshellarg($file);
-        $process = new Process(['bash', '-o', 'pipefail', '-c', $command], null, ['MYSQL_PWD' => (string) ($connection['password'] ?? '')], null, 3600);
+        $encrypt = $this->passphrase() !== '';
+        $command = implode(' ', array_map('escapeshellarg', $args)).' | gzip -c'
+            .($encrypt ? ' | '.self::OPENSSL.' -salt -pass env:DLINIC_BACKUP_KEY' : '')
+            .' > '.escapeshellarg($file);
+        $process = new Process(['bash', '-o', 'pipefail', '-c', $command], null, [
+            'MYSQL_PWD' => (string) ($connection['password'] ?? ''),
+            'DLINIC_BACKUP_KEY' => $this->passphrase(),
+        ], null, 3600);
         $process->run();
         if (! $process->isSuccessful() || ! is_file($file) || filesize($file) < 100) {
             Log::error('[db:backup] mysqldump error', ['database' => $database, 'error' => mb_substr($process->getErrorOutput(), 0, 500)]);
@@ -79,16 +94,26 @@ class DatabaseBackupCommand extends Command
         @chmod($file, 0600);
 
         // A finished dump ends with "-- Dump completed".
-        $tail = (string) shell_exec('gzip -dc '.escapeshellarg($file).' | tail -c 200');
+        $read = new Process(['bash', '-c', ($encrypt ? self::OPENSSL.' -d -pass env:DLINIC_BACKUP_KEY -in '.escapeshellarg($file).' | gzip -dc' : 'gzip -dc '.escapeshellarg($file)).' | tail -c 200'],
+            null, ['DLINIC_BACKUP_KEY' => $this->passphrase()], null, 3600);
+        $read->run();
+        $tail = $read->getOutput();
 
         return str_contains($tail, 'Dump completed');
     }
 
-    private function copyOffsite(string $file): void
+    private const OPENSSL = 'openssl enc -aes-256-cbc -pbkdf2 -iter 200000';
+
+    private function passphrase(): string
+    {
+        return (string) config('backup.encryption_key', '');
+    }
+
+    private function copyOffsite(string $file): bool
     {
         $disk = (string) config('backup.disk', '');
         if ($disk === '') {
-            return;
+            return true; // no offsite copy configured
         }
         try {
             $stream = fopen($file, 'r');
@@ -96,8 +121,33 @@ class DatabaseBackupCommand extends Command
             if (is_resource($stream)) {
                 fclose($stream);
             }
+
+            return true;
         } catch (\Throwable $e) {
             Log::error('[db:backup] offsite copy failed', ['disk' => $disk, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** Tell the platform admins on their panel (once a day at most). */
+    private function alertAdmins(int $failed): void
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Cache::add('admin-alert:db-backup-failed:'.now()->toDateString(), 1, 86400)) {
+                return;
+            }
+            app(\Modules\Notification\Services\AdminNotificationService::class)->sendToAdmins(
+                title: 'فشل النسخ الاحتياطي لقاعدة البيانات',
+                message: "تعذر عمل أو رفع {$failed} نسخة احتياطية الليلة. راجع سجل السيرفر (db:backup).",
+                url: null,
+                icon: 'error',
+                color: 'danger',
+                type: 'general',
+                extra: ['command' => 'db:backup', 'failed' => $failed]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('[db:backup] admin alert not sent: '.$e->getMessage());
         }
     }
 

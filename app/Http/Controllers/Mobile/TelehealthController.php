@@ -623,7 +623,9 @@ class TelehealthController extends Controller
         }
         $disposition = ($safeInline && $request->boolean('inline')) ? 'inline' : 'attachment';
 
-        return \Illuminate\Support\Facades\Storage::disk($disk)->response(
+        return \App\Support\RangedFileResponse::make(
+            $request,
+            $disk,
             $message->attachment_path,
             $fileName,
             [

@@ -31,6 +31,10 @@ class SecurityHeaders
         if (app()->bound('view')) {
             app('view')->share('cspNonce', $nonce);
         }
+        // PHPFlasher (admin toasts) uses these for its own scripts and styles; without them it makes up
+        // another nonce that this policy does not allow, and every admin toast is blocked.
+        $request->headers->set('X-PHPFlasher-Script-Nonce', $nonce);
+        $request->headers->set('X-PHPFlasher-Style-Nonce', $nonce);
 
         $response = $next($request);
 
@@ -68,7 +72,8 @@ class SecurityHeaders
                 // Videos and voice notes come from the file storage; calls use the camera stream.
                 "media-src 'self' data: blob: mediastream: https:",
                 "connect-src 'self' ws: wss: https:",
-                "frame-src 'self' {$paymob}",
+                // Google Maps: the branch location map.
+                "frame-src 'self' {$paymob} https://maps.google.com https://www.google.com",
                 "worker-src 'self' blob:",
                 "manifest-src 'self'",
                 "frame-ancestors 'self'",

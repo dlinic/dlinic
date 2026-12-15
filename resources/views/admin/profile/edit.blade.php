@@ -366,7 +366,7 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <form action="{{ route('admin.profile.two-factor.disable') }}" method="POST" class="border rounded p-3 h-100" data-on-submit="return confirm('{{ __('admin.two_factor.disable_confirm') }}');">
+                            <form action="{{ route('admin.profile.two-factor.disable') }}" method="POST" class="border rounded p-3 h-100" data-on-submit="return confirm({{ Js::from((string) (__('admin.two_factor.disable_confirm'))) }});">
                                 @csrf
                                 @method('DELETE')
                                 <h6 class="font-weight-bold text-danger mb-2">{{ __('admin.two_factor.disable_title') }}</h6>

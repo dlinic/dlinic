@@ -168,7 +168,8 @@ class LandingPageService
     public static function isLandingEnabled(): bool
     {
         try {
-            if (! Schema::connection((new PlatformSetting())->getConnectionName())->hasTable('platform_settings')) {
+            // Remembered answer: this runs on every visit to the landing page.
+            if (! \App\Support\TableCheck::exists('platform_settings')) {
                 return true;
             }
             $val = PlatformSetting::get('landing_enabled', '1');

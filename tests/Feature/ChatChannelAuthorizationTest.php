@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Live chat (private-chat.{id}) must let the patient and the clinic's chat staff in.
+ * Live chat (private-clinic.{clinicId}.chat.{id}) must let the patient and the clinic's chat staff in.
  * /broadcasting/auth runs with no clinic context, which used to hide the conversation and
  * refuse everyone (403), so messages only showed up on the next page load.
  */
@@ -56,10 +56,10 @@ class ChatChannelAuthorizationTest extends TestCase
 
     private function authorize(object $user): mixed
     {
-        $callback = app(BroadcastManager::class)->driver()->getChannels()->get('chat.{conversationId}');
+        $callback = app(BroadcastManager::class)->driver()->getChannels()->get('clinic.{clinicId}.chat.{conversationId}');
         $this->assertNotNull($callback, 'chat channel is registered');
 
-        return $callback($user, $this->conversation->id);
+        return $callback($user, (int) $this->clinic->id, $this->conversation->id);
     }
 
     public function test_patient_owner_is_let_in_without_clinic_context(): void
@@ -83,5 +83,28 @@ class ChatChannelAuthorizationTest extends TestCase
         ]);
 
         $this->assertFalse((bool) $this->authorize($other));
+    }
+
+    public function test_inbox_shows_the_last_message_as_text_not_ciphertext(): void
+    {
+        \Modules\Chat\Models\ChatMessage::create([
+            'chat_conversation_id' => $this->conversation->id,
+            'sender_type' => 'patient',
+            'sender_id' => $this->patient->id,
+            'message' => 'مرحبا يا دكتور',
+        ]);
+
+        $row = ChatConversation::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->select('chat_conversations.*')->withLastMessage()->find($this->conversation->id);
+
+        $this->assertSame('مرحبا يا دكتور', $row->last_message_text);
+    }
+
+    public function test_the_same_conversation_number_of_another_clinic_is_refused(): void
+    {
+        $callback = app(BroadcastManager::class)->driver()->getChannels()->get('clinic.{clinicId}.chat.{conversationId}');
+
+        // The patient asks for their conversation number under a clinic they do not belong to.
+        $this->assertFalse((bool) $callback($this->patient, (int) $this->clinic->id + 999, $this->conversation->id));
     }
 }

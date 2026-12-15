@@ -195,7 +195,7 @@ class ScheduleManagementService
 
         $query = Appointment::withoutGlobalScopes()
             ->where('branch_id', $branchId)
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', \App\Support\DayValue::of($date))
             ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->with(['patient', 'branch']);
@@ -260,7 +260,8 @@ class ScheduleManagementService
                 $message = __('نعتذر منك، تقرر إغلاق العيادة ليوم (:date) نظراً لـ (:reason). تم إلغاء موعدك تلقائياً ونرجو منك الضغط لإعادة الجدولة.', ['date' => $formattedDate, 'reason' => $reason]);
                 $actionLabel = __('إعادة الجدولة');
                 unset($localeGuard);
-                $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
+                // The booking is cancelled, so it cannot be moved: open a new booking at the same branch.
+                $actionUrl = '/mobile/booking'.($appointment->branch_id ? '?branch_id='.(int) $appointment->branch_id : '');
 
                 if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                     try {

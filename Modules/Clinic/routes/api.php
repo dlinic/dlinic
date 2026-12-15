@@ -84,7 +84,8 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     });
 
     // 5. Clinic Video Settings - Update (Doctor or Staff with manage_branch_schedule, manage_clinic_settings)
-    Route::middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')->group(function () {
+    // Turning online consultations on needs the feature in the clinic's plan.
+    Route::middleware(['staff.permission:manage_branch_schedule,manage_clinic_settings', 'clinic.feature:video-consultations'])->group(function () {
         Route::match(['put', 'post'], '/v1/clinic/video-settings', [ClinicVideoSettingController::class, 'update'])->name('api.v1.clinic.video-settings.update');
         Route::match(['put', 'post'], '/v1/doctor/video-settings', [ClinicVideoSettingController::class, 'update'])->name('api.v1.doctor.video-settings.update');
     });

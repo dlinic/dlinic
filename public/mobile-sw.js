@@ -9,7 +9,7 @@
  * worker serves from the phone.
  */
 
-const VERSION = 'dlinic-offline-v2';
+const VERSION = 'dlinic-offline-v3';
 // Worker revision: 3 (only the offline page's own files, from the browser cache).
 const OFFLINE_PATH = '/mobile/offline';
 // Marks this worker's own requests as the app's (its requests lack the app's User-Agent).
@@ -31,7 +31,7 @@ async function cacheOfflinePage() {
     await cache.put(OFFLINE_PATH, response);
 
     // The page lists the files it needs to open with no internet.
-    const match = html.match(/<script type="application\/json" id="offline-precache">([\s\S]*?)<\/script>/);
+    const match = html.match(/<script\b[^>]*\bid="offline-precache"[^>]*>([\s\S]*?)<\/script>/);
     let files = [];
     try { files = match ? JSON.parse(match[1]) : []; } catch (_) { files = []; }
     const fonts = (html.match(/https:\/\/fonts\.googleapis\.com\/css2\?[^"']+/g) || []).map(u => u.replace(/&amp;/g, '&'));

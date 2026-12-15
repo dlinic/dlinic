@@ -100,13 +100,16 @@ class ClinicPatientService
             }
         }
 
-        $patientsData = collect($paginated->items())->map(function (Patient $patient) use ($latestAppointments) {
+        // Patient notes hold medical details (allergies, chronic conditions): only for staff
+        // allowed to see the medical record.
+        $canSeeMedical = $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY);
+        $patientsData = collect($paginated->items())->map(function (Patient $patient) use ($latestAppointments, $canSeeMedical) {
             return [
                 'id' => $patient->id,
                 'name' => $patient->name,
                 'phone' => $patient->phone,
                 'email' => $patient->email,
-                'notes' => $patient->notes,
+                'notes' => $canSeeMedical ? $patient->notes : null,
                 'is_phone_verified' => ! is_null($patient->phone_verified_at),
                 'total_appointments' => (int) $patient->appointments_count,
                 'last_appointment' => $latestAppointments[$patient->id] ?? null,
@@ -135,6 +138,7 @@ class ClinicPatientService
      */
     public function getPatientFile(ClinicStaff $staff, int $patientId): array
     {
+        $canSeeMedical = $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY);
         $clinicId = (int) $staff->clinic_id;
 
         /** @var Patient|null $patient */
@@ -186,7 +190,7 @@ class ClinicPatientService
             ? Carbon::parse($lastCompleted->appointment_date)->format('Y-m-d')
             : null;
 
-        $formattedAppointments = $appointments->map(function (Appointment $appt) {
+        $formattedAppointments = $appointments->map(function (Appointment $appt) use ($canSeeMedical) {
             return [
                 'id' => $appt->id,
                 'booking_code' => $appt->booking_code,
@@ -195,7 +199,7 @@ class ClinicPatientService
                 'end_time' => $appt->end_time ? substr((string) $appt->end_time, 0, 5) : null,
                 'status' => $appt->status,
                 'status_label' => __($this->statusLabels[$appt->status] ?? $appt->status),
-                'notes' => $appt->notes,
+                'notes' => $canSeeMedical ? $appt->notes : null,
                 'rejection_reason' => $appt->rejection_reason,
                 'branch' => $appt->branch ? [
                     'id' => $appt->branch->id,
@@ -219,7 +223,7 @@ class ClinicPatientService
                     'name' => $patient->name,
                     'phone' => $patient->phone,
                     'email' => $patient->email,
-                    'notes' => $patient->notes,
+                    'notes' => $canSeeMedical ? $patient->notes : null,
                     'is_phone_verified' => ! is_null($patient->phone_verified_at),
                     'phone_verified_at' => $patient->phone_verified_at?->toIso8601String(),
                     'is_workspace_patient' => ! is_null($patient->global_profile_id),
@@ -284,8 +288,17 @@ class ClinicPatientService
         if (array_key_exists('email', $data)) {
             $patient->email = ! empty($data['email']) ? trim((string) $data['email']) : null;
         }
-        if (array_key_exists('notes', $data)) {
-            $patient->notes = ! empty($data['notes']) ? trim((string) $data['notes']) : null;
+        // notes is the medical JSON (allergies, conditions, ...): a text note is kept under its own key
+        // instead of replacing it, and only staff allowed to see the medical record may change it.
+        if (array_key_exists('notes', $data) && $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY)) {
+            $current = is_array($patient->notes) ? $patient->notes : [];
+            $text = trim((string) ($data['notes'] ?? ''));
+            if ($text === '') {
+                unset($current['general_note']);
+            } else {
+                $current['general_note'] = $text;
+            }
+            $patient->notes = $current ?: null;
         }
 
         $patient->save();
@@ -300,7 +313,8 @@ class ClinicPatientService
                 'name' => $patient->name,
                 'phone' => $patient->phone,
                 'email' => $patient->email,
-                'notes' => $patient->notes,
+                // The medical notes go back only to staff allowed to see them.
+                'notes' => $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY) ? $patient->notes : null,
                 'updated_at' => $patient->updated_at?->toIso8601String(),
             ],
         ];

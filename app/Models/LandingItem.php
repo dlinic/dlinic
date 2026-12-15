@@ -60,6 +60,8 @@ class LandingItem extends Model
     public static function forgetCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+        // The landing page reads its items from the page payload cache.
+        Cache::forget(\App\Services\LandingPageService::CACHE_KEY_PAYLOAD);
     }
 
     public function scopeActive(Builder $query): Builder

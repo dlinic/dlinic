@@ -90,7 +90,7 @@ class VideoCallScheduleService
                 ->where('consultation_type', 'video_call')
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
-                ->whereDate('appointment_date', '>=', Carbon::today()->toDateString())
+                ->where('appointment_date', '>=', \App\Support\DayValue::of(Carbon::today()->toDateString()))
                 ->get(['appointment_date'])
                 ->first(fn ($appointment) => $closedDays->contains(strtolower(Carbon::parse($appointment->appointment_date)->englishDayOfWeek)));
             if ($upcoming) {
@@ -128,6 +128,10 @@ class VideoCallScheduleService
         $carbonDate = Carbon::parse($date);
         $dayName = strtolower($carbonDate->englishDayOfWeek);
 
+        if ($this->doctorIsOff($clinicId, $clinicStaffId, $date)) {
+            return [];
+        }
+
         $schedules = VideoCallSchedule::where('clinic_id', $clinicId)
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->where('day_of_week', $dayName)
@@ -148,7 +152,7 @@ class VideoCallScheduleService
         if (class_exists(Appointment::class) && \App\Support\TableCheck::exists('appointments')) {
             $existingAppointments = Appointment::where('clinic_id', $clinicId)
                 ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->whereDate('appointment_date', $date)
+                ->where('appointment_date', \App\Support\DayValue::of($date))
                 ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                 ->get(['start_time', 'end_time']);
         }
@@ -207,6 +211,11 @@ class VideoCallScheduleService
         $carbonDate = Carbon::parse($date);
         $dayName = strtolower($carbonDate->englishDayOfWeek);
 
+        // 0. Not on a day the doctor took off.
+        if ($this->doctorIsOff($clinicId, $clinicStaffId, $date)) {
+            return false;
+        }
+
         // 1. Must be within doctor's active online schedule
         $inSchedule = VideoCallSchedule::where('clinic_id', $clinicId)
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
@@ -225,6 +234,7 @@ class VideoCallScheduleService
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->whereDate('call_date', $date)
             ->activeSlotLocks()
+            ->when($excludeAppointmentId, fn($q) => $q->where(fn($w) => $w->whereNull('appointment_id')->orWhere('appointment_id', '!=', $excludeAppointmentId)))
             ->where('start_time', '<', $formattedEnd)
             ->where('end_time', '>', $formattedStart)
             ->exists();
@@ -238,7 +248,7 @@ class VideoCallScheduleService
             $appointmentClash = Appointment::where('clinic_id', $clinicId)
                 ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->when($excludeAppointmentId, fn($q) => $q->where('id', '!=', $excludeAppointmentId))
-                ->whereDate('appointment_date', $date)
+                ->where('appointment_date', \App\Support\DayValue::of($date))
                 ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                 ->where('start_time', '<', $formattedEnd)
                 ->where('end_time', '>', $formattedStart)
@@ -250,5 +260,20 @@ class VideoCallScheduleService
         }
 
         return true;
+    }
+
+    /** A day off the doctor set (a closed day in the schedule exceptions) also has no online calls. */
+    private function doctorIsOff(int $clinicId, ?int $clinicStaffId, string $date): bool
+    {
+        if (! $clinicStaffId || ! \App\Support\TableCheck::exists('schedule_exceptions')) {
+            return false;
+        }
+
+        return \Modules\Appointment\Models\ScheduleException::query()
+            ->where('clinic_id', $clinicId)
+            ->where('clinic_staff_id', $clinicStaffId)
+            ->where('date', \App\Support\DayValue::of($date))
+            ->where('is_closed', true)
+            ->exists();
     }
 }

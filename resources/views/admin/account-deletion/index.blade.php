@@ -65,7 +65,7 @@
                                         @can('admin.account-deletion-requests.complete')<option value="complete">{{ __('admin.account_deletion.action_complete') }}</option>@endcan
                                         @can('admin.account-deletion-requests.reject')<option value="reject">{{ __('admin.account_deletion.action_reject') }}</option>@endcan
                                     </select>
-                                    <button class="btn btn-sm btn-primary" data-on-click="return confirm('{{ __('admin.account_deletion.confirm_update') }}')">{{ __('admin.account_deletion.execute_btn') }}</button>
+                                    <button class="btn btn-sm btn-primary" data-on-click="return confirm({{ Js::from((string) (__('admin.account_deletion.confirm_update'))) }})">{{ __('admin.account_deletion.execute_btn') }}</button>
                                 </form>@endadminRoute
                             @endif
                         </td>

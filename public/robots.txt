@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /mobile
+Disallow: /api
+Disallow: /login
+Disallow: /broadcasting
+
+Sitemap: https://dlinic.tech/sitemap.xml

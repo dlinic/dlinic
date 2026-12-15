@@ -201,7 +201,7 @@
                                                 <span class="material-symbols-outlined text-[18px]">play_circle</span>
                                             </a>
                                         @endif
-                                        <button type="button" data-on-click="confirmDeleteVideo({{ $video->id }}, '{{ addslashes($video->title ?: __('هذا الفيديو')) }}')" aria-label="{{ __('حذف الفيديو') }}" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الفيديو') }}">
+                                        <button type="button" data-on-click="confirmDeleteVideo({{ $video->id }}, {{ Js::from((string) ($video->title ?: __('هذا الفيديو'))) }})" aria-label="{{ __('حذف الفيديو') }}" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الفيديو') }}">
                                             <span class="material-symbols-outlined text-[18px]">delete</span>
                                         </button>
                                     </div>

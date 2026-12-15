@@ -1197,6 +1197,44 @@ class PaymobGateway implements PaymentGatewayInterface
         }
     }
 
+    /**
+     * The transaction of a Paymob order (the order number saved when checkout started). Used when
+     * Paymob's payment message never reached us, so the payment has no transaction number yet.
+     */
+    public function inquireTransactionByOrderId(string $orderId): ?array
+    {
+        $orderId = trim($orderId);
+        if (! ctype_digit($orderId) || $this->resolveMode() === null) {
+            return null;
+        }
+
+        $creds = $this->resolveActiveCredentials();
+        if (! $creds['valid'] || empty($creds['api_key'])) {
+            return null;
+        }
+
+        try {
+            $http = Http::timeout(10)->connectTimeout(5)->withoutRedirecting();
+            $authResponse = $http->post("{$this->baseUrl}/auth/tokens", ['api_key' => $creds['api_key']]);
+            $token = $authResponse->successful() ? $authResponse->json('token') : null;
+            if (! is_string($token) || trim($token) === '') {
+                return null;
+            }
+
+            $response = $http->post("{$this->baseUrl}/ecommerce/orders/transaction_inquiry", [
+                'auth_token' => $token,
+                'order_id' => (int) $orderId,
+            ]);
+            $payload = $response->successful() ? $response->json() : null;
+
+            return is_array($payload) ? $payload : null;
+        } catch (\Throwable $e) {
+            Log::warning('Paymob order inquiry exception', ['exception' => get_class($e)]);
+
+            return null;
+        }
+    }
+
     public function inquireTransaction(string $transactionId): ?array
     {
         $resolvedMode = $this->resolveMode();

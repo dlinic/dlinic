@@ -137,6 +137,25 @@ class BookingPaymentFixesTest extends TestCase
         $this->assertSame('ONCE', $second->fresh()->coupon_code);
     }
 
+    public function test_a_coupon_on_an_online_consultation_is_worked_out_from_the_consultation_fee(): void
+    {
+        \Illuminate\Support\Facades\DB::table('clinic_video_settings')->updateOrInsert(
+            ['clinic_id' => $this->clinic->id],
+            ['consultation_fee' => 500, 'is_enabled' => true, 'created_at' => now(), 'updated_at' => now()]
+        );
+        ClinicCoupon::create([
+            'clinic_id' => $this->clinic->id, 'code' => 'HALF', 'discount_type' => 'percentage',
+            'discount_value' => 50, 'is_active' => true, 'max_uses' => null, 'used_count' => 0,
+        ]);
+
+        $quote = app(\Modules\Appointment\Services\AppointmentCouponService::class)
+            ->quote($this->booking(['consultation_type' => 'video_call']), 'HALF');
+
+        // 50% of the 500 consultation fee, not of the 300 visit price (and never of zero).
+        $this->assertEquals(500, $quote['subtotal']);
+        $this->assertEquals(250, $quote['discount_amount']);
+    }
+
     public function test_a_phone_in_arabic_digits_is_read_as_english_digits(): void
     {
         $request = \App\Http\Requests\Mobile\StoreBookingRequest::create('/x', 'POST', ['patient_phone' => '٠١٠١٢٣٤٥٦٧٨']);

@@ -27,6 +27,11 @@ const BLOCKED = new Set([
     'eval', 'Function', 'constructor', '__proto__', 'prototype', 'setTimeout', 'setInterval',
     'execScript', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'srcdoc', 'write', 'writeln',
     'importScripts', 'createContextualFragment',
+    // No network calls, storage or navigation to an arbitrary address from markup: the screens
+    // only call their own functions (a quote slipping into stored text must not open these).
+    'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker', 'sendBeacon',
+    'postMessage', 'open', 'cookie', 'localStorage', 'sessionStorage', 'indexedDB', 'cookieStore',
+    'href', 'assign', 'replace', 'action', 'formAction', 'setAttribute', 'append', 'appendChild',
 ]);
 const cache = new Map();
 

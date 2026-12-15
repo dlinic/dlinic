@@ -374,7 +374,7 @@ class ChatController extends Controller
         return $this->moduleApiResponse(['success' => true, 'message' => __('تم تحديد الرسائل كمقروءة.')]);
     }
 
-    public function downloadAttachment(Request $request, int $id, int $messageId): JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadAttachment(Request $request, int $id, int $messageId): \Symfony\Component\HttpFoundation\Response
     {
         $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
@@ -435,7 +435,9 @@ class ChatController extends Controller
 
         $safeFileName = preg_replace('/[\r\n"]/', '', basename((string) ($message->file_name ?? basename($message->attachment_path))));
 
-        return Storage::disk($disk)->response(
+        return \App\Support\RangedFileResponse::make(
+            $request,
+            $disk,
             $message->attachment_path,
             $safeFileName,
             [

@@ -87,9 +87,18 @@ class ClinicVideoSettingsService
         return $setting;
     }
 
+    /** Online calls are on only when the clinic turned them on AND its plan includes them. */
     public function isFeatureEnabled(int $clinicId): bool
     {
-        return (bool) $this->getSettings($clinicId)->is_enabled;
+        if (! (bool) $this->getSettings($clinicId)->is_enabled) {
+            return false;
+        }
+
+        // Read inside the clinic's own context, so the answer is right from anywhere (jobs included).
+        return (bool) app(\App\Services\Tenancy\TenantManager::class)->runForRequiredClinicReadOnly(
+            $clinicId,
+            fn () => (bool) \App\Models\Clinic::find($clinicId)?->hasFeature('video-consultations')
+        );
     }
 
     public function getSettings(int $clinicId): ClinicVideoSetting

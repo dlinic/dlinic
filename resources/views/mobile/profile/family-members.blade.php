@@ -158,7 +158,7 @@
                     <input type="hidden" name="relationship" id="family-relationship">
                     <div class="grid grid-cols-4 gap-1.5">
                         @foreach ($relations as $key => $label)
-                            <button type="button" data-family-relation="{{ $key }}" data-on-click="familyPickRelation('{{ $key }}')"
+                            <button type="button" data-family-relation="{{ $key }}" data-on-click="familyPickRelation({{ Js::from((string) ($key)) }})"
                                     class="family-relation-btn py-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-text text-[11px] font-bold cursor-pointer transition-all">
                                 {{ $label }}
                             </button>

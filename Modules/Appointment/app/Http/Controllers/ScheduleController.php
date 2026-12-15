@@ -343,6 +343,8 @@ class ScheduleController extends Controller
         $exceptions = ScheduleException::where('branch_id', $branchId)
             ->when($clinicStaffId, fn($q) => $q->where(fn($sub) => $sub->where('clinic_staff_id', $clinicStaffId)->orWhereNull('clinic_staff_id')))
             ->whereBetween('date', [$startDate, $endDate])
+            // Branch-wide first, the doctor's own last: keyBy keeps the last, so the doctor's wins.
+            ->orderByRaw('clinic_staff_id IS NULL DESC')
             ->get()
             ->keyBy(fn($e) => is_string($e->date) ? $e->date : $e->date->format('Y-m-d'));
 

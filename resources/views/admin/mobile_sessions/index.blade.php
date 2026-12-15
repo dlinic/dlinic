@@ -143,7 +143,7 @@
                                 <td>
                                     <div class="btn-group" role="group">
                                         @if($token->user && $token->clinic_id)
-                                        @adminRoute('admin.mobile-sessions.destroy')<form method="POST" action="{{ route('admin.mobile-sessions.destroy', ['id' => $token->id, 'clinic_id' => $token->clinic_id]) }}" class="d-inline" data-on-submit="return confirm('{{ __('admin.mobile_sessions.revoke_confirm') }}');">
+                                        @adminRoute('admin.mobile-sessions.destroy')<form method="POST" action="{{ route('admin.mobile-sessions.destroy', ['id' => $token->id, 'clinic_id' => $token->clinic_id]) }}" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('admin.mobile_sessions.revoke_confirm'))) }});">
                                             @csrf
                                             @method('DELETE')
                                             <input type="hidden" name="clinic_id" value="{{ $token->clinic_id }}">
@@ -152,7 +152,7 @@
                                             </button>
                                         </form>@endadminRoute
 
-                                            @adminRoute('admin.mobile-sessions.revoke-all')<form method="POST" action="{{ route('admin.mobile-sessions.revoke-all') }}" class="d-inline ml-1" data-on-submit="return confirm('{{ __('admin.mobile_sessions.revoke_all_confirm') }}');">
+                                            @adminRoute('admin.mobile-sessions.revoke-all')<form method="POST" action="{{ route('admin.mobile-sessions.revoke-all') }}" class="d-inline ml-1" data-on-submit="return confirm({{ Js::from((string) (__('admin.mobile_sessions.revoke_all_confirm'))) }});">
                                                 @csrf
                                                 <input type="hidden" name="tokenable_type" value="{{ $token->tokenable_type }}">
                                                 <input type="hidden" name="tokenable_id" value="{{ $token->tokenable_id }}">

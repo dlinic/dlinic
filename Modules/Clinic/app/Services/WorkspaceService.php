@@ -39,7 +39,7 @@ class WorkspaceService
     private function acrossClinicDatabases(callable $query): \Illuminate\Support\Collection
     {
         $merged = collect();
-        foreach (app(\App\Services\Tenancy\TenantManager::class)->forEachDatabase(fn () => $query()) as $rows) {
+        foreach (app(\App\Services\Tenancy\TenantManager::class)->forEachDatabaseReadOnly(fn () => $query()) as $rows) {
             if ($rows instanceof \Illuminate\Support\Collection) {
                 $merged = $merged->concat($rows->all());
             }
@@ -351,7 +351,7 @@ class WorkspaceService
                     'id' => $clinic->id,
                     'name' => method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name,
                     'doctor_name' => method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name,
-                    'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                    'logo_url' => $clinic->logo_url ? asset($clinic->logo_url) : null,
                     'primary_color' => $clinic->primary_color,
                 ],
                 'staff' => [
@@ -379,7 +379,7 @@ class WorkspaceService
                     'id' => $clinic?->id,
                     'name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : null,
                     'doctor_name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name) : null,
-                    'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                    'logo_url' => $clinic?->logo_url ? asset($clinic->logo_url) : null,
                     'primary_color' => $clinic?->primary_color,
                 ],
                 'patient' => [
@@ -455,7 +455,7 @@ class WorkspaceService
                 'id' => $clinic->id,
                 'name' => method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name,
                 'doctor_name' => method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name,
-                'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                'logo_url' => $clinic->logo_url ? asset($clinic->logo_url) : null,
                 'primary_color' => $clinic->primary_color,
             ],
             'patient' => [
@@ -502,7 +502,7 @@ class WorkspaceService
                     'name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : null,
                     'doctor_name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name) : null,
                     'specialty' => $clinic?->specialty ? (method_exists($clinic->specialty, 'localized') ? $clinic->specialty->localized('name') : $clinic->specialty->name) : null,
-                    'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                    'logo_url' => $clinic?->logo_url ? asset($clinic->logo_url) : null,
                     'primary_color' => $clinic?->primary_color,
                     'branches' => $clinic?->branches?->map(fn ($b) => [
                         'id' => $b->id,
@@ -530,7 +530,7 @@ class WorkspaceService
                     'name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : null,
                     'doctor_name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name) : null,
                     'specialty' => $clinic?->specialty ? (method_exists($clinic->specialty, 'localized') ? $clinic->specialty->localized('name') : $clinic->specialty->name) : null,
-                    'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                    'logo_url' => $clinic?->logo_url ? asset($clinic->logo_url) : null,
                     'primary_color' => $clinic?->primary_color,
                     'branches' => $clinic?->branches?->map(fn ($b) => [
                         'id' => $b->id,
@@ -618,7 +618,7 @@ class WorkspaceService
                 $upcomingAppointment = \Modules\Appointment\Models\Appointment::withoutGlobalScope(\App\Scopes\TenantScope::class)
                     ->where('clinic_id', $clinic->id)
                     ->where('patient_id', $targetPatientRecord->id)
-                    ->whereDate('appointment_date', '>=', now()->toDateString())
+                    ->where('appointment_date', '>=', \App\Support\DayValue::of(now()->toDateString()))
                     ->whereNotIn('status', ['cancelled', 'rejected', 'completed'])
                     ->orderBy('appointment_date')
                     ->orderBy('start_time');
@@ -722,7 +722,7 @@ class WorkspaceService
                 'doctor_phone' => $clinic->doctor_phone,
                 'specialty' => $clinic->specialty ? (method_exists($clinic->specialty, 'localized') ? $clinic->specialty->localized('name') : $clinic->specialty->name) : null,
                 'description' => method_exists($clinic, 'localized') ? $clinic->localized('description') : $clinic->description,
-                'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                'logo_url' => $clinic->logo_url ? asset($clinic->logo_url) : null,
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color,
                 'is_available_today' => $hasScheduleToday,

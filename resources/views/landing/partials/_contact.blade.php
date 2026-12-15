@@ -75,7 +75,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('landing.contact') }}" class="space-y-5">
+                    <form method="POST" action="{{ route('landing.contact') }}" class="space-y-5" data-single-submit>
                         @csrf
                         {{-- Left empty by people; bots that fill it are ignored. --}}
                         <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><input type="text" name="website" tabindex="-1" autocomplete="off" value=""></div>

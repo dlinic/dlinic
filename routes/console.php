@@ -25,13 +25,10 @@ Artisan::command('clinicflows:seed', function () {
 // Heartbeat read by /health: proves the scheduler is still running.
 Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put(\App\Http\Controllers\HealthCheckController::SCHEDULER_HEARTBEAT_KEY, now()->timestamp, 600))
     ->name('health-heartbeat')->everyMinute();
-// Workers for the notifications and background queues (the supervisor worker keeps
-// "default": payments, OTP, booking messages). Each runs ~50s and is started again
-// every minute, so a slow broadcast or a video compression never delays a payment.
-Schedule::command('queue:work --queue='.\App\Support\Queues::NOTIFICATIONS.' --sleep=2 --tries=3 --max-time=50')
-    ->name('queue-worker-notifications')->everyMinute()->withoutOverlapping(10)->runInBackground();
-Schedule::command('queue:work --queue='.\App\Support\Queues::BACKGROUND.' --sleep=3 --tries=3 --max-time=50 --timeout=1800')
-    ->name('queue-worker-background')->everyMinute()->withoutOverlapping(60)->runInBackground();
+// Queue workers run under supervisor on the server (/etc/supervisor/conf.d/dlinic.conf):
+// dlinic-queue (default: payments, OTP, booking messages), dlinic-queue-notifications and
+// dlinic-queue-background (--timeout=600, under retry_after 660 in config/queue.php), so a slow
+// broadcast or a video compression never delays a payment. Deploys restart them (queue:restart).
 // Nightly database backup (14 days kept; BACKUP_PATH / BACKUP_DISK in .env).
 Schedule::command('db:backup')->dailyAt('03:30')->onOneServer()->withoutOverlapping(120);
 // Nightly copy of uploaded files (R2 + local) and the app key files, next to the database backups.
@@ -42,6 +39,8 @@ Schedule::command('subscriptions:check-expiring')->daily()->onOneServer()->witho
 Schedule::command('contracts:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('clinic-stories:delete-expired')->hourly()->onOneServer()->withoutOverlapping(30);
 Schedule::command('notifications:prune-stale')->daily()->onOneServer()->withoutOverlapping(60);
+// Expired login codes, past slot holds and old call signals (they only matter for a short time).
+Schedule::command('db:prune-transient')->dailyAt('04:15')->onOneServer()->withoutOverlapping(60);
 Schedule::command('family:remind-national-ids')->dailyAt('18:00')->onOneServer()->withoutOverlapping(30);
 Schedule::command('clinic-videos:delete-expired')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('chat-attachments:delete-expired')->daily()->onOneServer()->withoutOverlapping(60);

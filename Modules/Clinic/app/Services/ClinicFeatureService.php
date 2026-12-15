@@ -515,7 +515,7 @@ class ClinicFeatureService
                     'doctor_name' => $clinic->localized('doctor_name'),
                     'specialty' => $clinic->specialty ? $clinic->specialty->localized('name') : null,
                     'description' => $clinic->localized('description'),
-                    'logo_url' => $clinic->logo ? '/storage/'.ltrim($clinic->logo, '/') : null,
+                    'logo_url' => $clinic->logo_url,
                     'primary_color' => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
                     'status' => $clinic->status,
@@ -523,7 +523,7 @@ class ClinicFeatureService
                 'branding' => [
                     'primary_color'   => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
-                    'logo_url'        => $clinic->logo ? '/storage/'.ltrim($clinic->logo, '/') : null,
+                    'logo_url'        => $clinic->logo_url,
                 ],
                 'features' => $this->localizeAppConfigFeatures($activeFeatures),
                 // Documented null: No database table or column exists for dynamic onboarding slides; client falls back cleanly to local icon-based slides

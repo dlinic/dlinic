@@ -246,8 +246,23 @@ class DoctorSubscriptionService
      *
      * @return array{success: bool, message: string, redirect_url?: string, billing?: ClinicBilling}
      */
+    /**
+     * A clinic the platform administration stopped by hand (not for an ended subscription)
+     * cannot pay its way back: the stop may be for another reason, so it contacts the admin.
+     */
+    private function assertNotStoppedByAdmin(Clinic $clinic): void
+    {
+        $fresh = $clinic->fresh() ?? $clinic;
+        if (\App\Support\ClinicSuspension::isStoppedByAdmin($fresh)) {
+            throw ValidationException::withMessages([
+                'clinic' => __('العيادة موقوفة من إدارة المنصة، برجاء التواصل مع الإدارة.'),
+            ]);
+        }
+    }
+
     public function initiateRenewalCheckout(Clinic $clinic, array $data, ClinicStaff $actor): array
     {
+        $this->assertNotStoppedByAdmin($clinic);
         $monthsCount = max(1, min(120, (int) ($data['months_count'] ?? 1)));
         $paymentMethod = $this->normalizePaymentMethod((string) ($data['payment_method'] ?? 'card'));
         $this->assertPaymentMethodEnabled($paymentMethod);
@@ -330,6 +345,7 @@ class DoctorSubscriptionService
      */
     public function initiatePackageSwitchCheckout(Clinic $clinic, array $data, ClinicStaff $actor): array
     {
+        $this->assertNotStoppedByAdmin($clinic);
         $packageId = (int) ($data['package_id'] ?? 0);
         $monthsCount = max(1, min(120, (int) ($data['months_count'] ?? 1)));
         $activationMode = (string) ($data['activation_mode'] ?? 'after_current');
@@ -421,6 +437,7 @@ class DoctorSubscriptionService
      */
     public function initiateFeatureCheckout(Clinic $clinic, array $data, ClinicStaff $actor): array
     {
+        $this->assertNotStoppedByAdmin($clinic);
         $featureId = (int) ($data['feature_id'] ?? 0);
         $paymentMethod = $this->normalizePaymentMethod((string) ($data['payment_method'] ?? 'card'));
         $this->assertPaymentMethodEnabled($paymentMethod);

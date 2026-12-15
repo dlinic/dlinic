@@ -102,7 +102,7 @@ class SlotGenerationService
                 $capacity = $capacity !== null ? (int) $capacity : null;
 
                 $bookedCount = Appointment::where('branch_id', $branchId)
-                    ->whereDate('appointment_date', $date)
+                    ->where('appointment_date', \App\Support\DayValue::of($date))
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                     ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId))
@@ -329,7 +329,7 @@ class SlotGenerationService
 
         // The day's bookings and video calls, read once (same filters as before) and
         // matched to each slot in memory instead of two queries per slot.
-        $apptQuery = Appointment::whereDate('appointment_date', $date)
+        $apptQuery = Appointment::where('appointment_date', \App\Support\DayValue::of($date))
             ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
             // A patient moving their own booking may keep its time.
             ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId));

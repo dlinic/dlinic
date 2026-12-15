@@ -32,9 +32,9 @@ class OfflineSnapshotService
             // This clinic only (the one the app is open on).
             ->where('clinic_id', $patient->clinic_id)
             ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-            ->whereDate('appointment_date', '>=', $today)
+            ->where('appointment_date', '>=', \App\Support\DayValue::of($today))
             // What is still ahead: today's bookings drop off once their time is over.
-            ->where(fn ($q) => $q->whereDate('appointment_date', '>', $today)
+            ->where(fn ($q) => $q->where('appointment_date', '>', \App\Support\DayValue::of($today))
                 ->orWhere(fn ($t) => $t->whereNotNull('end_time')->where('end_time', '>', $nowTime))
                 ->orWhere(fn ($t) => $t->whereNull('end_time')->where('start_time', '>=', $nowTime)))
             ->orderBy('appointment_date')
@@ -44,7 +44,7 @@ class OfflineSnapshotService
 
         return [
             'kind' => 'patient',
-            'identity' => 'patient:'.$patient->id,
+            'identity' => 'patient:'.$patient->clinic_id.':'.$patient->id,
             'saved_at' => now()->toIso8601String(),
             'bookings' => $appointments->map(fn ($a) => $this->booking($a, $ownIds))->values()->all(),
         ];
@@ -55,7 +55,7 @@ class OfflineSnapshotService
     {
         return [
             'kind' => 'staff',
-            'identity' => 'staff:'.$staff->id,
+            'identity' => 'staff:'.$staff->clinic_id.':'.$staff->id,
             'saved_at' => now()->toIso8601String(),
             'staff' => [
                 'clinic_id' => (int) $staff->clinic_id,

@@ -24,6 +24,7 @@
         };
         $walk('resources/css/app.css');
         $walk('resources/js/mobile/app.js');
+        $walk('resources/js/csp-actions.js');
     }
     foreach (['ar', 'en'] as $locale) {
         $precache[] = parse_url(\App\Http\Controllers\Mobile\MobileTranslationsController::url($locale), PHP_URL_PATH)

@@ -2501,6 +2501,8 @@ return [
             'login_before_booking' => 'Please log in before creating a booking.',
             'booking_failed' => 'Unable to complete booking.',
             'booking_confirmed' => 'Appointment booked successfully!',
+            'booking_awaiting_payment' => 'Your time is held. Complete the payment to confirm the booking.',
+            'booking_awaiting_clinic' => 'Your booking was received and is waiting for the clinic to confirm it.',
             'invalid_appointment_date' => 'Invalid appointment date.',
             'appointment_not_found' => 'Appointment not found or you do not have access to it.',
             'appointment_not_payable' => 'This booking was cancelled or its payment time ran out. Please book a new appointment.',

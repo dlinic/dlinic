@@ -17,6 +17,13 @@
 
 import { applyClinicColors } from './themeManager.js';
 import { t, getLocale } from './i18n.js';
+import { wipeOfflineData } from './offlineStore.js';
+
+/** The last account's saved data and live channels must not outlive a sign-out or a clinic switch. */
+function forgetAccountOnThisPhone() {
+    try { wipeOfflineData(); } catch { /* storage unavailable */ }
+    try { window.Echo?.leaveAllChannels?.(); } catch { /* not connected */ }
+}
 
 // Base URL prefix for all internal Laravel API routes
 const API_BASE_URL = '/api';
@@ -366,6 +373,7 @@ export function clearAuthData({ keepClinic = true } = {}) {
     }
     // A clinic can be retained for the next login, but branch selection belongs
     // to the prior actor/workspace and must never survive an auth transition.
+    forgetAccountOnThisPhone();
     clearBranchContext();
     if (!keepClinic) {
         clearClinicContext();
@@ -1162,6 +1170,7 @@ export const workspaceService = {
 
         // ONLY persist clinic context after API success!
         if (res?.success) {
+            forgetAccountOnThisPhone();
             setClinicId(numericClinicId);
             const user = getAuthUser();
             if (user && res.patient) {

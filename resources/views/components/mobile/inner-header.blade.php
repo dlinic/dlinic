@@ -2,7 +2,7 @@
     'title' => null,
     'subtitle' => null,
     'icon' => null,
-    'backUrl' => 'javascript:history.back()',
+    'backUrl' => null,
     'showHome' => true,
     'showThemeToggle' => false,
     'showLanguageSwitcher' => false,
@@ -25,7 +25,7 @@
         <!-- Start: Back Button & Page Title / Subtitle -->
         <div class="flex items-center gap-3 min-w-0 flex-1">
             <!-- Modern Stable Back Action Button -->
-            <a href="{{ $backUrl }}" 
+            <a href="{{ $backUrl ?? url()->previous() }}"@if(empty($backUrl)) data-on-click="dlBackIfHistory(event)"@endif
                title="{{ __('mobile.common.back') }}"
                aria-label="{{ __('mobile.common.back') }}"
                class="w-10 h-10 rounded-2xl bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-95 shrink-0 shadow-2xs cursor-pointer">

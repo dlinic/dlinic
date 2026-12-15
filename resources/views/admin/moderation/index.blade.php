@@ -199,7 +199,7 @@
                                                     </div>
                                                 @endif
 
-                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}" class="d-inline" data-on-submit="return confirm('{{ __('admin.moderation.delete_video_confirm') }}');">
+                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('admin.moderation.delete_video_confirm'))) }});">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $video->clinic_id }}">
                                                     <input type="hidden" name="action" value="delete">
@@ -317,7 +317,7 @@
                                                     </div>
                                                 @endif
 
-                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}" class="d-inline" data-on-submit="return confirm('{{ __('admin.moderation.delete_story_confirm') }}');">
+                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('admin.moderation.delete_story_confirm'))) }});">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $story->clinic_id }}">
                                                     <input type="hidden" name="action" value="delete">
@@ -436,7 +436,7 @@
                                                     </div>
                                                 @endif
 
-                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline" data-on-submit="return confirm('{{ __('admin.moderation.delete_qa_confirm') }}');">
+                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('admin.moderation.delete_qa_confirm'))) }});">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
                                                     <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">

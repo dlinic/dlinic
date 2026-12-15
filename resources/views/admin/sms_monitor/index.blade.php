@@ -180,7 +180,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @adminRoute('admin.sms-monitor.unblock')<form method="POST" action="{{ route('admin.sms-monitor.unblock', $blocked->id) }}" data-on-submit="return confirm('{{ __('admin.sms_monitor.unblock_confirm') }}');">
+                                    @adminRoute('admin.sms-monitor.unblock')<form method="POST" action="{{ route('admin.sms-monitor.unblock', $blocked->id) }}" data-on-submit="return confirm({{ Js::from((string) (__('admin.sms_monitor.unblock_confirm'))) }});">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-success">

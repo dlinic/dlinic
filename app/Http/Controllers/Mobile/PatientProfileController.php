@@ -47,14 +47,22 @@ class PatientProfileController extends Controller
         $patient = auth('patient')->user() ?? $request->user();
         abort_unless($patient instanceof \Modules\Patient\Models\Patient && $patient->clinic_id, 401, __('mobile.backend.profile.login_patient_linked_clinic'));
 
+        // The person's files in every clinic, whichever clinic database holds them.
         $files = $patient->global_profile_id
-            ? \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-                ->where('global_profile_id', $patient->global_profile_id)->get()
+            ? collect(app(\App\Services\Tenancy\TenantManager::class)->forEachDatabaseReadOnly(
+                fn () => \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    ->where('global_profile_id', $patient->global_profile_id)->get(['id', 'clinic_id'])->all()
+            ))->flatten(1)->unique(fn ($file) => $file->clinic_id.':'.$file->id)->values()
             : collect([$patient]);
 
         $service = app(\Modules\Patient\Services\AccountDeletionRequestService::class);
         foreach ($files as $file) {
-            app(\App\Services\Tenancy\TenantManager::class)->runForRequiredClinic((int) $file->clinic_id, fn () => $service->submit($file));
+            app(\App\Services\Tenancy\TenantManager::class)->runForRequiredClinic((int) $file->clinic_id, function () use ($service, $file) {
+                $full = \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->whereKey($file->id)->first();
+                if ($full) {
+                    $service->submit($full);
+                }
+            });
         }
 
         return $this->mobileApiResponse(['success' => true, 'message' => __('تم استلام طلب حذف حسابك، وسيتم مراجعته وتنفيذه خلال أيام قليلة.')]);

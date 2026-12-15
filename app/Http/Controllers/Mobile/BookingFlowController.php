@@ -165,7 +165,7 @@ class BookingFlowController extends Controller
                 // Online payments take only the clinic's deposit now; the rest is
                 // owed on the booking. Cash takes no deposit.
                 $deposit = ($method !== 'cash' && ! $fullyCovered && (string) $appointment->consultation_type !== 'video_call')
-                    ? $bookingService->onlineDepositAmount((int) $appointment->clinic_id, (float) ($appointment->service?->price ?? 0))
+                    ? $bookingService->onlineDepositAmount((int) $appointment->clinic_id, (float) $bookingPrice) // the price this booking really costs (a follow-up is cheaper)
                     : null;
                 if ($deposit !== null) {
                     $payNow = max(0, round($deposit - min($deposit, (float) ($appointment->coupon_discount ?? 0)), 2));

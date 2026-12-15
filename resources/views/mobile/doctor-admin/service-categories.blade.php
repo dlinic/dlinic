@@ -83,7 +83,7 @@
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
                                         <span>{{ __('تعديل') }}</span>
                                     </button>
-                                    <button type="button" data-on-click="confirmDeleteCategory({{ $cat['id'] }}, '{{ addslashes($cat['name']) }}', {{ $cat['services_count'] ?? 0 }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف التصنيف') }}">
+                                    <button type="button" data-on-click="confirmDeleteCategory({{ $cat['id'] }}, {{ Js::from((string) ($cat['name'])) }}, {{ $cat['services_count'] ?? 0 }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف التصنيف') }}">
                                         <span class="material-symbols-outlined text-[14px]">delete</span>
                                         <span>{{ __('حذف') }}</span>
                                     </button>

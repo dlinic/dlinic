@@ -266,9 +266,16 @@ class BookingController extends Controller
             ], $bookingResult['status_code'] ?? 422);
         }
 
+        // Say what really happened: confirmed, waiting for payment, or waiting for the clinic.
+        $message = match (true) {
+            ($bookingResult['status'] ?? null) === 'confirmed' => __('mobile.backend.booking.booking_confirmed'),
+            in_array($bookingResult['payment_status'] ?? null, ['pending', 'unpaid'], true) => __('mobile.backend.booking.booking_awaiting_payment'),
+            default => __('mobile.backend.booking.booking_awaiting_clinic'),
+        };
+
         return $this->mobileApiResponse([
             'status' => 'success',
-            'message' => __('mobile.backend.booking.booking_confirmed'),
+            'message' => $message,
             'data' => $bookingResult,
         ], 201);
     }

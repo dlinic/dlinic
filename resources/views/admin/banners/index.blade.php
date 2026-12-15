@@ -135,7 +135,7 @@
                                                 <i class="fa {{ $banner->is_active ? 'fa-pause' : 'fa-play' }}"></i>
                                             </button>
                                         </form>@endadminRoute
-                                        @adminRoute('admin.banners.destroy')<form method="POST" action="{{ route('admin.banners.destroy', $banner->id) }}" class="d-inline" data-on-submit="return confirm('{{ __('admin.banners.delete_confirm') }}');">
+                                        @adminRoute('admin.banners.destroy')<form method="POST" action="{{ route('admin.banners.destroy', $banner->id) }}" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('admin.banners.delete_confirm'))) }});">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.banners.delete_tooltip') }}">

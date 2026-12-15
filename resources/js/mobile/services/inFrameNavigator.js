@@ -226,6 +226,23 @@ function isAuthenticationRedirect(response) {
     }
 }
 
+function responseNonce(response) {
+    try {
+        const policy = response.headers && typeof response.headers.get === 'function'
+            ? (response.headers.get('Content-Security-Policy') || response.headers.get('Content-Security-Policy-Report-Only') || '')
+            : '';
+        const match = policy.match(/'nonce-([A-Za-z0-9+/=]+)'/);
+        return match ? match[1] : '';
+    } catch {
+        return '';
+    }
+}
+
+/** The same page with a new security nonce (it changes on every response) is still the same page. */
+function comparablePageHtml(html) {
+    return String(html || '').replace(/^<!--dl-csp-nonce:[^>]*-->/, '').replace(/\snonce="[^"]*"/g, '');
+}
+
 function requestPageHtml(url, signal) {
     const token = safeStorageValue(globalThis.localStorage, 'myclinic_auth_token')
         || safeStorageValue(globalThis.localStorage, 'patient_token')
@@ -250,7 +267,10 @@ function requestPageHtml(url, signal) {
     }).then(async response => {
         if (!response.ok || isAuthenticationRedirect(response)) return null;
         const html = await response.text();
-        return typeof html === 'string' && html.trim() ? html : null;
+        if (typeof html !== 'string' || !html.trim()) return null;
+        // Remember the nonce this response's own policy allows: only its scripts may run (see copyScriptAttributes).
+        const nonce = responseNonce(response);
+        return nonce ? `<!--dl-csp-nonce:${nonce}-->${html}` : html;
     });
 }
 
@@ -474,7 +494,7 @@ export async function navigateToUrl(url, pushState = true, options = {}) {
 
             if (interactionAtDisplay !== interactionGeneration) return;
             // Nothing changed on the server: keep the page as shown (no second script run).
-            if (freshHtml === cached.html) return;
+            if (comparablePageHtml(freshHtml) === comparablePageHtml(cached.html)) return;
             await applyPageHtml(freshHtml, targetUrl, false, {preserveScroll: true});
         }).catch(() => {
             if (generation !== navigationGeneration || !isCurrentUrl(targetUrl)) return;
@@ -672,17 +692,34 @@ function documentNonce() {
     return (tagged && (tagged.nonce || tagged.getAttribute('nonce'))) || '';
 }
 
-function copyScriptAttributes(oldScript, newScript) {
+/** The nonce the fetched response's own policy allowed (stored by requestPageHtml), or ''. */
+function fetchedPageNonce(newDoc) {
+    try {
+        for (let node = newDoc.firstChild; node; node = node.nextSibling) {
+            if (node.nodeType === 8 && String(node.data).startsWith('dl-csp-nonce:')) return String(node.data).slice(13);
+            if (node.nodeType === 1) break;
+        }
+    } catch {
+        // Fake DOMs in tests.
+    }
+    return '';
+}
+
+function copyScriptAttributes(oldScript, newScript, allowedNonce = '') {
     Array.from(oldScript.attributes).forEach(attribute => {
         if (attribute.name !== 'nonce') newScript.setAttribute(attribute.name, attribute.value);
     });
-    if (oldScript.hasAttribute && oldScript.hasAttribute('nonce')) {
+    // Only a script the server itself marked for this response gets the live page's nonce: a
+    // <script nonce="anything"> slipped into page content (stored text) is not run.
+    const oldNonce = oldScript.getAttribute ? oldScript.getAttribute('nonce') : null;
+    if (oldNonce && allowedNonce && oldNonce === allowedNonce) {
         const nonce = documentNonce();
         if (nonce) newScript.setAttribute('nonce', nonce);
     }
 }
 
 export function executePageScripts(newDoc) {
+    const allowedNonce = fetchedPageNonce(newDoc);
     const scripts = newDoc.querySelectorAll(
         'main script, #mobile-footer-container script, #mobile-modals-container script, #mobile-page-scripts script, script[data-page-script]'
     );
@@ -705,7 +742,7 @@ export function executePageScripts(newDoc) {
             }
 
             const newScript = document.createElement('script');
-            copyScriptAttributes(oldScript, newScript);
+            copyScriptAttributes(oldScript, newScript, allowedNonce);
             const hasAsyncAttribute = oldScript.hasAttribute ? oldScript.hasAttribute('async') : false;
             if (!hasAsyncAttribute) newScript.async = false;
             const loaded = new Promise(resolve => {
@@ -725,7 +762,7 @@ export function executePageScripts(newDoc) {
         }
 
         const newScript = document.createElement('script');
-        copyScriptAttributes(oldScript, newScript);
+        copyScriptAttributes(oldScript, newScript, allowedNonce);
         if (oldScript.textContent) newScript.textContent = oldScript.textContent;
         try {
             trackPageNavigationListeners(() => document.body.appendChild(newScript));

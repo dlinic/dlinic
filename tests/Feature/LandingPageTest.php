@@ -60,7 +60,8 @@ class LandingPageTest extends TestCase
         $response->assertSee('App Store');
         $response->assertSee('support@dlinic.com');
         $response->assertSee('الباقة الاحترافية');
-        $response->assertSee('lp-preloader');
+        // No loading curtain: the page shows its content straight away (faster first paint, better for Google).
+        $response->assertDontSee('lp-preloader');
         $response->assertSee('lp-chatbot-root');
         $response->assertDontSee('deletion_manifest');
         $response->assertDontSee('database_name');

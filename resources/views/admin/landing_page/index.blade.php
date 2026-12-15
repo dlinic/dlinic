@@ -199,7 +199,7 @@
             </div>
         </form>
 
-        <form method="POST" action="{{ route('admin.landing-page.reset-defaults') }}" data-on-submit="return confirm('{{ $isAr ? 'استعادة الألوان والنصوص الافتراضية؟' : 'Restore default settings?' }}')">
+        <form method="POST" action="{{ route('admin.landing-page.reset-defaults') }}" data-on-submit="return confirm({{ Js::from((string) ($isAr ? 'استعادة الألوان والنصوص الافتراضية؟' : 'Restore default settings?')) }})">
             @csrf
             <input type="hidden" name="_tab" value="general">
             <button type="submit" class="btn btn-outline-secondary btn-sm">

@@ -214,7 +214,7 @@
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
                         @foreach ($data['selected_chat']['quick_replies'] ?? [] as $qr)
-                            <button type="button" data-on-click="insertQuickReply('{{ addslashes($qr) }}')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
+                            <button type="button" data-on-click="insertQuickReply({{ Js::from((string) ($qr)) }})" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
                                 {{ $qr }}
                             </button>
                         @endforeach
@@ -844,7 +844,7 @@
 
             if (window.Echo && activeEchoChatChannel) {
                 try {
-                    window.Echo.leave(`chat.${activeEchoChatChannel}`);
+                    window.Echo.leave(`clinic.${clinicId}.chat.${activeEchoChatChannel}`);
                 } catch (e) {}
                 activeEchoChatChannel = null;
             }
@@ -1117,7 +1117,7 @@
 
             if (activeEchoChatChannel && String(activeEchoChatChannel) !== String(chatId)) {
                 try {
-                    window.Echo.leave(`chat.${activeEchoChatChannel}`);
+                    window.Echo.leave(`clinic.${clinicId}.chat.${activeEchoChatChannel}`);
                 } catch (e) {}
             }
 
@@ -1125,8 +1125,8 @@
 
             try {
                 // Opening the screen again must not stack a second listener on the same channel.
-                window.Echo.leave(`chat.${chatId}`);
-                window.Echo.private(`chat.${chatId}`)
+                window.Echo.leave(`clinic.${clinicId}.chat.${chatId}`);
+                window.Echo.private(`clinic.${clinicId}.chat.${chatId}`)
                     .listen('.message.sent', (data) => {
                         if (currentChatId && String(currentChatId) === String(chatId) && data && data.message) {
                             appendConversationMessage({

@@ -336,13 +336,15 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
         assert.equal(platformCamera.isScanning(), false);
     });
 
-    test('nativephp.json declares Android and iOS camera permissions properly', async () => {
+    test('the Android app asks for the camera and the iOS app carries the camera reason', async () => {
         const fs = await import('node:fs/promises');
         const path = await import('node:path');
-        const rawJson = await fs.readFile(path.resolve(process.cwd(), 'nativephp.json'), 'utf8');
-        const config = JSON.parse(rawJson);
+        const manifest = await fs.readFile(path.resolve(process.cwd(), 'resources/nativephp/android-source/app/src/main/AndroidManifest.xml'), 'utf8');
+        // iOS texts live in config/nativephp.php (written into Info.plist by native:sync-ios-permissions).
+        const nativeConfig = await fs.readFile(path.resolve(process.cwd(), 'config/nativephp.php'), 'utf8');
 
-        assert.ok(config.android?.permissions?.includes('android.permission.CAMERA'), 'Missing android.permission.CAMERA');
-        assert.ok(config.ios?.info_plist?.NSCameraUsageDescription, 'Missing iOS NSCameraUsageDescription');
+        assert.ok(manifest.includes('android.permission.CAMERA'), 'Missing android.permission.CAMERA');
+        assert.ok(nativeConfig.includes("'NSCameraUsageDescription' =>"), 'Missing iOS NSCameraUsageDescription');
+        assert.ok(nativeConfig.includes("'NSMicrophoneUsageDescription' =>"), 'Missing iOS NSMicrophoneUsageDescription');
     });
 });

@@ -332,6 +332,22 @@ class MainActivity : FragmentActivity(), WebViewProvider {
                     moveTaskToBack(true)
                 }
             }
+            // Only our own pages may answer: an outside page (the payment page, say) must not keep
+            // the back button from working.
+            val pageOrigin = webView.url?.let { url ->
+                try {
+                    val uri = android.net.Uri.parse(url)
+                    val port = if (uri.port > 0) ":${uri.port}" else ""
+                    "${uri.scheme}://${uri.host}$port"
+                } catch (e: Exception) { null }
+            }
+            val trustedOrigin = trustedBackendOrigin?.trimEnd('/')
+            // No remote origin (the app runs its own local server): the pages are ours.
+            val pageIsOurs = trustedOrigin == null || pageOrigin.equals(trustedOrigin, ignoreCase = true)
+            if (!pageIsOurs) {
+                goBackOrLeave()
+                return@addCallback
+            }
             try {
                 webView.evaluateJavascript(
                     "(function(){try{return window.__dlinicHandleBack?String(window.__dlinicHandleBack()):'none'}catch(e){return 'none'}})()"

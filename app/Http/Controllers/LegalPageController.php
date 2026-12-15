@@ -25,6 +25,39 @@ class LegalPageController extends Controller
         return $this->page($request, 'platform_terms', 'legal.terms_title');
     }
 
+    /**
+     * How to delete an account: the public link the app stores ask for. It explains the
+     * in-app way and the email way; nothing is deleted from this page itself.
+     */
+    public function accountDeletion(Request $request): View
+    {
+        $locale = $this->locale($request);
+        $settings = $this->landing->getSettings();
+        $email = (string) ($settings['landing_contact_email'] ?? '');
+        $contact = $email !== '' ? $email : ($locale === 'ar' ? 'الدعم من داخل التطبيق' : 'in-app support');
+        $text = $locale === 'ar'
+            ? "## طلب حذف الحساب\nتقدر تطلب حذف حسابك في Dlinic وكل بياناته في أي وقت.\n## من داخل التطبيق\n- افتح التطبيق وادخل بحسابك.\n- روح على الملف الشخصي ثم «حذف الحساب».\n- أكّد الطلب، وهيتراجع ويتنفذ خلال أيام قليلة.\n## من غير التطبيق\n- ابعت طلب الحذف من رقم التليفون المسجل إلى: {$contact}\n## إيه اللي بيتمسح\n- الاسم ورقم التليفون والبريد والرقم القومي وكلمة المرور وجلسات الدخول.\n- بعض السجلات الطبية والمالية ممكن يتم الاحتفاظ بيها المدة اللي يفرضها القانون، وبعدها تتمسح."
+            : "## Request account deletion\nYou can ask for your Dlinic account and its data to be deleted at any time.\n## In the app\n- Open the app and sign in.\n- Go to Profile, then “Delete account”.\n- Confirm; the request is reviewed and carried out within a few days.\n## Without the app\n- Send a deletion request from your registered phone number to: {$contact}\n## What is deleted\n- Your name, phone number, email, national ID, password and sign-in sessions.\n- Some medical and payment records may be kept for the period the law requires, then deleted.";
+
+        return view('public.legal', [
+            'locale' => $locale,
+            'title' => $locale === 'ar' ? 'حذف الحساب' : 'Account deletion',
+            'blocks' => self::blocks($text),
+            'brandName' => (string) ($settings["landing_brand_name_{$locale}"] ?? $settings['landing_brand_name_ar'] ?? 'Dlinic'),
+            'otherLang' => $locale === 'ar' ? 'en' : 'ar',
+        ]);
+    }
+
+    private function locale(Request $request): string
+    {
+        $locale = in_array($request->query('lang'), ['ar', 'en'], true)
+            ? $request->query('lang')
+            : (in_array(session('landing_locale'), ['ar', 'en'], true) ? session('landing_locale') : 'ar');
+        app()->setLocale($locale);
+
+        return $locale;
+    }
+
     private function page(Request $request, string $key, string $titleKey): View
     {
         $locale = in_array($request->query('lang'), ['ar', 'en'], true)

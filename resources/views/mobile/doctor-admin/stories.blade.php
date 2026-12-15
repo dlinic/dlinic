@@ -221,7 +221,7 @@
                                 </div>
 
                                 <!-- زر الحذف -->
-                                <button type="button" data-on-click="confirmDeleteStory({{ $story->id }}, '{{ addslashes($story->title ?: __('هذه الستوري')) }}')" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الستوري') }}">
+                                <button type="button" data-on-click="confirmDeleteStory({{ $story->id }}, {{ Js::from((string) ($story->title ?: __('هذه الستوري'))) }})" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الستوري') }}">
                                     <span class="material-symbols-outlined text-[17px]">delete</span>
                                 </button>
                             </div>

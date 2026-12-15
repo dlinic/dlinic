@@ -1762,9 +1762,10 @@
 
                 // 🌟 Real-time WebSocket / Echo Integration
                 function initPatientEcho() {
-                    if (!window.Echo || !convId) return;
+                    const chatClinicId = @json((int) ($data['clinic_id'] ?? 0));
+                    if (!window.Echo || !convId || !chatClinicId) return;
                     try {
-                        window.Echo.private(`chat.${convId}`)
+                        window.Echo.private(`clinic.${chatClinicId}.chat.${convId}`)
                             .listen('.message.sent', (data) => {
                                 if (data && data.message) {
                                     const isStaff = data.message.sender_type === 'staff';

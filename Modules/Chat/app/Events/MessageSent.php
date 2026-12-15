@@ -30,7 +30,7 @@ class MessageSent implements ShouldBroadcast
     {
         return [
             // Per-conversation channel (patient + staff reading this chat)
-            new PrivateChannel("chat.{$this->conversation->id}"),
+            new PrivateChannel("clinic.{$this->conversation->clinic_id}.chat.{$this->conversation->id}"),
 
             // Clinic-wide inbox channel (to update unread badges for all staff)
             new PrivateChannel("clinic.{$this->conversation->clinic_id}.inbox"),

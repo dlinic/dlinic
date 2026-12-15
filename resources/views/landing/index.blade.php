@@ -66,7 +66,7 @@
         })();
     </script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/landing.js'])
 
     <style>
         :root {
@@ -115,25 +115,6 @@
         .lp-text-muted { color: var(--lp-muted); }
         .lp-border { border-color: var(--lp-border); }
 
-        /* Preloader Curtain (Matches Light & Dark Page Theme) */
-        #lp-preloader {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background-color: var(--lp-bg);
-            background-image: radial-gradient(color-mix(in srgb, var(--lp-primary) 14%, transparent) 1px, transparent 1px);
-            background-size: 24px 24px;
-            transition: transform 0.75s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.6s ease;
-        }
-        #lp-preloader.is-done {
-            transform: translateY(-100%);
-            opacity: 0;
-            pointer-events: none;
-        }
         .lp-ekg-path {
             stroke-dasharray: 260;
             stroke-dashoffset: 260;
@@ -143,14 +124,6 @@
             0% { stroke-dashoffset: 260; opacity: 0.4; }
             50% { stroke-dashoffset: 0; opacity: 1; }
             100% { stroke-dashoffset: -260; opacity: 0.4; }
-        }
-        .lp-splash-bar {
-            width: 0%;
-            animation: lpSplashProgress 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        @keyframes lpSplashProgress {
-            0% { width: 0%; }
-            100% { width: 100%; }
         }
 
         /* Floating & Shimmer Animations */
@@ -268,7 +241,6 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            #lp-preloader { display: none !important; }
             .lp-float, .lp-float-delay, .lp-shimmer::after, .lp-ekg-path, .lp-orb, .lp-orb-delay, .lp-pulse-glow, .lp-gradient-animate, .lp-dash-flow { animation: none !important; }
             [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
         }
@@ -290,39 +262,6 @@
     {{-- Top Reading Progress Bar --}}
     <div id="lp-scroll-progress" class="fixed top-0 left-0 h-[3px] z-[60] transition-[width] duration-75"
          style="width: 0%; background: linear-gradient(90deg, var(--lp-primary), var(--lp-accent));"></div>
-
-    {{-- Eye-Catching Intro Splash Preloader (Theme-Matched) --}}
-    <div id="lp-preloader" aria-hidden="true">
-        <div class="pointer-events-none absolute inset-0 overflow-hidden">
-            <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-20 blur-3xl"
-                 style="background: radial-gradient(circle, var(--lp-primary), transparent 70%);"></div>
-            <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full opacity-15 blur-3xl"
-                 style="background: radial-gradient(circle, var(--lp-accent), transparent 70%);"></div>
-        </div>
-
-        <div class="relative z-10 flex flex-col items-center text-center px-6">
-            <div class="relative flex items-center justify-center mb-6">
-                <span class="absolute w-28 h-28 rounded-full opacity-25 animate-ping" style="background-color: var(--lp-primary);"></span>
-                <div class="relative w-24 h-24 rounded-3xl lp-card shadow-2xl flex items-center justify-center p-4">
-                    <img src="{{ asset(\App\Support\LandingImage::webp('images/dlinic/Dlinic_Symbol_Transparent.png')) }}" alt="{{ $brandName }}" width="1103" height="727" decoding="async" class="w-full h-full object-contain">
-                </div>
-            </div>
-
-            {{-- Animated Medical Heartbeat Line --}}
-            <svg class="w-48 h-10 mb-3" viewBox="0 0 200 40" fill="none">
-                <path class="lp-ekg-path"
-                      d="M0 20 H55 L68 8 L78 34 L90 4 L102 32 L112 20 H200"
-                      stroke="var(--lp-primary)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-
-            <div class="font-black text-2xl tracking-wide lp-gradient-text">{{ $brandName }}</div>
-            <div class="lp-text-muted text-xs sm:text-sm mt-1.5 max-w-xs">{{ $txt('landing_tagline') }}</div>
-
-            <div class="w-44 h-1 rounded-full overflow-hidden mt-6 lp-surface-alt border lp-border">
-                <div class="h-full rounded-full lp-splash-bar" style="background: linear-gradient(90deg, var(--lp-primary), var(--lp-accent));"></div>
-            </div>
-        </div>
-    </div>
 
     @include('landing.partials._navbar')
 
@@ -357,19 +296,17 @@
                 });
             });
 
-            var preloader = document.getElementById('lp-preloader');
-            function hidePreloader() {
-                if (preloader && !preloader.classList.contains('is-done')) {
-                    preloader.classList.add('is-done');
-                }
-            }
-            window.addEventListener('DOMContentLoaded', function () {
-                setTimeout(hidePreloader, 1550);
+            // A second tap while the message is being sent must not send it twice.
+            document.querySelectorAll('form[data-single-submit]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (form.dataset.sending === '1') { event.preventDefault(); return; }
+                    form.dataset.sending = '1';
+                    form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                        button.disabled = true;
+                        button.classList.add('opacity-60', 'cursor-wait');
+                    });
+                });
             });
-            window.addEventListener('load', function () {
-                setTimeout(hidePreloader, 1450);
-            });
-            setTimeout(hidePreloader, 2400);
 
             // Scroll Reveal Observer + Scroll Fallback (never leaves elements hidden)
             var revealEls = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));

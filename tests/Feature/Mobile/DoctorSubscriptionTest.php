@@ -377,6 +377,52 @@ class DoctorSubscriptionTest extends TestCase
         $this->assertSame($endsAtBefore, $this->clinic->ends_at->toDateString());
     }
 
+    public function test_a_clinic_the_admin_stopped_cannot_start_a_renewal_and_is_told_to_contact_the_admin(): void
+    {
+        Http::fake();
+        // Stopped by hand: suspended without the "subscription ended" mark.
+        $this->clinic->update(['status' => 'suspended', 'subscription_suspended_at' => null]);
+
+        $this->actingAs($this->doctor, 'staff')
+            ->from('/mobile/doctor-admin/subscription/renew')
+            ->post('/mobile/doctor-admin/subscription/renew/pay', ['months_count' => 1, 'payment_method' => 'card'])
+            ->assertRedirect('/mobile/doctor-admin/subscription/renew')
+            ->assertSessionHasErrors(['clinic' => 'العيادة موقوفة من إدارة المنصة، برجاء التواصل مع الإدارة.']);
+
+        $this->assertFalse(ClinicBilling::withoutGlobalScopes()->where('clinic_id', $this->clinic->id)->where('payment_status', 'pending')->exists());
+        Http::assertNothingSent();
+    }
+
+    public function test_a_renewal_paid_before_the_admin_stopped_the_clinic_extends_it_but_keeps_it_stopped(): void
+    {
+        Mail::fake();
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'paymob_auth_tok'], 200),
+            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 987655], 200),
+            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'paymob_pay_key'], 200),
+        ]);
+
+        $this->actingAs($this->doctor, 'staff')
+            ->post('/mobile/doctor-admin/subscription/renew/pay', ['months_count' => 1, 'payment_method' => 'card'])
+            ->assertRedirect();
+        $pending = ClinicBilling::withoutGlobalScopes()->where('clinic_id', $this->clinic->id)
+            ->where('payment_status', 'pending')->latest('id')->firstOrFail();
+
+        // The admin stops the clinic while the doctor is on the payment page.
+        $this->clinic->update(['status' => 'suspended', 'subscription_suspended_at' => null]);
+
+        $this->sendSignedPaymobPlatformWebhook(
+            billingId: $pending->id, transactionId: '777888990', orderId: '987655',
+            amountCents: (int) round((float) $pending->net_amount * 100), integrationId: '111222'
+        )->assertOk();
+
+        $this->clinic->refresh();
+        $this->assertSame('paid', $pending->fresh()->payment_status);
+        $this->assertSame($pending->fresh()->ends_at->toDateString(), $this->clinic->ends_at->toDateString());
+        $this->assertSame('suspended', $this->clinic->status);
+        $this->assertNull($this->clinic->subscription_suspended_at);
+    }
+
     public function test_renewal_paymob_checkout_and_webhook_settles_extends_clinic_and_dispatches_notifications(): void
     {
         Mail::fake();

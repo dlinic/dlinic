@@ -55,13 +55,18 @@ class FilesBackupCommand extends Command
         $fs = Storage::disk($disk);
         $copied = 0;
         $total = 0;
-        foreach ($fs->allFiles() as $path) {
+        // One listing gives every file with its size (on R2: a few list calls, not one request per file).
+        foreach ($fs->getDriver()->listContents('', true) as $item) {
+            if (! $item instanceof \League\Flysystem\FileAttributes) {
+                continue;
+            }
+            $path = $item->path();
             if ($this->skipped($path)) {
                 continue;
             }
             $total++;
             $dest = $target.'/'.$path;
-            $size = $fs->size($path);
+            $size = $item->fileSize() ?? $fs->size($path);
             if (is_file($dest) && filesize($dest) === $size) {
                 continue;
             }
@@ -71,9 +76,17 @@ class FilesBackupCommand extends Command
                 throw new \RuntimeException("cannot read {$path}");
             }
             $out = fopen($dest.'.part', 'wb');
-            stream_copy_to_stream($in, $out);
+            if (! is_resource($out)) {
+                fclose($in);
+                throw new \RuntimeException("cannot write {$dest}");
+            }
+            $written = stream_copy_to_stream($in, $out);
             fclose($in);
             fclose($out);
+            if ($written === false || ($size !== null && $written !== $size)) {
+                @unlink($dest.'.part');
+                throw new \RuntimeException("incomplete copy of {$path}");
+            }
             rename($dest.'.part', $dest);
             @chmod($dest, 0600);
             $copied++;

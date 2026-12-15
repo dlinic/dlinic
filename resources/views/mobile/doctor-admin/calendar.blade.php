@@ -104,7 +104,7 @@
                             $hasAppts = $day['has_appointments'];
                         @endphp
                         <button type="button"
-                                data-on-click="selectCalendarDate('{{ $day['date'] }}', this)"
+                                data-on-click="selectCalendarDate({{ Js::from((string) ($day['date'])) }}, this)"
                                 data-date="{{ $day['date'] }}"
                                 class="calendar-day-cell h-11 rounded-xl p-1 flex flex-col items-center justify-between transition-all active:scale-95 cursor-pointer relative {{ $isSelected ? 'bg-clinic-primary text-white font-black shadow-xs ring-2 ring-clinic-primary/30' : ($isToday ? 'bg-clinic-primary/10 text-clinic-primary font-black border border-clinic-primary/30' : 'bg-clinic-bg-subtle/70 text-clinic-text hover:bg-clinic-bg-subtle') }}">
                             <span class="text-[11px] leading-tight font-mono {{ $isSelected ? 'text-white' : ($isToday ? 'text-clinic-primary' : 'text-clinic-text') }}">
@@ -253,7 +253,7 @@
                                     <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-dashed border-clinic-border/50">
                                         @if (!empty($apt['can_no_show']))
                                             <button type="button"
-                                                    data-on-click="markAppointmentNoShow({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}')"
+                                                    data-on-click="markAppointmentNoShow({{ $apt['id'] }}, {{ Js::from((string) ($apt['patient_name'])) }})"
                                                     class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
                                                     title="{{ __('تسجيل المريض كغائب لم يحضر') }}">
                                                 <span class="material-symbols-outlined text-[13px]">person_off</span>
@@ -263,7 +263,7 @@
 
                                         @if (!empty($apt['can_reschedule']))
                                             <button type="button"
-                                                    data-on-click="openRescheduleModal({{ $apt['id'] }}, '{{ $apt['appointment_date'] }}', '{{ $apt['start_time'] }}', '{{ addslashes($apt['patient_name']) }}')"
+                                                    data-on-click="openRescheduleModal({{ $apt['id'] }}, {{ Js::from((string) ($apt['appointment_date'])) }}, {{ Js::from((string) ($apt['start_time'])) }}, {{ Js::from((string) ($apt['patient_name'])) }})"
                                                     class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
                                                     title="{{ __('تغيير موعد الكشف') }}">
                                                 <span class="material-symbols-outlined text-[13px]">edit_calendar</span>
@@ -273,7 +273,7 @@
 
                                         @if (!empty($apt['can_cancel']))
                                             <button type="button"
-                                                    data-on-click="openCancelModal({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}', '{{ $apt['booking_code'] }}', {{ !empty($apt['is_paid']) ? 'true' : 'false' }}, {{ $apt['paid_amount'] ?? 0 }})"
+                                                    data-on-click="openCancelModal({{ $apt['id'] }}, {{ Js::from((string) ($apt['patient_name'])) }}, {{ Js::from((string) ($apt['booking_code'])) }}, {{ !empty($apt['is_paid']) ? 'true' : 'false' }}, {{ $apt['paid_amount'] ?? 0 }})"
                                                     class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
                                                     title="{{ __('إلغاء الموعد لظرف طارئ مع استرداد المبلغ') }}">
                                                 <span class="material-symbols-outlined text-[13px]">close</span>

@@ -97,7 +97,7 @@
                                             @adminRoute('admin.app-versions.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.app-versions.edit', $version) }}" title="{{ __('admin.app_versions.edit_tooltip') }}">
                                                 <i class="fa fa-edit"></i>
                                             </a>@endadminRoute
-                                            @adminRoute('admin.app-versions.destroy')<form action="{{ route('admin.app-versions.destroy', $version) }}" method="POST" class="d-inline" data-on-submit="return confirm('{{ __('admin.app_versions.delete_confirm') }}');">
+                                            @adminRoute('admin.app-versions.destroy')<form action="{{ route('admin.app-versions.destroy', $version) }}" method="POST" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('admin.app_versions.delete_confirm'))) }});">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.app_versions.delete_tooltip') }}">

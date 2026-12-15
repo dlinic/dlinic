@@ -411,6 +411,29 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // ── NativePHP iOS permission texts ──
+        // NativePHP no longer reads them from nativephp.json: write them into the iOS project after
+        // it is (re)installed and before every iOS run/build, so an iPhone app never ships without them.
+        $syncIosPermissions = static function (): void {
+            if (! is_dir(base_path('nativephp/ios'))) {
+                return;
+            }
+            if (Artisan::call('native:sync-ios-permissions') !== 0
+                || Artisan::call('native:sync-ios-permissions', ['--check' => true]) !== 0) {
+                throw new \RuntimeException('NativePHP iOS permission texts could not be written; build/run aborted.');
+            }
+        };
+        Event::listen(CommandStarting::class, function (CommandStarting $event) use ($syncIosPermissions) {
+            if (in_array($event->command, ['native:run', 'native:build', 'native:package'], true)) {
+                $syncIosPermissions();
+            }
+        });
+        Event::listen(CommandFinished::class, function (CommandFinished $event) use ($syncIosPermissions) {
+            if ($event->command === 'native:install' && $event->exitCode === 0) {
+                $syncIosPermissions();
+            }
+        });
+
         // ── NativePHP Persistent Runtime Request Isolation ──
         if (class_exists(\Native\Mobile\Runtime::class)) {
             \Native\Mobile\Runtime::onReset(static function ($app) {

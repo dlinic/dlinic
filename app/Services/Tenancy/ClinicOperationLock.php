@@ -109,7 +109,40 @@ final class ClinicOperationLock
         try {
             return $callback();
         } finally {
-            if (! isset($this->requestReleases[$key])) {
+            // Release unless a write inside the operation handed this very lease to the request
+            // (it then lasts until the request ends). A shared slot the request held from before is
+            // a different lease: the exclusive one must still be given back here.
+            if (($this->requestReleases[$key] ?? null) !== $release) {
+                $release();
+            }
+        }
+    }
+
+    /** @var array<string, array{release: Closure, depth: int}> shared leases held by jobs (not requests) */
+    private array $sharedHeld = [];
+
+    /**
+     * Shared: runs alongside the clinic's requests and other shared work, but never during a database
+     * move or deletion (run()). For background jobs that only need the clinic not to move under them.
+     */
+    public function runShared(int $clinicId, callable $callback): mixed
+    {
+        $key = $this->clinicKey($clinicId);
+        if (isset($this->held[$key]) || isset($this->requestReleases[$key]) || ! $this->usesNamedLocks()) {
+            // Already inside an exclusive operation or a writing request; SQLite keeps exclusive leases.
+            return isset($this->held[$key]) || isset($this->requestReleases[$key]) ? $callback() : $this->run($clinicId, $callback);
+        }
+        if (isset($this->sharedHeld[$key])) {
+            $this->sharedHeld[$key]['depth']++;
+        } else {
+            $this->sharedHeld[$key] = ['release' => $this->sharedSlotLease($clinicId), 'depth' => 1];
+        }
+        try {
+            return $callback();
+        } finally {
+            if (--$this->sharedHeld[$key]['depth'] === 0) {
+                $release = $this->sharedHeld[$key]['release'];
+                unset($this->sharedHeld[$key]);
                 $release();
             }
         }
@@ -200,28 +233,33 @@ final class ClinicOperationLock
     {
         $connection = DB::connection((new Clinic)->getConnectionName());
         $gate = $this->clinicKey($clinicId);
-        if (! $this->namedLock($connection, $gate, self::WAIT_SECONDS)) {
-            throw $this->busy();
-        }
-        try {
-            $slots = $this->slotKeys($clinicId);
-            $start = random_int(0, count($slots) - 1);
-            $taken = null;
-            for ($offset = 0; $offset < count($slots) && $taken === null; $offset++) {
-                $candidate = $slots[($start + $offset) % count($slots)];
-                if ($this->namedLock($connection, $candidate, 0)) {
-                    $taken = $candidate;
-                }
-            }
-            // Every slot busy: wait for one.
-            if ($taken === null && $this->namedLock($connection, $slots[$start], self::WAIT_SECONDS)) {
-                $taken = $slots[$start];
-            }
-            if ($taken === null) {
+        $slots = $this->slotKeys($clinicId);
+        $deadline = microtime(true) + self::WAIT_SECONDS;
+        $taken = null;
+        while ($taken === null) {
+            // The gate is held only for the instant of picking a free slot (never while waiting),
+            // so other requests keep flowing and a waiting move or deletion is not starved.
+            if (! $this->namedLock($connection, $gate, max(0, (int) ceil($deadline - microtime(true))))) {
                 throw $this->busy();
             }
-        } finally {
-            $this->releaseNamedLock($connection, $gate);
+            try {
+                $start = random_int(0, count($slots) - 1);
+                for ($offset = 0; $offset < count($slots) && $taken === null; $offset++) {
+                    $candidate = $slots[($start + $offset) % count($slots)];
+                    if ($this->namedLock($connection, $candidate, 0)) {
+                        $taken = $candidate;
+                    }
+                }
+            } finally {
+                $this->releaseNamedLock($connection, $gate);
+            }
+            if ($taken === null) {
+                // Every slot busy: try again shortly.
+                if (microtime(true) >= $deadline) {
+                    throw $this->busy();
+                }
+                usleep(50_000);
+            }
         }
 
         $released = false;

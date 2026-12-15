@@ -77,7 +77,7 @@
                         <span>{{ __('معاينة صفحة المرضى') }}</span>
                     </a>
 
-                        <button type="button" data-on-click="copyClinicShortLink('{{ $data['workspace_short_code'] ?? '' }}')" @disabled(empty($data['workspace_short_code'])) class="min-h-[36px] bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                        <button type="button" data-on-click="copyClinicShortLink({{ Js::from((string) ($data['workspace_short_code'] ?? '')) }})" @disabled(empty($data['workspace_short_code'])) class="min-h-[36px] bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                         <span class="material-symbols-outlined text-[15px]">share</span>
                         <span>{{ __('مشاركة الكود') }}</span>
                     </button>

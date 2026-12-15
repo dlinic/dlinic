@@ -81,6 +81,36 @@ class ClinicRequestWriteIsolationTest extends TestCase
         array_map($free, $slots);
     }
 
+    public function test_an_exclusive_operation_after_a_write_gives_its_lock_back(): void
+    {
+        $clinic = Clinic::factory()->create();
+        app(TenantManager::class)->setTenant($clinic);
+        $locks = app(ClinicOperationLock::class);
+        $competitor = fn (): bool => $this->otherSessionCanTakeClinicLock($locks, (int) $clinic->id);
+
+        $locks->runForRequest(function () use ($locks, $clinic, $competitor): void {
+            // First a normal save (shared slot), then an exclusive operation in the same request.
+            DB::table('patients')->insert(['clinic_id' => $clinic->id, 'name' => 'Writer', 'phone' => '01099001144']);
+            $locks->run($clinic->id, fn () => $this->assertFalse($competitor(), 'The exclusive operation holds the gate.'));
+            // The exclusive lease is given back as soon as run() ends, not at the end of the request.
+            $this->assertTrue($competitor(), 'The exclusive lock leaked after run().');
+        });
+
+        $this->assertTrue($competitor());
+    }
+
+    public function test_jobs_share_the_clinic_with_requests(): void
+    {
+        $clinic = Clinic::factory()->create();
+        $locks = app(ClinicOperationLock::class);
+        $competitor = fn (): bool => $this->otherSessionCanTakeClinicLock($locks, (int) $clinic->id);
+
+        app(TenantManager::class)->runForClinicIdShared((int) $clinic->id, function () use ($competitor): void {
+            // A shared job does not hold the gate: requests keep going.
+            $this->assertTrue($competitor());
+        });
+    }
+
     private function otherSessionCanTakeClinicLock(ClinicOperationLock $locks, int $clinicId): bool
     {
         $key = (new \ReflectionMethod($locks, 'clinicKey'))->invoke($locks, $clinicId);

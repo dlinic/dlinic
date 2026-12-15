@@ -383,6 +383,10 @@ class PatientSubScreensController extends Controller
         }
 
         abort_unless($staff instanceof ClinicStaff && $staff->is_active && $staff->clinic_id, 401, __('mobile.backend.profile.login_to_download_file'));
+        // Same account checks as the staff app itself.
+        abort_if(\App\Models\BlockedPhone::isBlocked((string) $staff->phone), 403, __('mobile.backend.profile.phone_blocked'));
+        abort_if($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved', 403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+        abort_if((bool) $staff->must_change_password, 403, __('يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام التطبيق.'));
 
         $canReadClinicFiles = $staff->staff_type === 'doctor'
             || $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY);

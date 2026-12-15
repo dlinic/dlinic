@@ -27,11 +27,15 @@ class HealthCheckController extends Controller
             'clinic_database' => $this->check(fn () => DB::connection('tenant')->select('select 1')),
             'cache' => $this->check(function () {
                 // A random value read back as written (Redis returns numbers as text).
-                $key = 'health:probe';
-                $value = bin2hex(random_bytes(4));
+                // Its own key per check: two checks at the same moment must not read each other's value.
+                $value = bin2hex(random_bytes(8));
+                $key = 'health:probe:'.$value;
                 Cache::put($key, $value, 60);
 
-                return Cache::get($key) === $value;
+                $ok = Cache::get($key) === $value;
+                Cache::forget($key);
+
+                return $ok;
             }),
             'scheduler' => $this->check(function () {
                 $beat = (int) Cache::get(self::SCHEDULER_HEARTBEAT_KEY, 0);
@@ -58,7 +62,7 @@ class HealthCheckController extends Controller
         $token = (string) config('app.health_token', '');
         if ($token !== '' && hash_equals($token, (string) $request->header('X-Health-Token', ''))) {
             $payload['checks'] = $checks;
-            $payload['failed_jobs_24h'] = rescue(fn () => DB::table('failed_jobs')->where('failed_at', '>=', now()->subDay())->count(), null, false);
+            $payload['failed_jobs_24h'] = rescue(fn () => DB::connection(config('queue.failed.database'))->table(config('queue.failed.table', 'failed_jobs'))->where('failed_at', '>=', now()->subDay())->count(), null, false);
             $payload['time'] = now()->toIso8601String();
         }
 

@@ -193,7 +193,7 @@
 
                                 {{-- زر الحذف --}}
                                 <button type="button" 
-                                    data-on-click="promptDeleteService({{ $srv->id }}, '{{ addslashes($srv->title) }}')" 
+                                    data-on-click="promptDeleteService({{ $srv->id }}, {{ Js::from((string) ($srv->title)) }})" 
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[14px]">delete</span>
                                     <span>{{ __('حذف') }}</span>

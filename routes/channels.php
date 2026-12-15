@@ -24,38 +24,53 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 // -------------------------------------------------------------------------
 // Chat: Per-Conversation Channel
 // -------------------------------------------------------------------------
-// Channel: private-chat.{conversationId}
+// Channel: private-clinic.{clinicId}.chat.{conversationId}
 //
 // Authorized if:
 //   - Patient: owns this conversation (patient_id matches)
 //   - ClinicStaff: belongs to the clinic that owns this conversation
 //                  AND has the manage_chat permission
 //
-Broadcast::channel('chat.{conversationId}', function ($user, int $conversationId) {
-    // This request carries no clinic context, so the clinic filter would hide every
-    // conversation and refuse everyone. The checks below tie the user to it explicitly.
-    $conversation = ChatConversation::withoutGlobalScope(\App\Scopes\TenantScope::class)->find($conversationId);
+Broadcast::channel('clinic.{clinicId}.chat.{conversationId}', function ($user, int $clinicId, int $conversationId) {
+    // The clinic is part of the channel name: with a database per clinic, conversation #5 of two
+    // clinics are different chats. The user must belong to that clinic, and the conversation is
+    // looked up in that clinic's own data.
+    $isPatient = $user instanceof \Modules\Patient\Models\Patient;
+    if (! $isPatient && (int) ($user->clinic_id ?? 0) !== $clinicId) {
+        return false;
+    }
+
+    $find = fn (int $id) => ChatConversation::withoutGlobalScope(\App\Scopes\TenantScope::class)
+        ->where('clinic_id', $clinicId)->find($id);
+    try {
+        $conversation = app(\App\Services\Tenancy\TenantManager::class)
+            ->runForRequiredClinicReadOnly($clinicId, fn () => $find($conversationId));
+    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        return false; // no such clinic
+    }
 
     if (! $conversation) {
         return false;
     }
 
-    if ($user instanceof \Modules\Patient\Models\Patient) {
-        if ((int) $conversation->patient_id === (int) $user->id) {
+    if ($isPatient) {
+        if ((int) $user->clinic_id === $clinicId && (int) $conversation->patient_id === (int) $user->id) {
             return true;
         }
 
         // The same person signed in through another clinic's file (one account, many clinics).
-        $owner = \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->find($conversation->patient_id);
+        if (! $user->global_profile_id) {
+            return false;
+        }
+        $owner = app(\App\Services\Tenancy\TenantManager::class)->runForRequiredClinicReadOnly($clinicId,
+            fn () => \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->where('clinic_id', $clinicId)->find($conversation->patient_id));
 
-        return $owner && $user->global_profile_id
-            && (int) $owner->global_profile_id === (int) $user->global_profile_id;
+        return $owner && (int) $owner->global_profile_id === (int) $user->global_profile_id;
     }
 
     if ($user instanceof \Modules\Clinic\Models\ClinicStaff) {
-        return (int) $conversation->clinic_id === (int) $user->clinic_id
-            && $user->hasPermission('manage_chat');
+        return $user->hasPermission('manage_chat');
     }
 
     return false;
@@ -96,8 +111,8 @@ Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
     }
 
     $actingUser = $user;
-    if ($user instanceof Patient && request()->header('X-Clinic-ID') && $user->global_profile_id) {
-        $actingUser = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+    if ($user instanceof \Modules\Patient\Models\Patient && request()->header('X-Clinic-ID') && $user->global_profile_id) {
+        $actingUser = \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
             ->where('global_profile_id', $user->global_profile_id)
             ->where('clinic_id', (int) request()->header('X-Clinic-ID'))
             ->first() ?: $user;

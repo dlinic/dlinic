@@ -40,7 +40,7 @@ class SendUpcomingAppointmentRemindersCommand extends Command
         };
 
         if ($clinicId) {
-            $add($tenantManager->runForClinicId($clinicId, fn () => $appointmentService->sendUpcomingAppointmentReminders($clinicId)));
+            $add($tenantManager->runForClinicIdShared($clinicId, fn () => $appointmentService->sendUpcomingAppointmentReminders($clinicId)));
         } else {
             $report = $tenantManager->forEachDatabaseWithReport(fn () => $appointmentService->sendUpcomingAppointmentReminders(null));
             foreach ($report['results'] as $result) {

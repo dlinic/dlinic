@@ -29,4 +29,16 @@ class LegalPagesTest extends TestCase
             ->assertSee('بند خاص')
             ->assertSee('نص &lt;b&gt;مخصص&lt;/b&gt; للمنصة', false);
     }
+
+    public function test_the_sitemap_lists_the_public_pages(): void
+    {
+        $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml')
+            ->assertSee('/account-deletion', false)->assertSee('/privacy-policy', false);
+    }
+
+    public function test_the_account_deletion_page_is_public(): void
+    {
+        $this->get('/account-deletion')->assertOk()->assertSee('حذف الحساب')->assertSee('الرقم القومي');
+        $this->get('/account-deletion?lang=en')->assertOk()->assertSee('Request account deletion');
+    }
 }

@@ -1,0 +1,11 @@
+ad
+door_front
+event_available
+event_busy
+family_restroom
+https
+info
+key
+notifications_active
+privacy
+support

@@ -78,7 +78,7 @@
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
             @if ($showBack)
                 <!-- Back Button (RTL-aware Anchor) -->
-                <a href="{{ $backUrl ?? 'javascript:history.back()' }}"
+                <a href="{{ $backUrl ?? url()->previous() }}"@if(empty($backUrl)) data-on-click="dlBackIfHistory(event)"@endif
                    id="header-back-btn"
                    data-header-back="true"
                    title="{{ __('mobile.common.back') }}"

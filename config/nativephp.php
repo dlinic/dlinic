@@ -175,6 +175,18 @@ return [
         'gc_between_dispatches' => false,
     ],
 
+    // iOS asks the user before the camera, microphone or photos are used, and shows this text
+    // as the reason; without it the app is closed on first use and App Review rejects it.
+    // NativePHP does not read these from nativephp.json any more: native:sync-ios-permissions
+    // writes them into nativephp/ios Info.plist (it runs on its own before every iOS build).
+    'ios' => [
+        'usage_descriptions' => [
+            'NSCameraUsageDescription' => 'نحتاج صلاحية الوصول للكاميرا لمسح باركود وQR العيادة وربط ملفك الطبي تلقائياً، ولمكالمات الفيديو مع الطبيب.',
+            'NSMicrophoneUsageDescription' => 'نحتاج صلاحية الميكروفون لمكالمات الفيديو والصوت مع الطبيب ولتسجيل الرسائل الصوتية في المحادثة.',
+            'NSPhotoLibraryUsageDescription' => 'نحتاج الوصول لصورك لإرفاق الروشتات والتحاليل والصور في المحادثة مع العيادة.',
+        ],
+    ],
+
     'android' => [
         'trusted_origin' => env('NATIVEPHP_ANDROID_TRUSTED_ORIGIN'),
         'allow_local_preview' => filter_var(env('NATIVEPHP_ANDROID_ALLOW_LOCAL_PREVIEW', false), FILTER_VALIDATE_BOOL),

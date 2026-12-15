@@ -120,7 +120,7 @@
                         @if(!empty($data['user_can_refund']) && !empty($pay['can_refund']))
                             <div class="pt-1.5 border-t border-clinic-border/50">
                                 <button type="button"
-                                        data-on-click='openRefundModal(@json($pay))'
+                                        data-on-click="openRefundModal({{ Js::from($pay) }})"
                                         class="w-full py-2 px-3 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-700 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center gap-1.5 text-xs font-black transition-all cursor-pointer shadow-2xs">
                                     <span class="material-symbols-outlined text-[16px]">currency_exchange</span>
                                     <span>{{ __('إرجاع المبلغ لحساب المريض (Paymob)') }}</span>

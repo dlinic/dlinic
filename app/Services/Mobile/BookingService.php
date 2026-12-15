@@ -324,6 +324,8 @@ class BookingService
             ->where('is_closed', true)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->whereBetween('date', [$startDate, $endDate])
+            // Branch-wide first, the doctor's own last: keyBy keeps the last, so the doctor's wins.
+            ->orderByRaw('clinic_staff_id IS NULL DESC')
             ->get()
             ->keyBy(fn ($e) => is_string($e->date) ? $e->date : $e->date->format('Y-m-d'));
 
@@ -804,6 +806,8 @@ class BookingService
             return ['success' => false, 'status_code' => 500, 'message' => __('mobile.backend.booking.server_booking_receive_error')];
         }
 
+        $saved = \Modules\Appointment\Models\Appointment::query()->whereKey((int) $appointmentId)->first(['id', 'status', 'payment_status']);
+
         return [
             'success' => true,
             'booking_code' => $bookingCode,
@@ -815,7 +819,9 @@ class BookingService
             'appointment_date' => $data['appointment_date'],
             'appointment_time' => $data['appointment_time'],
             'notes' => $data['notes'] ?? null,
-            'status' => 'confirmed',
+            // The booking's real state: it may still wait for the clinic's approval or for payment.
+            'status' => $saved?->status ?? 'pending',
+            'payment_status' => $saved?->payment_status,
             'created_at' => Carbon::now()->toDateTimeString(),
         ];
     }

@@ -34,9 +34,12 @@ class RemindFamilyNationalIds extends Command
             ->filter(fn (PatientFamilyLink $l) => $l->member && $l->member->isManagedOnly() && ! $l->member->hasIdentityDocument());
 
         $sent = 0;
-        foreach ($links->groupBy('guardian_profile_id') as $guardianId => $group) {
-            // Family links are central; the guardian's clinic file can be in any clinic database.
-            $database = $this->latestFileDatabase($tenantManager, (int) $guardianId);
+        $groups = $links->groupBy('guardian_profile_id');
+        // Family links are central; the guardian's clinic file can be in any clinic database.
+        // One read-only pass over the databases for all guardians (not one pass per guardian).
+        $databases = $this->latestFileDatabases($tenantManager, $groups->keys()->map(fn ($id) => (int) $id)->all());
+        foreach ($groups as $guardianId => $group) {
+            $database = $databases[(int) $guardianId] ?? null;
             if ($database !== null && $tenantManager->runInDatabase($database, fn () => $this->remindGuardian($push, (int) $guardianId, $group))) {
                 $sent++;
             }
@@ -48,15 +51,36 @@ class RemindFamilyNationalIds extends Command
         return self::SUCCESS;
     }
 
-    /** The clinic database holding the guardian's most recently updated file. */
-    private function latestFileDatabase(TenantManager $tenantManager, int $guardianId): ?string
+    /**
+     * For each guardian, the clinic database holding their most recently updated file.
+     *
+     * @param  list<int>  $guardianIds
+     * @return array<int, string>
+     */
+    private function latestFileDatabases(TenantManager $tenantManager, array $guardianIds): array
     {
-        $latest = null;
-        $best = null;
-        foreach ($tenantManager->forEachDatabase(fn () => Patient::withoutGlobalScopes()->where('global_profile_id', $guardianId)->max('updated_at')) as $database => $updatedAt) {
-            if ($updatedAt !== null && ($latest === null || (string) $updatedAt > $latest)) {
-                $latest = (string) $updatedAt;
-                $best = (string) $database;
+        if ($guardianIds === []) {
+            return [];
+        }
+        $latest = [];
+        $best = [];
+        $perDatabase = $tenantManager->forEachDatabaseReadOnly(function () use ($guardianIds): array {
+            $rows = [];
+            foreach (array_chunk($guardianIds, 500) as $chunk) {
+                // `+` keeps the guardian ids as keys (array_merge would renumber them).
+                $rows += Patient::withoutGlobalScopes()->whereIn('global_profile_id', $chunk)
+                    ->groupBy('global_profile_id')->selectRaw('global_profile_id, MAX(updated_at) AS latest')
+                    ->pluck('latest', 'global_profile_id')->all();
+            }
+
+            return $rows;
+        });
+        foreach ($perDatabase as $database => $rows) {
+            foreach ((array) $rows as $guardianId => $updatedAt) {
+                if ($updatedAt !== null && (! isset($latest[$guardianId]) || (string) $updatedAt > $latest[$guardianId])) {
+                    $latest[$guardianId] = (string) $updatedAt;
+                    $best[(int) $guardianId] = (string) $database;
+                }
             }
         }
 

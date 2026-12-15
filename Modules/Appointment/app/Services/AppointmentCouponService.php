@@ -73,9 +73,10 @@ class AppointmentCouponService
         });
     }
 
+    /** The booking's real price (follow-up fee, online consultation fee, or service price). */
     public function baseAmount(Appointment $appointment): float
     {
-        return round((float) ($appointment->service?->price ?? 0), 2);
+        return round(app(AppointmentService::class)->bookingPrice($appointment), 2);
     }
 
     private function findValidCoupon(int $clinicId, string $code, bool $lock = false, ?int $forAppointmentId = null): ClinicCoupon

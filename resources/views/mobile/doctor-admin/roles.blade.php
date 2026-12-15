@@ -123,18 +123,18 @@
                             <!-- Actions Footer -->
                             <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
                                 @if (empty($role['is_default']))
-                                    <button type="button" data-on-click="openEditRoleModal('{{ $role['id'] }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل الدور والصلاحيات') }}">
+                                    <button type="button" data-on-click="openEditRoleModal({{ Js::from((string) ($role['id'])) }})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل الدور والصلاحيات') }}">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
                                         <span>{{ __('تعديل') }}</span>
                                     </button>
 
                                     @if (($role['staff_count'] ?? 0) > 0)
-                                        <button type="button" data-on-click="showCannotDeleteStaffToast('{{ $role['staff_count'] }}')" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="{{ __('لا يمكن حذف الدور لأنه مرتبط بموظفين') }}">
+                                        <button type="button" data-on-click="showCannotDeleteStaffToast({{ Js::from((string) ($role['staff_count'])) }})" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="{{ __('لا يمكن حذف الدور لأنه مرتبط بموظفين') }}">
                                             <span class="material-symbols-outlined text-[14px]">lock</span>
                                             <span>{{ __('مرتبط بموظفين') }}</span>
                                         </button>
                                     @else
-                                        <button type="button" data-on-click="confirmDeleteRole('{{ $role['id'] }}', '{{ addslashes($role['name']) }}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الدور') }}">
+                                        <button type="button" data-on-click="confirmDeleteRole({{ Js::from((string) ($role['id'])) }}, {{ Js::from((string) ($role['name'])) }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الدور') }}">
                                             <span class="material-symbols-outlined text-[14px]">delete</span>
                                             <span>{{ __('حذف') }}</span>
                                         </button>

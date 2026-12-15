@@ -30,7 +30,7 @@ class QueueNumbering
             ->where('clinic_id', $clinicId)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->whereNull('branch_id'))
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId), fn ($q) => $q->whereNull('clinic_staff_id'))
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', \App\Support\DayValue::of($date))
             ->inClinic(); // online consultations are not in the clinic queue
 
         $started = $day()->where(fn ($q) => $q->whereNotNull('called_in_at')
@@ -87,6 +87,10 @@ class QueueNumbering
         ]];
 
         if (! $appointment->wasRecentlyCreated && $appointment->wasChanged(['appointment_date', 'branch_id', 'clinic_staff_id'])) {
+            // A moved booking leaves its old number behind: on a day the doctor already started
+            // calling (numbers frozen) it must get a new one at the end, not keep a number
+            // another patient already holds there.
+            DB::table('appointments')->where('id', $appointment->id)->update(['queue_number' => null]);
             $original = $appointment->getOriginal();
             $days[] = [
                 (int) ($original['clinic_id'] ?? $appointment->clinic_id),

@@ -330,8 +330,11 @@ class StaffPatientManagementTest extends TestCase
     }
 
     /** @test */
-    public function secretary_with_manage_patients_permission_can_update_contact_and_notes()
+    public function secretary_with_manage_patients_permission_can_update_contact_but_not_the_medical_notes()
     {
+        // Patient notes hold medical details (allergies, chronic conditions): a secretary without the
+        // medical records permission updates the contact details, the notes stay as they were.
+        $this->patient1->forceFill(['notes' => ['allergies' => 'بنسلين']])->save();
         $secToken = $this->secretaryManage->createToken('sec_token', ['guard:staff'])->plainTextToken;
 
         $response = $this->withHeader('Authorization', 'Bearer '.$secToken)
@@ -348,17 +351,14 @@ class StaffPatientManagementTest extends TestCase
             ->assertJsonPath('data.name', 'محمود مصطفى السيد المعدل')
             ->assertJsonPath('data.phone', '01055559999')
             ->assertJsonPath('data.email', 'mahmoud.updated@example.com')
-            ->assertJsonPath('data.notes', 'تم تحديث الملاحظات التشغيلية: يحتاج نظارة قراءة بعد فحص اليوم.');
+            ->assertJsonPath('data.notes', null);
 
         $this->assertDatabaseHas('patients', [
             'id' => $this->patient1->id,
             'name' => 'محمود مصطفى السيد المعدل',
             'phone' => '01055559999',
         ]);
-        $this->assertSame(
-            'تم تحديث الملاحظات التشغيلية: يحتاج نظارة قراءة بعد فحص اليوم.',
-            $this->patient1->fresh()->notes
-        );
+        $this->assertSame(['allergies' => 'بنسلين'], $this->patient1->fresh()->notes);
     }
 
     /** @test */

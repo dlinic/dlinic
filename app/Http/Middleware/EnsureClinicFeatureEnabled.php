@@ -77,6 +77,14 @@ class EnsureClinicFeatureEnabled
      */
     protected function resolveCurrentClinic(Request $request): ?Clinic
     {
+        // A staff member works in one clinic: their own clinic's plan decides, never a clinic
+        // number sent with the request (that would unlock a feature their clinic does not have).
+        $signedInStaff = auth('staff')->user();
+        if ($signedInStaff && ($signedInStaff instanceof \App\Models\ClinicStaff || $signedInStaff instanceof \Modules\Clinic\Models\ClinicStaff)
+            && $signedInStaff->clinic_id) {
+            return Clinic::query()->find((int) $signedInStaff->clinic_id);
+        }
+
         $clinicId = $request->header('X-Clinic-ID')
             ?? $request->route('clinic_id')
             ?? $request->input('clinic_id')
@@ -95,8 +103,9 @@ class EnsureClinicFeatureEnabled
         }
 
         if (! $clinicId) {
-            $clinicId = $request->cookie('active_clinic_id')
-                ?? session('active_clinic_id');
+            // The server-side session first; the cookie is only a fallback.
+            $clinicId = session('active_clinic_id')
+                ?? $request->cookie('active_clinic_id');
         }
 
         if (! $clinicId && auth('staff')->check()) {

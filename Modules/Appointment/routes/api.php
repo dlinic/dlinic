@@ -85,7 +85,8 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
     Route::post('/v1/appointments/{id}/confirm-attendance', [AppointmentController::class, 'confirmAttendance']);
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
-    Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay'])->middleware('throttle:payment-init');
+    // Card / wallet only: a clinic whose plan has no online payments cannot start one.
+    Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay'])->middleware(['throttle:payment-init', 'clinic.feature:online-payments']);
     Route::get('/v1/appointments/{id}/payment-status',  [AppointmentController::class, 'paymentStatus']);
 
     // Patient Real-time Queue Tracking (Live from home) — Gated by smart-queue feature

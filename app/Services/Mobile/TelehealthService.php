@@ -96,7 +96,7 @@ class TelehealthService
             $nextFollows = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $videoCall->clinic_id)
                 ->where('clinic_staff_id', $videoCall->clinic_staff_id)
-                ->whereDate('appointment_date', $end->toDateString())
+                ->where('appointment_date', \App\Support\DayValue::of($end->toDateString()))
                 ->when($videoCall->appointment_id, fn ($q) => $q->where('id', '!=', $videoCall->appointment_id))
                 ->whereIn('status', ['confirmed', 'pending', 'rescheduled', 'checked_in'])
                 ->where('start_time', '<', $windowEnd->format('H:i:s'))
@@ -340,7 +340,7 @@ class TelehealthService
                 ->where('patient_id', $user->id)
                 ->where('consultation_type', 'video_call')
                 ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                ->whereDate('appointment_date', '>=', now()->toDateString())
+                ->where('appointment_date', '>=', \App\Support\DayValue::of(now()->toDateString()))
                 ->orderBy('appointment_date', 'asc')
                 ->orderBy('start_time', 'asc')
                 ->first();

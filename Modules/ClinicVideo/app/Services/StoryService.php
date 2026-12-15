@@ -234,10 +234,11 @@ class StoryService
         if (class_exists(\Modules\Clinic\Models\Feature::class) && class_exists(\Modules\Clinic\Models\ClinicFeature::class)) {
             $feature = \Modules\Clinic\Models\Feature::where('key', 'clinic-stories-video')->first();
             if ($feature) {
-                $clinicFeature = \Modules\Clinic\Models\ClinicFeature::where('clinic_id', $clinicId)
+                $clinicFeature = \Modules\Clinic\Models\ClinicFeature::withoutGlobalScopes()->where('clinic_id', $clinicId)
                     ->where('feature_id', $feature->id)
                     ->first();
-                if ($clinicFeature && ! $clinicFeature->is_enabled) {
+                // Not in the clinic's plan (no row) counts as off, like a row turned off.
+                if (! $clinicFeature || ! $clinicFeature->is_enabled) {
                     return [
                         'success'     => false,
                         'status_code' => 403,

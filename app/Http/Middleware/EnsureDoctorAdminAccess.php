@@ -170,7 +170,7 @@ class EnsureDoctorAdminAccess
                     } elseif ($isPrescriptionsRoute) {
                         $isDoctor = ($staff->staff_type === 'doctor');
                         $hasClinicalPermission = $staff->role->permissions()
-                            ->whereIn('key', ['manage_prescriptions', 'prescribe_medications', 'manage_clinic_settings'])
+                            ->whereIn('key', ['manage_prescriptions', 'prescribe_medications'])
                             ->where('is_active', true)
                             ->exists();
                         $hasPermission = $isDoctor || $hasClinicalPermission;
@@ -425,13 +425,30 @@ class EnsureDoctorAdminAccess
                 if (\App\Support\TableCheck::exists('clinic_staff')) {
                     // No clinic is resolved yet; the web account's email/phone
                     // identifies its staff record (and so its clinic).
-                    $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    // An empty email or phone must not match staff whose own field is empty too.
+                    $email = trim((string) ($user->email ?? ''));
+                    $phone = trim((string) ($user->phone ?? ''));
+                    $staff = ($email === '' && $phone === '') ? null : ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
                         ->where(fn ($query) => $query
-                            ->where('email', $user->email)
-                            ->orWhere('phone', $user->phone))
+                            ->when($email !== '', fn ($q) => $q->orWhere('email', $email))
+                            ->when($phone !== '', fn ($q) => $q->orWhere('phone', $phone)))
                         ->first();
 
                     if ($staff) {
+                        // Same account checks as the app's sign-in path above, on every route.
+                        if (! $staff->is_active) {
+                            abort(403, __('حساب الموظف غير نشط.'));
+                        }
+                        if (\App\Models\BlockedPhone::isBlocked((string) $staff->phone)) {
+                            abort(403, __('تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.'));
+                        }
+                        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+                            abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+                        }
+                        if ((bool) $staff->must_change_password) {
+                            return redirect()->route('mobile.force-change-password', ['clinic_id' => $staff->clinic_id]);
+                        }
+                        app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $staff->clinic_id);
                         // A web-authenticated owner/admin must not steer the hub
                         // to another clinic through X-Clinic-ID or clinic_id:
                         // the bearer of this session belongs to $staff->clinic_id.
@@ -526,7 +543,7 @@ class EnsureDoctorAdminAccess
                             } elseif ($isPrescriptionsRoute) {
                                 // Same rule as the staff sign-in: prescriptions are clinical work.
                                 $hasPermission = $staff->staff_type === 'doctor' || $staff->role->permissions()
-                                    ->whereIn('key', ['manage_prescriptions', 'prescribe_medications', 'manage_clinic_settings'])
+                                    ->whereIn('key', ['manage_prescriptions', 'prescribe_medications'])
                                     ->where('is_active', true)
                                     ->exists();
                             } elseif ($isPatientsRoute || $isVideoCallsRoute) {

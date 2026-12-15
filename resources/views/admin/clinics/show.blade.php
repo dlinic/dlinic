@@ -224,7 +224,7 @@
                                 </td>
                                 <td>
                                     @if($member->staff_type === 'doctor')
-                                        @adminRoute('admin.clinics.reset-doctor-password')<form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" data-on-submit="return confirm('{{ __('clinics.confirm_reset_doctor_password') }}');">
+                                        @adminRoute('admin.clinics.reset-doctor-password')<form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" data-on-submit="return confirm({{ Js::from((string) (__('clinics.confirm_reset_doctor_password'))) }});">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-warning">
                                                 <i class="fa fa-key"></i> {{ __('clinics.reset_doctor_password_btn') }}
@@ -470,7 +470,7 @@
                                                 {{ __('clinics.regenerate_qr_warning') }}
                                                 <strong>{{ __('branches.notes') }}:</strong> {{ __('clinics.regenerate_qr_note') }}
                                             </p>
-                                            @adminRoute('admin.clinics.regenerate-qr-token')<form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" data-on-submit="return confirm('{{ __('clinics.regenerate_qr_confirm') }}');">
+                                            @adminRoute('admin.clinics.regenerate-qr-token')<form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" data-on-submit="return confirm({{ Js::from((string) (__('clinics.regenerate_qr_confirm'))) }});">
                                                 @csrf
                                                 <button type="submit" class="btn btn-warning font-weight-bold btn-sm">
                                                     <i class="fa fa-refresh"></i> {{ __('clinics.regenerate_qr_submit') }}

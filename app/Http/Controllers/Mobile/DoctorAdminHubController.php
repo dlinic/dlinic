@@ -1496,7 +1496,9 @@ class DoctorAdminHubController extends Controller
             ])->header('Cache-Control', 'private, no-store');
         }
 
-        return \Illuminate\Support\Facades\Storage::disk($disk)->response(
+        return \App\Support\RangedFileResponse::make(
+            $request,
+            $disk,
             $message->attachment_path,
             $fileName,
             [
@@ -1921,7 +1923,8 @@ class DoctorAdminHubController extends Controller
             if ($doctor) {
                 $access->scopeLabReportsForDoctor($query, $doctor, (int) $clinicId);
                 $query->whereHas('patient', fn ($patients) => $access->scopePatientsForDoctor($patients, $doctor, (int) $clinicId));
-            } elseif (! $staff || ! $staff->hasPermission('view_patients') && ! $staff->hasPermission('manage_patients')) {
+            } elseif (! $staff || ! $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY)) {
+                // Lab results are part of the medical record.
                 $query->whereRaw('1 = 0');
             }
             $reports = $query->latest()->paginate(20);

@@ -34,6 +34,8 @@ class ChatConversation extends Model
 
     protected $casts = [
         'last_message_at' => 'datetime',
+        // Filled by scopeWithLastMessage() from chat_messages.message, which is stored encrypted.
+        'last_message_text' => \App\Casts\EncryptedText::class,
         'patient_cleared_at' => 'datetime',
         'clinic_archived_at' => 'datetime',
     ];

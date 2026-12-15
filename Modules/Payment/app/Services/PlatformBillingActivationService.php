@@ -66,7 +66,10 @@ class PlatformBillingActivationService
                             : ($clinic->ends_at && $clinic->ends_at->gt($event->activation_ends_at)
                                 ? $clinic->ends_at
                                 : $event->activation_ends_at);
-                        $clinic->update(['ends_at' => $endsAt, 'status' => 'active']);
+                        // A paid renewal brings the clinic back, except one the admin stopped by hand.
+                        $clinic->update(\App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+                            ? ['ends_at' => $endsAt]
+                            : ['ends_at' => $endsAt, 'status' => 'active', 'subscription_suspended_at' => null]);
                     }
                     $outcome = 'activated';
                 }
@@ -228,6 +231,7 @@ class PlatformBillingActivationService
                 'feature_id' => $feature->id,
             ]);
             $cf->is_enabled = true;
+            $cf->is_active = true;
             $cf->price = $cf->price ?? $feature->price;
             $cf->enabled_at = $cf->enabled_at ?? $now;
             $cf->disabled_at = null;

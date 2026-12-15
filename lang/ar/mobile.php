@@ -2501,6 +2501,8 @@ return [
             'login_before_booking' => 'يجب تسجيل الدخول قبل إنشاء الحجز.',
             'booking_failed' => 'تعذر إتمام الحجز.',
             'booking_confirmed' => 'تم تأكيد حجز الموعد بنجاح!',
+            'booking_awaiting_payment' => 'تم حجز الموعد مؤقتاً، كمّل الدفع عشان الحجز يتأكد.',
+            'booking_awaiting_clinic' => 'تم استلام حجزك، وفي انتظار تأكيد العيادة.',
             'invalid_appointment_date' => 'تاريخ الموعد غير صالح.',
             'appointment_not_found' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.',
             'appointment_not_payable' => 'هذا الحجز ملغي أو انتهت مهلة دفعه. احجز موعداً جديداً.',

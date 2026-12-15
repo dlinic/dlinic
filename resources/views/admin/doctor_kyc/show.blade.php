@@ -77,7 +77,7 @@
                 </div>
 
                 <div class="tile-footer d-flex justify-content-between pt-3">
-                    @adminRoute('admin.doctor-kyc.approve')<form method="POST" action="{{ route('admin.doctor-kyc.approve', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]) }}" data-on-submit="return confirm('{{ __('admin.doctor_kyc.approve_mobile_confirm') }}');">
+                    @adminRoute('admin.doctor-kyc.approve')<form method="POST" action="{{ route('admin.doctor-kyc.approve', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]) }}" data-on-submit="return confirm({{ Js::from((string) (__('admin.doctor_kyc.approve_mobile_confirm'))) }});">
                         @csrf
                         <input type="hidden" name="clinic_id" value="{{ $doctor->clinic_id }}">
                         <button type="submit" class="btn btn-success" {{ $doctor->kyc_status === 'approved' ? 'disabled' : '' }}>

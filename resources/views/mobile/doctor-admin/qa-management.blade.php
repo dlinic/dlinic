@@ -91,16 +91,16 @@
                                 <input type="checkbox" id="publish-{{ $q['id'] }}" checked class="qa-publish-toggle w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
                             </label>
 
-                            <button type="button" data-on-click="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['patient_name'] ?? $q['mother_name'] }}')" class="w-full py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
+                            <button type="button" data-on-click="submitDoctorAnswer({{ Js::from((string) ($q['id'])) }}, {{ Js::from((string) ($q['patient_name'] ?? $q['mother_name'])) }})" class="w-full py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">send</span>
                                 <span>{{ __('إرسال الرد واعتماده') }}</span>
                             </button>
                             <div class="flex items-center gap-2">
-                                <button type="button" data-on-click="rejectQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-amber-600 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-amber-500/40 transition-all cursor-pointer">
+                                <button type="button" data-on-click="rejectQuestion({{ Js::from((string) ($q['id'])) }})" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-amber-600 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-amber-500/40 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">block</span>
                                     <span>{{ __('رفض السؤال') }}</span>
                                 </button>
-                                <button type="button" data-on-click="deleteQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-rose-500 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-rose-500/40 transition-all cursor-pointer">
+                                <button type="button" data-on-click="deleteQuestion({{ Js::from((string) ($q['id'])) }})" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-rose-500 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-rose-500/40 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">delete</span>
                                     <span>{{ __('حذف') }}</span>
                                 </button>
@@ -156,15 +156,15 @@
                                 </div>
 
                                 <div class="flex items-center gap-2">
-                                    <button type="button" data-on-click="openEditAnswerModal('{{ $faq['raw_id'] ?? $faq['id'] }}', @js($faq['question']), @js($faq['answer']), @js($faq['answer_en'] ?? ''))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
+                                    <button type="button" data-on-click="openEditAnswerModal({{ Js::from((string) ($faq['raw_id'] ?? $faq['id'])) }}, @js($faq['question']), @js($faq['answer']), @js($faq['answer_en'] ?? ''))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
                                         {{ __('تعديل') }}
                                     </button>
                                     <span class="text-clinic-muted">•</span>
-                                    <button type="button" data-on-click="hideFaq('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
+                                    <button type="button" data-on-click="hideFaq({{ Js::from((string) ($faq['raw_id'] ?? $faq['id'])) }})" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
                                         {{ __('إخفاء') }}
                                     </button>
                                     <span class="text-clinic-muted">•</span>
-                                    <button type="button" data-on-click="deleteQuestion('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
+                                    <button type="button" data-on-click="deleteQuestion({{ Js::from((string) ($faq['raw_id'] ?? $faq['id'])) }})" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
                                         {{ __('حذف') }}
                                     </button>
                                 </div>

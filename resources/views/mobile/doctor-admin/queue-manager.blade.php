@@ -199,7 +199,7 @@
                                     </a>
                                     @endif
 
-                                    <button type="button" data-on-click="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إنهاء الكشف والخروج') }}">
+                                    <button type="button" data-on-click="finishExamination({{ Js::from((string) $qp['ticket']) }}, {{ Js::from((string) $qp['name']) }}, {{ Js::from((string) ($qp['id'] ?? '')) }})" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إنهاء الكشف والخروج') }}">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                                     </button>
                                 @elseif (! $isDone)
@@ -229,7 +229,7 @@
 
                                     <!-- زر تسجيل عدم حضور (No-Show) -->
                                     @if (!empty($qp['appointment_id']) || !empty($qp['id']))
-                                        <button type="button" data-on-click="markQueueNoShow('{{ $qp['appointment_id'] ?? $qp['id'] }}', '{{ addslashes($qp['name']) }}')" class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('تسجيل عدم حضور (No-Show)') }}">
+                                        <button type="button" data-on-click="markQueueNoShow({{ Js::from((string) ($qp['appointment_id'] ?? $qp['id'])) }}, {{ Js::from((string) ($qp['name'])) }})" class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('تسجيل عدم حضور (No-Show)') }}">
                                             <span class="material-symbols-outlined text-[16px]">person_off</span>
                                         </button>
                                     @endif

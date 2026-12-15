@@ -85,7 +85,8 @@ class ReconcilePendingPaymentsCommand extends Command
                             PaymentStateMachine::STATUS_CANCELLED,
                             PaymentStateMachine::STATUS_EXPIRED,
                         ])
-                        ->whereNotNull('transaction_id')
+                        // A payment whose Paymob message never arrived has only the order number.
+                        ->where(fn ($q) => $q->whereNotNull('transaction_id')->orWhereNotNull('paymob_order_id'))
                         ->where('created_at', '>=', Carbon::now()->subHours($hours))
                         ->when($buffer > 0, fn ($q) => $q->where('created_at', '<=', Carbon::now()->subMinutes($buffer)))
                         ->with(['appointment'])
@@ -130,14 +131,17 @@ class ReconcilePendingPaymentsCommand extends Command
                                     ? $gateway->doctorCheckoutFingerprint((string) $payment->payment_method, requireEnabled: false)
                                     : null;
 
-                                if (! $transactionId || ! $fingerprint || ! is_string($savedFingerprint)
+                                if ((! $transactionId && ! $payment->paymob_order_id) || ! $fingerprint || ! is_string($savedFingerprint)
                                     || ! hash_equals($fingerprint, $savedFingerprint)) {
                                     $this->warn('تجاوز معاملة Paymob لغياب رقم المعاملة أو عدم مطابقة حساب الطبيب المرتبط بالمحاولة.');
 
                                     return;
                                 }
 
-                                $inquiry = $gateway->inquireTransaction($transactionId);
+                                $byOrder = ! $transactionId;
+                                $inquiry = $byOrder
+                                    ? ($gateway instanceof PaymobGateway ? $gateway->inquireTransactionByOrderId((string) $payment->paymob_order_id) : null)
+                                    : $gateway->inquireTransaction($transactionId);
                                 if (! $inquiry) {
                                     $mode = $gateway instanceof PaymobGateway ? $gateway->resolveMode() : null;
                                     $credentialsValid = $gateway instanceof PaymobGateway
@@ -149,15 +153,28 @@ class ReconcilePendingPaymentsCommand extends Command
                                 }
 
                                 $result = $gateway->parseWebhookPayload($inquiry);
+                                if ($byOrder && $result->isSettlementEligible() && (string) $result->gatewayOrderId === (string) $payment->paymob_order_id
+                                    && is_string($result->transactionId) && $result->transactionId !== '') {
+                                    // Found through the order number: this is the payment's transaction.
+                                    $transactionId = $result->transactionId;
+                                }
                                 if (! $result->isSettlementEligible() || $result->transactionId !== $transactionId) {
                                     $this->warn('تجاهل نتيجة استعلام Paymob لأنها غير نهائية أو لا تطابق رقم المعاملة المحفوظ.');
 
                                     return;
                                 }
 
-                                $status = DB::transaction(function () use ($payment, $clinic, $doctor, $result, $inquiry, $fingerprint) {
+                                $status = DB::transaction(function () use ($payment, $clinic, $doctor, $result, $inquiry, $fingerprint, $byOrder) {
                                     $lockedPayment = Payment::withoutGlobalScopes()->whereKey($payment->id)
                                         ->where('clinic_id', $clinic->id)->lockForUpdate()->first();
+                                    if ($byOrder && $lockedPayment && $lockedPayment->transaction_id === null
+                                        && (string) $lockedPayment->paymob_order_id === (string) $result->gatewayOrderId) {
+                                        // Never take a transaction number another payment already holds.
+                                        if (Payment::withoutGlobalScopes()->where('transaction_id', $result->transactionId)->exists()) {
+                                            return 'attempt_mismatch';
+                                        }
+                                        $lockedPayment->forceFill(['transaction_id' => $result->transactionId])->save();
+                                    }
                                     $lockedAppointment = Appointment::withoutGlobalScopes()->whereKey($payment->appointment_id)
                                         ->where('clinic_id', $clinic->id)->where('clinic_staff_id', $doctor->id)
                                         ->lockForUpdate()->first();

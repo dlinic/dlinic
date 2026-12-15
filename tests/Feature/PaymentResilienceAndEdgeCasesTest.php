@@ -1111,6 +1111,68 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertNotNull($log);
     }
 
+    /** Paymob's payment message never arrived: the payment has only the order number and is still found. */
+    public function test_reconciliation_finds_a_payment_through_its_order_number(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '21:00:00',
+            'end_time' => '21:30:00',
+            'status' => 'pending',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'pending',
+            'paid_amount' => 0.00,
+            'payment_deadline_at' => now()->addMinutes(15),
+        ]);
+        $payment = Payment::create([
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 250.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'paymob_order_id' => '778899',
+            'status' => 'pending',
+            'gateway_response' => [
+                'integration_id' => 1001,
+                'gateway_mode' => 'sandbox_test',
+                'doctor_checkout_fingerprint' => app(\Modules\Payment\Services\PaymentManager::class)
+                    ->forDoctor($this->doctor, 'paymob')->doctorCheckoutFingerprint('card'),
+            ],
+            'created_at' => Carbon::now()->subMinutes(10),
+        ]);
+
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'mock_token'], 200),
+            'https://accept.paymob.com/api/ecommerce/orders/transaction_inquiry' => Http::response([
+                'id' => 99001122,
+                'order' => ['id' => 778899],
+                'integration_id' => 1001,
+                'success' => true,
+                'pending' => false,
+                'is_auth' => false,
+                'is_standalone_payment' => true,
+                'is_voided' => false,
+                'is_refunded' => false,
+                'error_occured' => false,
+                'amount_cents' => 25000,
+                'currency' => 'EGP',
+            ]),
+        ]);
+
+        $this->assertEquals(0, Artisan::call('payments:reconcile', ['--clinic' => $this->clinic->id, '--buffer' => 0]));
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('99001122', (string) $payment->fresh()->transaction_id);
+        $this->assertSame('confirmed', $appointment->fresh()->status);
+    }
+
     /**
      * 9. Scenario 25 & 30: Decoupled Fulfillment Job is idempotent and safe against duplicate executions.
      */

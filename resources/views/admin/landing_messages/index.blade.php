@@ -113,7 +113,7 @@
                                         <i class="fa fa-eye"></i>
                                     </a>
                                     @adminRoute('admin.landing-messages.destroy')
-                                        <form method="POST" action="{{ route('admin.landing-messages.destroy', $msg) }}" data-on-submit="return confirm('{{ $isAr ? 'حذف هذه الرسالة؟' : 'Delete message?' }}')">
+                                        <form method="POST" action="{{ route('admin.landing-messages.destroy', $msg) }}" data-on-submit="return confirm({{ Js::from((string) ($isAr ? 'حذف هذه الرسالة؟' : 'Delete message?')) }})">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i></button>

@@ -103,6 +103,14 @@ class VideoCallBookingService
     public function requestBooking(Patient $patient, array $data): array
     {
         $clinicId = (int) ($patient->clinic_id ?? $data['clinic_id'] ?? tenant_id() ?? 0);
+
+        // Two patients tapping the same time at once: only one gets it.
+        return $this->underClinicLock($clinicId, fn () => $this->requestBookingLocked($patient, $data));
+    }
+
+    private function requestBookingLocked(Patient $patient, array $data): array
+    {
+        $clinicId = (int) ($patient->clinic_id ?? $data['clinic_id'] ?? tenant_id() ?? 0);
         $clinicStaffId = isset($data['clinic_staff_id']) ? (int) $data['clinic_staff_id'] : null;
         $appointment = Appointment::with('patient')
             ->whereKey((int) $data['appointment_id'])
@@ -287,7 +295,7 @@ class VideoCallBookingService
         string $newStartTime,
         ?string $newEndTime = null
     ): array {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $actingStaff, $newDate, $newStartTime, $newEndTime) {
+        return $this->underClinicLock((int) $actingStaff->clinic_id, function () use ($videoCallId, $actingStaff, $newDate, $newStartTime, $newEndTime) {
             $videoCall = VideoCall::where('id', $videoCallId)
                 ->where('clinic_id', $actingStaff->clinic_id)
                 ->lockForUpdate()
@@ -306,7 +314,7 @@ class VideoCallBookingService
             $formattedStart = date('H:i:s', strtotime($newStartTime));
             $formattedEnd   = $newEndTime ? date('H:i:s', strtotime($newEndTime)) : date('H:i:s', strtotime($newStartTime . ' +30 minutes'));
 
-            if (!$this->scheduleService->isSlotAvailable($videoCall->clinic_id, $videoCall->clinic_staff_id, $newDate, $formattedStart, $formattedEnd)) {
+            if (!$this->scheduleService->isSlotAvailable($videoCall->clinic_id, $videoCall->clinic_staff_id, $newDate, $formattedStart, $formattedEnd, $videoCall->appointment_id ? (int) $videoCall->appointment_id : null)) {
                 return ['success' => false, 'message' => __('الموعد المقترح الجديد غير متاح أو به تعارض.'), 'status_code' => 422];
             }
 
@@ -336,30 +344,74 @@ class VideoCallBookingService
      */
     public function respondToReschedule(int $videoCallId, Patient $patient, string $responseAction): array
     {
-        $videoCall = VideoCall::where('id', $videoCallId)
-            ->where('patient_id', $patient->id)
-            ->first();
-
-        if (!$videoCall || $videoCall->call_status !== 'rescheduled') {
-            return ['success' => false, 'message' => __('لا يوجد طلب إعادة جدولة معلق لهذا الموعد.'), 'status_code' => 422];
+        if (! in_array($responseAction, ['accept', 'reject'], true)) {
+            return ['success' => false, 'message' => __('إجراء غير معروف.'), 'status_code' => 422];
         }
 
-        if ($responseAction === 'accept') {
-            $videoCall->update([
-                'call_date'                 => $videoCall->rescheduled_to_date,
-                'start_time'                => $videoCall->rescheduled_to_start_time,
-                'end_time'                  => $videoCall->rescheduled_to_end_time,
-                'call_status'               => $videoCall->payment_status === 'paid' ? 'confirmed' : 'pending_payment',
-                'rescheduled_to_date'       => null,
-                'rescheduled_to_start_time' => null,
-                'rescheduled_to_end_time'   => null,
-                'rescheduled_by'            => null,
-            ]);
+        $clinicId = (int) (VideoCall::whereKey($videoCallId)->where('patient_id', $patient->id)->value('clinic_id') ?? 0);
+        $notify = null;
 
-            return ['success' => true, 'message' => __('تم قبول الموعد الجديد بنجاح.'), 'data' => $videoCall];
-        }
+        $result = $this->underClinicLock($clinicId, function () use ($videoCallId, $patient, $responseAction, &$notify) {
+            $videoCall = VideoCall::where('id', $videoCallId)
+                ->where('patient_id', $patient->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($responseAction === 'reject') {
+            if (!$videoCall || $videoCall->call_status !== 'rescheduled') {
+                return ['success' => false, 'message' => __('لا يوجد طلب إعادة جدولة معلق لهذا الموعد.'), 'status_code' => 422];
+            }
+
+            $appointment = $videoCall->appointment_id
+                ? Appointment::whereKey($videoCall->appointment_id)->lockForUpdate()->first()
+                : null;
+
+            if ($responseAction === 'accept') {
+                $newDate = $videoCall->rescheduled_to_date instanceof \DateTimeInterface
+                    ? $videoCall->rescheduled_to_date->format('Y-m-d')
+                    : (string) $videoCall->rescheduled_to_date;
+                $newStart = (string) $videoCall->rescheduled_to_start_time;
+                $newEnd = (string) $videoCall->rescheduled_to_end_time;
+
+                // The proposed time may have been taken since the clinic suggested it.
+                if (! $this->scheduleService->isSlotAvailable((int) $videoCall->clinic_id, $videoCall->clinic_staff_id ? (int) $videoCall->clinic_staff_id : null, $newDate, $newStart, $newEnd, $appointment?->id)) {
+                    return ['success' => false, 'message' => __('الموعد المقترح لم يعد متاحاً، برجاء التواصل مع العيادة لاختيار موعد آخر.'), 'status_code' => 409];
+                }
+
+                $videoCall->update([
+                    'call_date'                 => $newDate,
+                    'start_time'                => $newStart,
+                    'end_time'                  => $newEnd,
+                    'call_status'               => $videoCall->payment_status === 'paid' ? 'confirmed' : 'pending_payment',
+                    'rescheduled_to_date'       => null,
+                    'rescheduled_to_start_time' => null,
+                    'rescheduled_to_end_time'   => null,
+                    'rescheduled_by'            => null,
+                ]);
+
+                // The booking behind the call moves with it (and keeps its hold on the new time).
+                if ($appointment && ! in_array((string) $appointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
+                    $appointment->update([
+                        'appointment_date' => $newDate,
+                        'start_time' => $newStart,
+                        'end_time' => $newEnd,
+                    ]);
+                    if (\App\Support\TableCheck::exists('slot_reservations') && $appointment->clinic_staff_id) {
+                        \Illuminate\Support\Facades\DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
+                        $inserted = \Illuminate\Support\Facades\DB::table('slot_reservations')->insertOrIgnore([
+                            'clinic_id' => $appointment->clinic_id, 'branch_id' => $appointment->branch_id,
+                            'clinic_staff_id' => $appointment->clinic_staff_id, 'appointment_date' => $newDate,
+                            'start_time' => date('H:i:s', strtotime($newStart)), 'appointment_id' => $appointment->id,
+                            'state' => 'booked', 'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                        if ((int) $inserted !== 1) {
+                            throw new \Modules\Appointment\Exceptions\SlotReservationConflictException();
+                        }
+                    }
+                }
+
+                return ['success' => true, 'message' => __('تم قبول الموعد الجديد بنجاح.'), 'data' => $videoCall];
+            }
+
             $hasRefund = ($videoCall->payment_status === 'paid');
             $videoCall->update([
                 'call_status'         => 'cancelled',
@@ -367,7 +419,18 @@ class VideoCallBookingService
                 'refund_status'       => $hasRefund ? 'pending' : 'none',
             ]);
 
-            $this->pushNotification->notifyVideoCallCancelled($videoCall, 'تم إلغاء الموعد بناءً على طلبك بعد تعذر التوافق على موعد بديل.', $hasRefund);
+            // The booking behind the call is cancelled too, and its time is freed.
+            if ($appointment && ! in_array((string) $appointment->status, ['completed', 'cancelled', 'rejected'], true)) {
+                $appointment->update([
+                    'status' => 'cancelled',
+                    'rejection_reason' => 'رفض المريض الموعد البديل المقترح من العيادة',
+                ]);
+                if (\App\Support\TableCheck::exists('slot_reservations')) {
+                    \Illuminate\Support\Facades\DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
+                }
+            }
+
+            $notify = [$videoCall, $hasRefund];
 
             return [
                 'success' => true,
@@ -376,15 +439,41 @@ class VideoCallBookingService
                     : __('تم إلغاء الموعد بنجاح.'),
                 'data' => $videoCall,
             ];
+        });
+
+        if ($notify) {
+            [$cancelledCall, $hasRefund] = $notify;
+            $this->pushNotification->notifyVideoCallCancelled($cancelledCall, 'تم إلغاء الموعد بناءً على طلبك بعد تعذر التوافق على موعد بديل.', $hasRefund);
         }
 
-        return ['success' => false, 'message' => __('إجراء غير معروف.'), 'status_code' => 422];
+        return $result;
+    }
+
+    /**
+     * Video bookings of one clinic are written one at a time: two people taking the same time
+     * at once cannot both get it. Returns a "try again" answer when the clinic is busy.
+     */
+    private function underClinicLock(int $clinicId, callable $work): array
+    {
+        try {
+            return \Illuminate\Support\Facades\Cache::lock('video-call-booking:'.$clinicId, 15)
+                ->block(5, fn () => \Illuminate\Support\Facades\DB::transaction($work));
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return ['success' => false, 'message' => __('يوجد حجز آخر قيد التسجيل الآن، برجاء المحاولة بعد لحظات.'), 'status_code' => 409];
+        } catch (\Modules\Appointment\Exceptions\SlotReservationConflictException) {
+            return ['success' => false, 'message' => __('الموعد المقترح لم يعد متاحاً، برجاء التواصل مع العيادة لاختيار موعد آخر.'), 'status_code' => 409];
+        }
     }
 
     /**
      * 6. Doctor / Staff directly books a video call for a patient (existing or new) with WebRTC room.
      */
     public function bookByStaff(ClinicStaff $actingStaff, array $data): array
+    {
+        return $this->underClinicLock((int) $actingStaff->clinic_id, fn () => $this->bookByStaffLocked($actingStaff, $data));
+    }
+
+    private function bookByStaffLocked(ClinicStaff $actingStaff, array $data): array
     {
         $clinicId = (int) $actingStaff->clinic_id;
         $doctorId = ($actingStaff->staff_type === 'doctor') ? $actingStaff->id : ($data['clinic_staff_id'] ?? null);

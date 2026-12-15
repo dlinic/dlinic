@@ -17,6 +17,7 @@ class MessagesRead implements ShouldBroadcast
     public function __construct(
         public int $conversationId,
         public string $readerType,  // 'patient' | 'staff'
+        public int $clinicId = 0,
     ) {}
 
     /**
@@ -25,7 +26,7 @@ class MessagesRead implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel("chat.{$this->conversationId}"),
+            new PrivateChannel("clinic.{$this->clinicId}.chat.{$this->conversationId}"),
         ];
     }
 

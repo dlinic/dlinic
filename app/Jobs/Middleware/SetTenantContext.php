@@ -32,7 +32,7 @@ class SetTenantContext
         $previousTenant = $tenantManager->getTenant();
         $previousCentralBypass = $tenantManager->isCentralBypass();
 
-        return $tenantManager->runForClinicId($clinicId, function () use ($tenantManager, $clinicId, $previousTenant, $previousCentralBypass, $job, $next) {
+        return $tenantManager->runForClinicIdShared($clinicId, function () use ($tenantManager, $clinicId, $previousTenant, $previousCentralBypass, $job, $next) {
             try {
                 $clinic = \App\Models\Clinic::find($clinicId);
                 if ($clinic) {

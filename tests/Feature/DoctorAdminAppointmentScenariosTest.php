@@ -256,7 +256,7 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         $this->app['auth']->forgetGuards();
         $snapshot = $this->actingAs($patient, 'patient')->getJson('/mobile/offline/snapshot')->assertOk()->json();
         $this->assertSame('patient', $snapshot['kind']);
-        $this->assertSame('patient:'.$patient->id, $snapshot['identity']);
+        $this->assertSame('patient:'.$patient->clinic_id.':'.$patient->id, $snapshot['identity']); // same as the layout's dlinic-identity meta
         $this->assertCount(1, $snapshot['bookings']);
         $this->assertSame($appointment->id, \App\Support\BookingQr::verify($snapshot['bookings'][0]['qr'])['i']);
 
@@ -270,7 +270,7 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
             \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $appointment->clinic_id,
             'active_clinic_id' => $appointment->clinic_id,
         ])->getJson('/mobile/offline/snapshot')->assertOk()->json();
-        $this->assertSame('patient:'.$patient->id, $viaApp['identity']);
+        $this->assertSame('patient:'.$patient->clinic_id.':'.$patient->id, $viaApp['identity']);
         $this->assertCount(1, $viaApp['bookings']);
         $this->flushSession();
 

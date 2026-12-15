@@ -28,7 +28,7 @@ class CheckProductionConfig extends Command
             $failures[] = 'APP_DEBUG must be false when APP_ENV=production.';
         }
 
-        if ($env === 'production' && strtolower((string) config('logging.channels.' . config('logging.default') . '.level', env('LOG_LEVEL', 'debug'))) === 'debug') {
+        if ($env === 'production' && strtolower((string) config('logging.channels.' . config('logging.default') . '.level', 'debug')) === 'debug') {
             $failures[] = 'LOG_LEVEL should not be "debug" in production (use warning or error).';
         }
 
@@ -48,7 +48,7 @@ class CheckProductionConfig extends Command
             $failures[] = 'CLINIC_APPS_SIMULATE_BUILD must be false in production.';
         }
 
-        if ($env === 'production' && (config('app.allow_otp_debug', env('ALLOW_OTP_DEBUG', false)) || ! empty(config('auth.otp_test_code')))) {
+        if ($env === 'production' && (config('app.allow_otp_debug', false) || ! empty(config('auth.otp_test_code')))) {
             $failures[] = 'ALLOW_OTP_DEBUG and AUTH_OTP_TEST_CODE must be disabled/empty in production.';
         }
 

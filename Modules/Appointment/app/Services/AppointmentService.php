@@ -1139,7 +1139,7 @@ class AppointmentService
         }
 
         $affected = Appointment::where('branch_id', $branchId)
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', \App\Support\DayValue::of($date))
             ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
             ->count();
 
@@ -1160,7 +1160,7 @@ class AppointmentService
         // Fetch affected appointments with patient and clinic relations before updating status
         $affectedAppointments = Appointment::with(['patient', 'branch.clinic'])
             ->where('branch_id', $branchId)
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', \App\Support\DayValue::of($date))
             ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
             ->get();
 
@@ -1215,7 +1215,10 @@ class AppointmentService
      */
     public function cancelAppointment(int $appointmentId, $actingUser, string|array|null $reason = null): array
     {
-        return DB::transaction(function () use ($appointmentId, $actingUser, $reason) {
+        // Step 1 (locked, quick): cancel the booking and free its time. The gateway refund runs
+        // in step 2, after the lock is gone: a slow Paymob never holds the booking, and a
+        // refund that went through is never rolled back by a later database error.
+        $step = DB::transaction(function () use ($appointmentId, $actingUser, $reason) {
             $appointment = Appointment::with(['branch', 'doctor', 'patient'])
                 ->whereKey($appointmentId)
                 ->lockForUpdate()
@@ -1279,6 +1282,7 @@ class AppointmentService
 
             $isEligibleForRefund = true;
             $refundNotice = null;
+            $needsOnlineRefund = false;
 
             // إذا كان الإلغاء من المريض، نتحقق من مهلة الاسترداد المحددة في إعدادات العيادة
             if (($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
@@ -1289,17 +1293,7 @@ class AppointmentService
 
             if ($isEligibleForRefund && in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && (float) $appointment->paid_amount > 0) {
                 if ($this->isOnlinePaymentMethod($appointment->payment_method)) {
-                    $refundResult = $this->attemptOnlineRefund(
-                        $appointment,
-                        (float) $appointment->paid_amount,
-                        $reasonText ?: 'إلغاء الموعد'
-                    );
-
-                    if ($refundResult['success']) {
-                        $appointment->payment_status = 'refunded';
-                    } else {
-                        $refundNotice = __('mobile.backend.cancel.online_refund_pending');
-                    }
+                    $needsOnlineRefund = true; // done in step 2, outside the lock
                 } else {
                     // A cash payment is not a refund until the cash is actually
                     // handed back and recorded by staff.
@@ -1342,22 +1336,58 @@ class AppointmentService
                     ]);
             }
 
-            // Send Push Notification strictly via afterCommit
-            DB::afterCommit(function () use ($appointment, $actingUser, $effectiveReason) {
-                try {
-                    $this->pushNotification->notifyAppointmentCancelled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser, $effectiveReason);
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Push notification cancellation dispatch error: '.$e->getMessage());
-                }
-            });
-
             return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => $refundNotice ? __('mobile.backend.cancel.success_with_notice', ['notice' => $refundNotice]) : __('mobile.backend.cancel.success'),
-                'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+                'cancelled' => true,
+                'appointment_id' => (int) $appointment->id,
+                'needs_online_refund' => $needsOnlineRefund,
+                'refund_amount' => (float) $appointment->paid_amount,
+                'reason_text' => $reasonText,
+                'refund_notice' => $refundNotice,
+                'effective_reason' => $effectiveReason,
             ];
         });
+
+        if (! ($step['cancelled'] ?? false)) {
+            return $step; // refused (not found, not allowed, already closed, ...)
+        }
+
+        $refundNotice = $step['refund_notice'];
+        $effectiveReason = $step['effective_reason'];
+
+        // Step 2: the gateway refund, with no lock held.
+        if ($step['needs_online_refund']) {
+            $appointment = Appointment::findOrFail($step['appointment_id']);
+            $refundResult = $this->attemptOnlineRefund($appointment, $step['refund_amount'], $step['reason_text'] ?: 'إلغاء الموعد');
+
+            if ($refundResult['success']) {
+                $appointment->update(['payment_status' => 'refunded']);
+                if ((float) ($refundResult['cash_to_return'] ?? 0) > 0) {
+                    $refundNotice = __('تم رد :online ج.م إلكترونياً، والباقي :cash ج.م يترد نقداً من استقبال العيادة.', [
+                        'online' => $refundResult['online_refunded'], 'cash' => $refundResult['cash_to_return'],
+                    ]);
+                }
+            } else {
+                $refundNotice = __('mobile.backend.cancel.online_refund_pending');
+                if (! $step['reason_text']) {
+                    $effectiveReason = $refundNotice;
+                    $appointment->update(['rejection_reason' => $effectiveReason]);
+                }
+            }
+        }
+
+        $appointment = Appointment::with(['branch.clinic', 'doctor', 'patient'])->findOrFail($step['appointment_id']);
+        try {
+            $this->pushNotification->notifyAppointmentCancelled($appointment, $actingUser, $effectiveReason);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Push notification cancellation dispatch error: '.$e->getMessage());
+        }
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => $refundNotice ? __('mobile.backend.cancel.success_with_notice', ['notice' => $refundNotice]) : __('mobile.backend.cancel.success'),
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+        ];
     }
 
     /**
@@ -1705,6 +1735,16 @@ class AppointmentService
         $moveNeedsApproval = ($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
             && $this->onlineMoveNeedsApproval($appointment);
 
+        // The same lock a new booking takes for that day: a move and a new booking cannot both
+        // take the last place of a shift (capacity mode) at the same moment.
+        $moveLockScope = $clinicStaffId
+            ? ['doctor-day', (int) $appointment->clinic_id, (int) $clinicStaffId, (string) $newDate]
+            : ['branch-day', (int) $appointment->clinic_id, (int) $targetBranchId, (string) $newDate];
+        $moveLock = Cache::lock('appointment-create:'.(int) $appointment->clinic_id.':'.hash('sha256', implode('|', $moveLockScope)), 60);
+        if (! $moveLock->get()) {
+            return $this->error(409, __('يوجد طلب حجز مماثل قيد المعالجة. يرجى الانتظار ثم المحاولة مرة أخرى.'));
+        }
+
         try {
         $updated = DB::transaction(function () use (
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
@@ -1936,6 +1976,8 @@ class AppointmentService
         });
         } catch (\Modules\Appointment\Exceptions\SlotReservationConflictException) {
             $updated = 'reservation_conflict';
+        } finally {
+            $moveLock->release();
         }
 
         if ($updated === 'invalid_state') {
@@ -2033,7 +2075,7 @@ class AppointmentService
         }
 
         if (! empty($filters['date'])) {
-            $query->whereDate('appointment_date', $filters['date']);
+            $query->where('appointment_date', \App\Support\DayValue::of($filters['date']));
         }
 
         if (! empty($filters['status'])) {
@@ -2149,11 +2191,11 @@ class AppointmentService
         $nowTime = Carbon::now()->format('H:i:s');
         $endSql = 'COALESCE(end_time, start_time)';
 
-        $notOver = fn ($q) => $q->where(fn ($w) => $w->whereDate('appointment_date', '>', $today)
-            ->orWhere(fn ($t) => $t->whereDate('appointment_date', $today)
+        $notOver = fn ($q) => $q->where(fn ($w) => $w->where('appointment_date', '>', \App\Support\DayValue::of($today))
+            ->orWhere(fn ($t) => $t->where('appointment_date', \App\Support\DayValue::of($today))
                 ->where(fn ($e) => $e->whereRaw("{$endSql} IS NULL")->orWhereRaw("{$endSql} >= ?", [$nowTime]))));
-        $over = fn ($q) => $q->where(fn ($w) => $w->whereDate('appointment_date', '<', $today)
-            ->orWhere(fn ($t) => $t->whereDate('appointment_date', $today)
+        $over = fn ($q) => $q->where(fn ($w) => $w->where('appointment_date', '<', \App\Support\DayValue::of($today))
+            ->orWhere(fn ($t) => $t->where('appointment_date', \App\Support\DayValue::of($today))
                 ->whereRaw("{$endSql} IS NOT NULL")->whereRaw("{$endSql} < ?", [$nowTime])));
 
         $query = Appointment::query()
@@ -2666,7 +2708,7 @@ class AppointmentService
                     ->where('clinic_id', $appointment->clinic_id)
                     ->where('branch_id', $appointment->branch_id)
                     ->when($appointment->clinic_staff_id, fn ($q) => $q->where('clinic_staff_id', $appointment->clinic_staff_id))
-                    ->whereDate('appointment_date', $dateStr)
+                    ->where('appointment_date', \App\Support\DayValue::of($dateStr))
                     ->where('id', '<=', $appointment->id)
                     ->whereNotIn('status', ['cancelled', 'rejected'])
                     ->count();
@@ -4043,7 +4085,7 @@ class AppointmentService
             ->where('patient_id', $patientId)
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->where('status', 'completed')
-            ->whereDate('appointment_date', '<=', $date)
+            ->where('appointment_date', '<=', \App\Support\DayValue::of($date))
             ->where('appointment_date', '>=', Carbon::parse($date)->subDays($window)->format('Y-m-d'))
             ->exists();
 
@@ -4476,10 +4518,10 @@ class AppointmentService
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId));
 
         if ($from) {
-            $query->whereDate('appointment_date', '>=', $from);
+            $query->where('appointment_date', '>=', \App\Support\DayValue::of($from));
         }
         if ($to) {
-            $query->whereDate('appointment_date', '<=', $to);
+            $query->where('appointment_date', '<=', \App\Support\DayValue::of($to));
         }
 
         $totalCancelled = (clone $query)->count();
@@ -4744,8 +4786,9 @@ class AppointmentService
                 );
             }
         }
+        $cashToReturn = $isOnline ? (float) ($refundResult['cash_to_return'] ?? 0) : 0.0;
 
-        return DB::transaction(function () use ($appointmentId, $actingUser, $reason, $isOnline, $paidAmount) {
+        return DB::transaction(function () use ($appointmentId, $actingUser, $reason, $isOnline, $paidAmount, $cashToReturn) {
             $appointment = Appointment::with(['branch', 'doctor', 'patient'])
                 ->whereKey($appointmentId)
                 ->lockForUpdate()
@@ -4771,11 +4814,14 @@ class AppointmentService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => __('تم استرداد المبلغ (:paid_amount ج.م) :method_label بنجاح وإلغاء الموعد.', ['paid_amount' => $paidAmount, 'method_label' => $methodLabel]),
+                'message' => $cashToReturn > 0
+                    ? __('تم استرداد :online ج.م عبر بوابة الدفع وإلغاء الموعد، والباقي :cash ج.م يترد للمريض نقداً من الاستقبال.', ['online' => round($paidAmount - $cashToReturn, 2), 'cash' => $cashToReturn])
+                    : __('تم استرداد المبلغ (:paid_amount ج.م) :method_label بنجاح وإلغاء الموعد.', ['paid_amount' => $paidAmount, 'method_label' => $methodLabel]),
                 'data' => [
                     'appointment_id' => $appointment->id,
                     'refunded_amount' => $paidAmount,
                     'refund_type' => $isOnline ? 'gateway' : 'cash',
+                    'cash_to_return' => $cashToReturn,
                     'payment_method' => $appointment->payment_method,
                 ],
             ];
@@ -4804,6 +4850,10 @@ class AppointmentService
         }
 
         $refundResult = $this->attemptOnlineRefund($appointment, (float) $appointment->paid_amount, $reason);
+
+        if ($refundResult['success'] && (float) ($refundResult['cash_to_return'] ?? 0) > 0) {
+            return ['refunded', ' تم رد '.$refundResult['online_refunded'].' ج.م إلكترونياً، والباقي '.$refundResult['cash_to_return'].' ج.م يترد نقداً من استقبال العيادة.'];
+        }
 
         return $refundResult['success']
             ? ['refunded', ' تم رد المبلغ المسدد إلكترونياً.']
@@ -4838,7 +4888,11 @@ class AppointmentService
             return ['success' => false, 'message' => __('لا توجد معاملة إلكترونية قابلة للاسترداد.')];
         }
 
-        $left = round($amount, 2);
+        // Only what was paid online goes back through the gateway. A booking paid partly online
+        // and partly in cash at the desk: the cash part is returned by the front desk.
+        $onlineRefundable = round((float) $payments->sum(fn ($p) => max(0, (float) $p->amount - (float) ($p->refunded_amount ?? 0))), 2);
+        $cashLeft = round(max(0, $amount - $onlineRefundable), 2);
+        $left = round(min($amount, $onlineRefundable), 2);
         foreach ($payments as $payment) {
             if ($left <= 0) {
                 break;
@@ -4873,7 +4927,7 @@ class AppointmentService
         }
 
         return $left <= 0
-            ? ['success' => true]
+            ? ['success' => true, 'online_refunded' => round(min($amount, $onlineRefundable), 2), 'cash_to_return' => $cashLeft]
             : ['success' => false, 'message' => __('تعذر استرداد كامل المبلغ؛ سيتم مراجعته من إدارة العيادة.')];
     }
 
