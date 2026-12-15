@@ -127,6 +127,8 @@ class MobileFullJourneyTest extends TestCase
             'birth_date' => '1990-05-15',
             'is_active' => true,
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

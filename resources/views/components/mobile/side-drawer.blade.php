@@ -31,6 +31,8 @@
         }
     }
 
+    $isBookingEnabled = $clinic ? $clinic->hasFeature('online-booking') : true;
+    $isQueueEnabled = $clinic ? $clinic->hasFeature('smart-queue') : true;
     $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
     $isTelehealthEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
 
@@ -53,6 +55,12 @@
             ['notifications', 'notifications', 'mobile.drawer.staff_notifications'],
             ['settings', 'tune', 'mobile.drawer.staff_settings'],
         ] as [$screen, $icon, $label]) {
+            if ($screen === 'queue-manager' && ! $isQueueEnabled) {
+                continue;
+            }
+            if ($screen === 'chat-inbox' && ! $isChatEnabled) {
+                continue;
+            }
             if (\App\Support\DoctorAdminAccess::allows($drawerStaff, 'mobile.doctor-admin.'.$screen)) {
                 $staffLinks[] = [
                     'url' => route('mobile.doctor-admin.'.$screen),
@@ -194,6 +202,7 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
             </a>
 
+            @if($isBookingEnabled)
             <a href="/mobile/booking" class="group flex items-center justify-between p-2.5 rounded-2xl {{ $activeTab === 'booking' ? 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/25 shadow-xs' : 'bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs' }} transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl {{ $activeTab === 'booking' ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white' }} flex items-center justify-center transition-all shrink-0">
@@ -203,6 +212,7 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
             </a>
+            @endif
 
             <a href="/mobile/profile/prescriptions" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">

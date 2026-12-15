@@ -26,7 +26,7 @@ use Tests\TestCase;
  * - Cross-Tenant Doctor Isolation (Doctors cannot access other clinics' EMR, prescriptions, or files)
  * - Malicious & Oversized File Validation (.exe, .php, >15MB)
  * - Empty States for new patients with zero records
- * - Decommissioned Screens (Family members & Refill requests strictly redirect 302)
+ * - Removed screens (refill requests are gone: 404)
  * - Simplified Prescriptions & Lab Reports (No dosage tables, no category tabs, required lab_name & report_date)
  * - Vitals (Blood Pressure, Heart Rate, Emergency Banner 123 & Doctor Phone) & Dynamic Diet Instructions from DB
  */
@@ -622,7 +622,7 @@ class Section3MedicalRecordsAuditTest extends TestCase
     }
 
     /**
-     * 10. Refill requests stay decommissioned (302). Family members came back as their own
+     * 10. Refill requests are removed (404). Family members came back as their own
      * feature (guardian-managed profiles) and are covered by FamilyBookingTest.
      */
     public function test_s3_10_strict_elimination_of_refill_requests(): void
@@ -637,11 +637,10 @@ class Section3MedicalRecordsAuditTest extends TestCase
         $profileResponse->assertDontSee('ملفات أفراد العائلة والتابعين', false);
         $profileResponse->assertDontSee('طلب إعادة صرف وتكرار الروشتة', false);
 
-        // The decommissioned refill screen redirects
-        $refillRedirect = $this->actingAs($this->patientA1, 'patient')
+        // The refill screen is gone altogether.
+        $this->actingAs($this->patientA1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->get('/mobile/profile/refill-request');
-        $refillRedirect->assertStatus(302);
-        $refillRedirect->assertRedirect(route('mobile.profile.prescriptions'));
+            ->get('/mobile/profile/refill-request')
+            ->assertNotFound();
     }
 }

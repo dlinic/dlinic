@@ -79,7 +79,6 @@ class TenantDatabaseMigrationService
         'reviews',
         'patient_disputes',
         'prescriptions',
-        'medication_refill_requests',
         'medical_document_audits',
         'activity_logs',
 

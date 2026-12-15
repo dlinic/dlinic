@@ -118,6 +118,8 @@ class ComprehensiveSevenLayerTest extends TestCase
             'password' => Hash::make('Password123'),
             'phone_verified_at' => now(),
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     // =========================================================================

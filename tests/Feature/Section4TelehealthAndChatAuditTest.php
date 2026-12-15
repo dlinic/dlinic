@@ -168,12 +168,11 @@ class Section4TelehealthAndChatAuditTest extends TestCase
             ->where('patient_id', $this->patientA1->id)
             ->firstOrFail();
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'chat_conversation_id' => $conversation->id,
             'sender_type' => 'patient',
-            'sender_id' => $this->patientA1->id,
-            'message' => 'ابني يعاني من طفح جلدي وحرارة مرتفعة منذ الصباح.',
-        ]);
+            'sender_id' => $this->patientA1->id
+        ], 'message', 'ابني يعاني من طفح جلدي وحرارة مرتفعة منذ الصباح.', true);
 
         // 2. Patient polls incremental messages
         $pollResponse = $this->actingAs($this->patientA1, 'patient')
@@ -211,11 +210,10 @@ class Section4TelehealthAndChatAuditTest extends TestCase
         $doctorReplyResponse->assertOk()
             ->assertJsonPath('success', true);
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'chat_conversation_id' => $conversation->id,
-            'sender_type' => 'staff',
-            'message' => 'تم استلام الصورة، يرجى إعطاؤه خافض حرارة وعمل كمادات وسأتابع معك فوراً.',
-        ]);
+            'sender_type' => 'staff'
+        ], 'message', 'تم استلام الصورة، يرجى إعطاؤه خافض حرارة وعمل كمادات وسأتابع معك فوراً.', true);
     }
 
     /**

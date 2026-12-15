@@ -48,7 +48,8 @@
                         <div class="row">
                             <div class="col-md-4 form-group">
                                 <label for="key" class="control-label"><strong>{{ __('features.key') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('key') is-invalid @enderror" id="key" name="key" type="text" placeholder="booking" value="{{ old('key', $feature->key) }}" required>
+                                <input class="form-control bg-light @error('key') is-invalid @enderror" id="key" name="key" type="text" placeholder="booking" value="{{ old('key', $feature->key) }}" readonly required>
+                                <small class="form-text text-muted">{{ __('المفتاح التقني ثابت لأنه مرتبط برمجياً بالـ Middleware والـ Routes.') }}</small>
                                 @error('key')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>

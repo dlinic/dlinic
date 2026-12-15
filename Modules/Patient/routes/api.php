@@ -24,7 +24,7 @@ Route::middleware([
     // Patient Management (Staff)
     Route::middleware('staff.permission:view_patients,manage_patients')->group(function () {
         Route::get('/v1/staff/patients', [ClinicPatientController::class, 'index']);
-        Route::get('/v1/staff/patients/{id}', [ClinicPatientController::class, 'show']);
+        Route::get('/v1/staff/patients/{id}', [ClinicPatientController::class, 'show'])->middleware('medical.access:view,emr');
     });
 
     Route::middleware('staff.permission:manage_patients')->group(function () {
@@ -37,7 +37,7 @@ Route::middleware([
         Route::post('/', [PatientLabReportController::class, 'upload'])->name('upload');
         Route::post('/upload', [PatientLabReportController::class, 'upload'])->name('upload.alias');
         Route::get('/{id}', [PatientLabReportController::class, 'show'])->name('show');
-        Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->name('download');
+        Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->middleware('medical.access:download,lab_report')->name('download');
     });
 
     // Short-hand alias routes for lab-reports
@@ -46,7 +46,7 @@ Route::middleware([
         Route::post('/', [PatientLabReportController::class, 'upload'])->name('upload');
         Route::post('/upload', [PatientLabReportController::class, 'upload'])->name('upload.alias');
         Route::get('/{id}', [PatientLabReportController::class, 'show'])->name('show');
-        Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->name('download');
+        Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->middleware('medical.access:download,lab_report')->name('download');
     });
 
     // Patient Prescriptions (الروشتات الطبية)
@@ -55,7 +55,7 @@ Route::middleware([
         Route::post('/', [PatientPrescriptionController::class, 'upload'])->name('upload');
         Route::post('/upload', [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
         Route::get('/{id}', [PatientPrescriptionController::class, 'show'])->name('show');
-        Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
+        Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->middleware('medical.access:download,prescription')->name('download');
         Route::delete('/{id}', [PatientPrescriptionController::class, 'destroy'])->name('destroy');
     });
 
@@ -65,7 +65,7 @@ Route::middleware([
         Route::post('/', [PatientPrescriptionController::class, 'upload'])->name('upload');
         Route::post('/upload', [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
         Route::get('/{id}', [PatientPrescriptionController::class, 'show'])->name('show');
-        Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
+        Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->middleware('medical.access:download,prescription')->name('download');
         Route::delete('/{id}', [PatientPrescriptionController::class, 'destroy'])->name('destroy');
     });
 

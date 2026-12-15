@@ -15,9 +15,11 @@
         </ul>
     </div>
 
+    {{-- تم إخفاء زر إضافة ميزة جديدة لأن الميزات مرتبطة برمجياً بالـ Middleware والـ Routes
     <div class="mb-3">
         @adminRoute('admin.features.create')<a class="btn btn-primary btn-sm" href="{{ route('admin.features.create') }}"><i class="fa fa-plus"></i> {{ __('features.create_new') }}</a>@endadminRoute
     </div>
+    --}}
 
     <!-- Filters Section -->
     <div class="tile mb-4">

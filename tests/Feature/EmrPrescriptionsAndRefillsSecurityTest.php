@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Patient\Models\LabReport;
-use Modules\Patient\Models\MedicationRefillRequest;
 use Modules\Patient\Models\Prescription;
 use Tests\TestCase;
 
@@ -227,9 +226,6 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
             'file_name' => 'rx1.pdf',
             'file_type' => 'pdf',
             'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 1,
-            'refills_used' => 0,
         ]);
 
         $this->prescriptionA2 = Prescription::create([
@@ -242,9 +238,6 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
             'file_name' => 'rx2.pdf',
             'file_type' => 'pdf',
             'file_size' => 1024,
-            'is_refillable' => false,
-            'refills_allowed' => 0,
-            'refills_used' => 0,
         ]);
 
         // Lab Reports
@@ -530,21 +523,10 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
     }
 
     /**
-     * Test 9: Staff without permissions cannot access Refills or Patient EMR.
+     * Test 9: Staff without permissions cannot open the patient EMR.
      */
-    public function test_staff_without_permissions_cannot_access_refills_or_emr(): void
+    public function test_staff_without_permissions_cannot_access_emr(): void
     {
-        // 1. Refills screen
-        $refillsResponse = $this->actingAs($this->staffWithoutPatientsA, 'staff')
-            ->withSession([
-                'active_clinic_id' => $this->clinicA->id,
-                'active_staff_id' => $this->staffWithoutPatientsA->id,
-            ])
-            ->get('/mobile/doctor-admin/refills');
-
-        $refillsResponse->assertStatus(403);
-
-        // 2. Patient EMR
         $emrResponse = $this->actingAs($this->staffWithoutPatientsA, 'staff')
             ->withSession([
                 'active_clinic_id' => $this->clinicA->id,
@@ -580,6 +562,110 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
         $this->actingAs($this->staffWithPatientsA, 'staff')->withSession($session($this->staffWithPatientsA))
             ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr/quick")
             ->assertOk();
+    }
+
+    /**
+     * Medical notes are encrypted in the database, read back as written, and rows
+     * from before encryption still read and get encrypted by the data migration.
+     */
+    public function test_medical_text_is_encrypted_at_rest(): void
+    {
+        $db = \Illuminate\Support\Facades\DB::connection($this->prescriptionA1->getConnectionName());
+
+        $this->prescriptionA1->update(['notes' => 'حساسية من البنسلين']);
+        $this->patientA1->update(['notes' => ['allergies' => ['بنسلين'], 'blood_type' => 'A+']]);
+
+        $rawRx = (string) $db->table('prescriptions')->where('id', $this->prescriptionA1->id)->value('notes');
+        $rawPatient = (string) $db->table('patients')->where('id', $this->patientA1->id)->value('notes');
+        $this->assertStringNotContainsString('بنسلين', $rawRx);
+        $this->assertStringNotContainsString('بنسلين', $rawPatient);
+        $this->assertStringNotContainsString('A+', $rawPatient);
+
+        $this->assertSame('حساسية من البنسلين', $this->prescriptionA1->fresh()->notes);
+        $this->assertSame(['بنسلين'], $this->patientA1->fresh()->notes['allergies']);
+
+        // A row written before encryption: still readable, then encrypted by the migration.
+        $db->table('prescriptions')->where('id', $this->prescriptionA2->id)->update(['notes' => 'ملاحظة قديمة']);
+        $db->table('patients')->where('id', $this->patientA2->id)->update(['notes' => json_encode(['blood_type' => 'O-'])]);
+        $this->assertSame('ملاحظة قديمة', $this->prescriptionA2->fresh()->notes);
+        $this->assertSame('O-', $this->patientA2->fresh()->notes['blood_type']);
+
+        $migration = require base_path('Modules/Patient/database/migrations/tenant/2026_12_15_000002_encrypt_medical_text_at_rest.php');
+        $migration->up();
+        $migration->up(); // a second run leaves encrypted rows alone
+
+        $this->assertStringNotContainsString('قديمة', (string) $db->table('prescriptions')->where('id', $this->prescriptionA2->id)->value('notes'));
+        $this->assertSame('ملاحظة قديمة', $this->prescriptionA2->fresh()->notes);
+        $this->assertSame('O-', $this->patientA2->fresh()->notes['blood_type']);
+        $this->assertSame('حساسية من البنسلين', $this->prescriptionA1->fresh()->notes);
+    }
+
+    /**
+     * A clinic-written prescription downloads as a real PDF built from its data.
+     */
+    public function test_clinic_written_prescription_downloads_as_pdf(): void
+    {
+        $this->prescriptionA1->update([
+            'source' => 'doctor_issued',
+            'notes' => json_encode([
+                'general_notes' => 'راحة تامة',
+                'medications' => [['name' => 'باراسيتامول', 'dose' => '500 مجم', 'frequency' => '3 مرات', 'duration' => '5 أيام']],
+            ], JSON_UNESCAPED_UNICODE),
+        ]);
+
+        $token = $this->patientA1->createToken('patient-token', ['clinic_id:'.$this->clinicA->id])->plainTextToken;
+        $response = $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get("/api/v1/patient/prescriptions/{$this->prescriptionA1->id}/download");
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString("Prescription-RX-{$this->prescriptionA1->id}.pdf", (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF-', $response->streamedContent());
+    }
+
+    /**
+     * Opening the medical record and downloading a file leave a row in medical_access_logs
+     * with the actor, patient and address; a refused request leaves none.
+     */
+    public function test_opening_and_downloading_medical_data_is_logged(): void
+    {
+        $logs = fn () => \Illuminate\Support\Facades\DB::table('medical_access_logs');
+        $session = ['active_clinic_id' => $this->clinicA->id, 'active_staff_id' => $this->receptionA->id];
+
+        $this->actingAs($this->receptionA, 'staff')->withSession($session)
+            ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr/quick")
+            ->assertStatus(403);
+        $this->assertSame(0, $logs()->count());
+
+        $session['active_staff_id'] = $this->staffWithPatientsA->id;
+        $this->actingAs($this->staffWithPatientsA, 'staff')->withSession($session)
+            ->withServerVariables(['REMOTE_ADDR' => '10.1.2.3'])
+            ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr/quick")
+            ->assertOk();
+
+        $row = $logs()->first();
+        $this->assertSame('view', $row->action);
+        $this->assertSame('emr', $row->subject_type);
+        $this->assertSame('staff', $row->actor_type);
+        $this->assertSame($this->staffWithPatientsA->id, (int) $row->actor_id);
+        $this->assertSame($this->patientA1->id, (int) $row->patient_id);
+        $this->assertSame($this->clinicA->id, (int) $row->clinic_id);
+        $this->assertSame('10.1.2.3', $row->ip_address);
+
+        $token = $this->patientA1->createToken("patient-token", ["clinic_id:".$this->clinicA->id])->plainTextToken;
+        $this->withHeader("Authorization", "Bearer {$token}")
+            ->withHeader("X-Clinic-ID", (string) $this->clinicA->id)
+            ->get("/api/v1/patient/prescriptions/{$this->prescriptionA1->id}/download")
+            ->assertOk();
+
+        $row = $logs()->orderByDesc("id")->first();
+        $this->assertSame("download", $row->action);
+        $this->assertSame("prescription", $row->subject_type);
+        $this->assertSame($this->prescriptionA1->id, (int) $row->subject_id);
+        $this->assertSame("patient", $row->actor_type);
+        $this->assertSame($this->patientA1->id, (int) $row->patient_id);
+        $this->assertSame(2, $logs()->count());
     }
 
     /**

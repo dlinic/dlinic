@@ -6,6 +6,8 @@
     'isOnline' => false,
     'canChange' => true,
     'changeClosedMessage' => null,
+    'hasQueueEnabled' => true,
+    'hasBookingEnabled' => true,
 ])
 
 {{--
@@ -25,18 +27,20 @@
             @endif
         </div>
 
+        @if ($hasBookingEnabled)
         <a href="{{ route('mobile.booking') }}"
            class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">
             <span>{{ __('mobile.booking.appointment_details.book_new_btn') }}</span>
         </a>
+        @endif
     @else
         <!-- 1. Primary Action: Live Queue Tracker Button (in-clinic visits; an online consultation has no clinic queue) -->
-        @unless ($isOnline)
+        @if (! $isOnline && $hasQueueEnabled)
         <a href="{{ route('mobile.booking.queue-tracker', ['appointment_id' => $appointmentId]) }}"
            class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">
             <span>{{ __('mobile.booking.appointment_details.track_live_queue_btn') }}</span>
         </a>
-        @endunless
+        @endif
 
         <!-- 2. Secondary Actions Grid (Reschedule & Cancel) -->
         @if (!in_array($statusKey, ['cancelled', 'rejected', 'completed']) && ! $canChange)

@@ -105,14 +105,4 @@ class PrescriptionsScreenTest extends TestCase
         ]);
     }
 
-    /**
-     * Test refill request screen redirects in MVP.
-     */
-    public function test_refill_request_screen_redirects(): void
-    {
-        $this->actingAs($this->patient, 'patient');
-
-        $response = $this->get('/mobile/profile/refill-request');
-        $response->assertRedirect(route('mobile.profile.prescriptions'));
-    }
 }

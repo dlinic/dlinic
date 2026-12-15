@@ -115,6 +115,7 @@ class Appointment extends Model
 
     protected $casts = [
         'appointment_date' => 'date:Y-m-d',
+        'notes' => \App\Casts\EncryptedText::class,
         'queue_number' => 'integer',
         'checked_in_at' => 'datetime',
         'called_in_at' => 'datetime',

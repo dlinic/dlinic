@@ -96,7 +96,7 @@ class WorkspaceTestClinicsSeeder extends Seeder
         if (Specialty::query()->whereIn('slug', ['cardiology', 'dermatology'])->count() < 2) {
             $this->call(SpecialtyTableSeeder::class);
         }
-        $requiredFeatures = ['online-booking', 'online-payments', 'video-consultations', 'medical-chat', 'smart-queue', 'discount-coupons'];
+        $requiredFeatures = ['online-booking', 'online-payments', 'video-consultations', 'medical-chat', 'smart-queue'];
         if (Feature::query()->whereIn('key', $requiredFeatures)->count() < count($requiredFeatures)) {
             $this->call(FeatureSeeder::class);
         }
@@ -200,17 +200,16 @@ class WorkspaceTestClinicsSeeder extends Seeder
             ]
         );
 
-        // ── Features: everything except a clinic-branded app ───────────────
+        // ── Features: all active system features ───────────────────────────
         foreach (Feature::query()->get() as $feature) {
-            $enabled = $feature->key !== 'white-label-app';
             ClinicFeature::withoutGlobalScopes()->updateOrCreate(
                 ['clinic_id' => $clinicId, 'feature_id' => $feature->id],
                 [
-                    'is_enabled' => $enabled,
+                    'is_enabled' => true,
                     'price' => $feature->price,
-                    'enabled_at' => $enabled ? now()->subMonth() : null,
+                    'enabled_at' => now()->subMonth(),
                     'disabled_at' => null,
-                    'notes' => $enabled ? 'مفعّلة ضمن باقة '.$package->name.'.' : 'العيادة تعمل داخل تطبيق Dlinic الموحد.',
+                    'notes' => 'مفعّلة ضمن باقة '.$package->name.'.',
                 ]
             );
         }

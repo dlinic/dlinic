@@ -174,6 +174,26 @@ class DoctorSubscriptionTest extends TestCase
         $this->assertNull($perm->feature_id);
     }
 
+    public function test_invoice_downloads_as_pdf_for_its_own_clinic_only(): void
+    {
+        $invoice = ClinicBilling::where('clinic_id', $this->clinic->id)->firstOrFail();
+
+        $this->actingAs($this->doctor, 'staff')
+            ->get("/mobile/doctor-admin/subscription/invoices/{$invoice->id}")
+            ->assertOk()
+            ->assertSee(route('mobile.doctor-admin.subscription.invoice.pdf', $invoice->id), false);
+
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->get("/mobile/doctor-admin/subscription/invoices/{$invoice->id}/pdf");
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', $response->streamedContent());
+
+        $this->actingAs($this->doctor, 'staff')
+            ->get('/mobile/doctor-admin/subscription/invoices/999999/pdf')
+            ->assertNotFound();
+    }
+
     public function test_doctor_and_authorized_staff_can_access_subscription_screens_while_unauthorized_staff_gets_403(): void
     {
         // 1. Doctor Owner

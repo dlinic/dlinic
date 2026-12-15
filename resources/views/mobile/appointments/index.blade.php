@@ -1,6 +1,12 @@
 <x-mobile.layout :activeTab="'appointments'">
     <x-slot:title>{{ __('mobile.appointments.page_title', ['clinic' => $clinicName]) }}</x-slot:title>
 
+    @php
+        $apptsBookingEnabled = $clinic ? $clinic->hasFeature('online-booking') : true;
+        $apptsQueueEnabled = $clinic ? $clinic->hasFeature('smart-queue') : true;
+        $apptsVideoEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
+    @endphp
+
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
@@ -19,14 +25,14 @@
 
             <div id="tab-upcoming" class="tab-pane space-y-3.5">
                 @forelse ($data['upcoming'] as $apt)
-                    <x-mobile.appointments.upcoming-card :apt="$apt"/>
+                    <x-mobile.appointments.upcoming-card :apt="$apt" :hasQueueEnabled="$apptsQueueEnabled" :hasVideoEnabled="$apptsVideoEnabled"/>
                 @empty
                     <x-mobile.appointments.empty-state
                         tab="upcoming"
                         :title="__('mobile.appointments.empty_upcoming_title')"
                         :message="__('mobile.appointments.empty_upcoming_msg')"
                         icon="calendar_today"
-                        :showButton="true"
+                        :showButton="$apptsBookingEnabled"
                         :buttonText="__('mobile.appointments.book_now_btn')"
                         buttonUrl="{{ route('mobile.booking') }}"
                     />
@@ -43,7 +49,7 @@
                         :title="__('mobile.appointments.empty_past_title')"
                         :message="__('mobile.appointments.empty_past_msg')"
                         icon="history"
-                        :showButton="true"
+                        :showButton="$apptsBookingEnabled"
                         :buttonText="__('mobile.appointments.book_now_btn')"
                         buttonUrl="{{ route('mobile.booking') }}"
                     />

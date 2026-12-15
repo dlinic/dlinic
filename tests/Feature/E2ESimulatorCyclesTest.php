@@ -29,6 +29,8 @@ class E2ESimulatorCyclesTest extends TestCase
 
         // Seed initial data (Clinics, Doctor accounts, Mo Saber profile)
         $this->seed(MoSaberE2ESeeder::class);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

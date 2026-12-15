@@ -18,7 +18,11 @@ class MedicalDocumentAuditService
             throw new \InvalidArgumentException('Unsupported medical document audit event.');
         }
 
-        $actor = Auth::user();
+        // Staff and patients sign in on their own guards; the default guard alone misses them.
+        $actor = request()?->user();
+        foreach (['staff', 'patient', 'web'] as $guard) {
+            $actor ??= Auth::guard($guard)->user();
+        }
         $filePath = (string) $document->getAttribute('file_path');
         $fileHash = $filePath !== '' && Storage::disk('local')->exists($filePath)
             ? hash_file('sha256', Storage::disk('local')->path($filePath))

@@ -91,12 +91,13 @@ class PatientProfileScreenTest extends TestCase
         $this->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic->id)->assertOk();
         $this->get('/mobile/profile/diet-instructions?clinic_id='.$this->clinic->id)->assertOk();
         $this->get('/mobile/profile/medical-history?clinic_id='.$this->clinic->id)->assertOk();
-        $this->get('/mobile/profile/family-members?clinic_id='.$this->clinic->id)->assertRedirect(route('mobile.profile'));
-        $this->get('/mobile/profile/refill-request?clinic_id='.$this->clinic->id)->assertRedirect(route('mobile.profile.prescriptions'));
+        $this->get('/mobile/profile/family-members?clinic_id='.$this->clinic->id)->assertOk();
+        // Refill requests and the referral programme were removed.
+        $this->get('/mobile/profile/refill-request?clinic_id='.$this->clinic->id)->assertNotFound();
+        $this->get('/mobile/profile/referral?clinic_id='.$this->clinic->id)->assertNotFound();
 
         // Additional profile sub-screens
         $this->get('/mobile/profile/payment-methods?clinic_id='.$this->clinic->id)->assertOk();
-        $this->get('/mobile/profile/referral?clinic_id='.$this->clinic->id)->assertOk();
         $this->get('/mobile/profile/edit?clinic_id='.$this->clinic->id)->assertOk();
     }
 }

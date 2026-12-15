@@ -5,6 +5,7 @@
     'prescriptionCountUnavailable' => false,
     'labReportCountUnavailable' => false,
     'clinicId' => null,
+    'hasBookingEnabled' => true,
     'hasVideoEnabled' => true,
 ])
 
@@ -23,6 +24,7 @@
 
     <div class="grid grid-cols-2 gap-2.5">
 
+        @if ($hasBookingEnabled)
         <a href="{{ route('mobile.booking', ['clinic_id' => $clinicId]) }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-clinic-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
             <div class="flex justify-between items-start">
                 <div class="w-10 h-10 rounded-xl bg-clinic-primary-light text-clinic-primary group-hover:bg-clinic-primary group-hover:text-white transition-all flex items-center justify-center border border-clinic-primary/15 shadow-2xs">
@@ -37,6 +39,7 @@
                 <span class="text-[10px] text-clinic-muted block mt-0.5">{{ __('mobile.home.in_clinic_booking_desc') }}</span>
             </div>
         </a>
+        @endif
 
         @if ($hasVideoEnabled)
         <a href="{{ route('mobile.telehealth.video-call', ['clinic_id' => $clinicId]) }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">

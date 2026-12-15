@@ -6,7 +6,6 @@ use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
-use App\Models\MedicationRefillRequest;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\Prescription;
@@ -245,9 +244,9 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
     }
 
     /**
-     * Test 4: Doctor can issue e-prescription with medication items and refill limits.
+     * Test 4: Doctor can issue e-prescription with medication items.
      */
-    public function test_doctor_can_issue_e_prescription_with_medications_and_refill_limits(): void
+    public function test_doctor_can_issue_e_prescription_with_medications(): void
     {
         $this->actingAs($this->doctorStaffA, 'staff');
         session(['active_clinic_id' => $this->clinicA->id]);
@@ -269,8 +268,6 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
             'patient_id' => $this->patientA->id,
             'title' => 'علاج ارتفاع ضغط الدم وتنظيم ضربات القلب',
             'date' => now()->format('Y-m-d'),
-            'is_refillable' => 1,
-            'refills_allowed' => 3,
             'notes' => 'كونكور 5 مجم قرص صباحاً، وأملوديبين 5 مجم قرص مساءً بعد الأكل مع تقليل الملح.',
         ]);
 
@@ -278,9 +275,6 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
         $this->assertDatabaseHas('prescriptions', [
             'clinic_id' => $this->clinicA->id,
             'patient_id' => $this->patientA->id,
-            'is_refillable' => 1,
-            'refills_allowed' => 3,
-            'refills_used' => 0,
         ]);
 
         // The patient is told about it in their notifications list, pointing at their prescriptions.
@@ -348,13 +342,16 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
 
         $download = $this->get(route('mobile.profile.prescriptions.download', ['id' => $rx->id]));
         $download->assertOk();
-        $this->assertStringContainsString('Prescription-RX-'.$rx->id.'.html', (string) $download->headers->get('Content-Disposition'));
+        // The patient gets a real PDF built from the prescription data.
+        $this->assertStringContainsString('Prescription-RX-'.$rx->id.'.pdf', (string) $download->headers->get('Content-Disposition'));
+        $this->assertSame('application/pdf', $download->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', $download->streamedContent());
     }
 
     /**
-     * Test 5: Patient can view their prescriptions with refill badges and details.
+     * Test 5: Patient can view their prescriptions with details.
      */
-    public function test_patient_can_view_prescriptions_with_dosage_and_refill_badge(): void
+    public function test_patient_can_view_prescriptions_with_dosage(): void
     {
         $rx = Prescription::create([
             'clinic_id' => $this->clinicA->id,
@@ -367,9 +364,6 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
             'file_type' => 'pdf',
             'file_size' => 1024,
             'notes' => 'ميتفورمين 500 مجم بعد الغداء',
-            'is_refillable' => true,
-            'refills_allowed' => 4,
-            'refills_used' => 1,
         ]);
 
         $this->actingAs($this->patientA, 'patient');
@@ -377,193 +371,5 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
         $response = $this->get(route('mobile.profile.prescriptions'));
         $response->assertOk();
         $response->assertSee('علاج السكري والضغط');
-    }
-
-    /**
-     * Test 9: Doctor can approve refill request, incrementing refills_used and notifying patient.
-     */
-    public function test_doctor_can_approve_refill_request_incrementing_quota_and_notifying_patient(): void
-    {
-        $rx = Prescription::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'doctor_id' => $this->doctorStaffA->id,
-            'title' => 'علاج الغدة الدرقية',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_5.pdf',
-            'file_name' => 'rx_test_5.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 3,
-            'refills_used' => 0,
-        ]);
-
-        $refill = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'prescription_id' => $rx->id,
-            'delivery_method' => 'pickup',
-            'status' => 'pending',
-        ]);
-
-        $this->actingAs($this->doctorStaffA, 'staff');
-        session(['active_clinic_id' => $this->clinicA->id]);
-
-        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        $result = $hubService->approveRefillRequest($refill->id, 'تمت الموافقة، الجرعة سليمة ويستمر لنفس المدة.');
-
-        $this->assertTrue($result['success']);
-        $this->assertEquals(1, $rx->fresh()->refills_used);
-        $this->assertEquals('approved', $refill->fresh()->status);
-
-        // Verify patient notification was created
-        $this->assertDatabaseHas('mobile_patient_notifications', [
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'type' => 'refill_approved',
-            'reference_type' => 'medication_refill_request',
-            'reference_id' => $refill->id,
-        ]);
-    }
-
-    /**
-     * Test 10: Doctor can reject refill request with consultation instructions and notify patient.
-     */
-    public function test_doctor_can_reject_refill_with_consultation_instructions_and_notifying_patient(): void
-    {
-        $rx = Prescription::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'doctor_id' => $this->doctorStaffA->id,
-            'title' => 'مسكن قوي لآلام الظهر',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_6.pdf',
-            'file_name' => 'rx_test_6.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 2,
-            'refills_used' => 0,
-        ]);
-
-        $refill = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'prescription_id' => $rx->id,
-            'delivery_method' => 'pickup',
-            'status' => 'pending',
-        ]);
-
-        $this->actingAs($this->doctorStaffA, 'staff');
-        session(['active_clinic_id' => $this->clinicA->id]);
-
-        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        $result = $hubService->rejectRefillRequest($refill->id, 'يجب عمل أشعة رنين مغناطيسي جديدة قبل تكرار المسكن.');
-
-        $this->assertTrue($result['success']);
-        $this->assertEquals('rejected', $refill->fresh()->status);
-        $this->assertEquals(0, $rx->fresh()->refills_used);
-
-        // Verify patient notification was created
-        $this->assertDatabaseHas('mobile_patient_notifications', [
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'type' => 'refill_rejected',
-            'reference_type' => 'medication_refill_request',
-            'reference_id' => $refill->id,
-        ]);
-    }
-
-    /**
-     * Test 11: Immutable terminal refill status prevents double decision.
-     */
-    public function test_immutable_refill_terminal_states(): void
-    {
-        $rx = Prescription::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'doctor_id' => $this->doctorStaffA->id,
-            'title' => 'دواء ضغط',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_7.pdf',
-            'file_name' => 'rx_test_7.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 3,
-            'refills_used' => 1,
-        ]);
-
-        $refill = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'prescription_id' => $rx->id,
-            'delivery_method' => 'pickup',
-            'status' => 'approved',
-        ]);
-
-        $this->actingAs($this->doctorStaffA, 'staff');
-        session(['active_clinic_id' => $this->clinicA->id]);
-
-        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-
-        // Attempting to approve again
-        $resultApprove = $hubService->approveRefillRequest($refill->id);
-        $this->assertFalse($resultApprove['success']);
-        $this->assertEquals(422, $resultApprove['status_code']);
-
-        // Attempting to reject already approved
-        $resultReject = $hubService->rejectRefillRequest($refill->id);
-        $this->assertFalse($resultReject['success']);
-        $this->assertEquals(422, $resultReject['status_code']);
-    }
-
-    /**
-     * Test 12: Cross-clinic and cross-patient IDOR isolation on prescriptions and refills.
-     */
-    public function test_cross_clinic_and_cross_patient_idor_isolation_on_prescriptions_and_refills(): void
-    {
-        // Prescription in Clinic B for Patient B
-        $rxB = Prescription::create([
-            'clinic_id' => $this->clinicB->id,
-            'patient_id' => $this->patientB->id,
-            'doctor_id' => $this->doctorStaffB->id,
-            'title' => 'روشتة عيادة النور الخاصة',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_8.pdf',
-            'file_name' => 'rx_test_8.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 2,
-            'refills_used' => 0,
-        ]);
-
-        $refillB = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicB->id,
-            'patient_id' => $this->patientB->id,
-            'prescription_id' => $rxB->id,
-            'delivery_method' => 'pickup',
-            'status' => 'pending',
-        ]);
-
-        // 1. Refill requests are switched off: nobody can submit one
-        $this->actingAs($this->patientA, 'patient');
-        $response = $this->postJson(route('mobile.profile.refill-request.store'), [
-            'medications' => [$rxB->id],
-            'delivery_method' => 'pickup',
-        ]);
-        $response->assertNotFound();
-
-        // 2. Doctor in Clinic A cannot approve refill of Clinic B
-        $this->actingAs($this->doctorStaffA, 'staff');
-        session(['active_clinic_id' => $this->clinicA->id]);
-
-        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        $result = $hubService->approveRefillRequest($refillB->id);
-
-        $this->assertFalse($result['success']);
-        $this->assertEquals(404, $result['status_code']);
     }
 }

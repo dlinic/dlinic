@@ -190,6 +190,22 @@ class DoctorSubscriptionController extends Controller
         ]);
     }
 
+    /** The invoice as a PDF file (window.print() does nothing inside the Android app). */
+    public function invoicePdf(Request $request, int $billing): \Symfony\Component\HttpFoundation\Response
+    {
+        [$clinic] = $this->resolveClinicAndActor($request);
+        $subscription = $this->subscriptionService->findClinicBilling($clinic, $billing);
+        abort_unless($subscription !== null, 404, __('الفاتورة المطلوبة غير موجودة.'));
+
+        $clinic->loadMissing('specialty:id,name');
+
+        return app(\App\Services\Pdf\PdfRenderer::class)->download(
+            'pdf.subscription-invoice',
+            ['clinic' => $clinic, 'subscription' => $subscription],
+            'Invoice-INV-'.str_pad((string) $subscription->id, 5, '0', STR_PAD_LEFT).'.pdf'
+        );
+    }
+
     /**
      * Resolve authenticated ClinicStaff actor and strictly bound Clinic.
      *

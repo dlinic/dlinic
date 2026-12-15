@@ -119,6 +119,8 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
                 'is_active' => true,
             ]);
         }
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     protected function tearDown(): void

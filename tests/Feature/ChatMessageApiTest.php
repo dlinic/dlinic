@@ -83,12 +83,11 @@ class ChatMessageApiTest extends TestCase
             ->assertJsonPath('data.type', 'text')
             ->assertJsonPath('data.message', 'مساء الخير، هل يمكن استشارة الطبيب؟');
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'chat_conversation_id' => $this->conversation->id,
             'sender_type' => 'patient',
-            'type' => 'text',
-            'message' => 'مساء الخير، هل يمكن استشارة الطبيب؟',
-        ]);
+            'type' => 'text'
+        ], 'message', 'مساء الخير، هل يمكن استشارة الطبيب؟', true);
     }
 
     public function test_clinic_staff_can_send_text_reply(): void
@@ -122,12 +121,11 @@ class ChatMessageApiTest extends TestCase
             ->assertJsonPath('data.type', 'text')
             ->assertJsonPath('data.message', 'تمت مراجعة رسالتك وسأتابع معك.');
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'chat_conversation_id' => $this->conversation->id,
             'sender_type' => 'staff',
-            'type' => 'text',
-            'message' => 'تمت مراجعة رسالتك وسأتابع معك.',
-        ]);
+            'type' => 'text'
+        ], 'message', 'تمت مراجعة رسالتك وسأتابع معك.', true);
 
         Bus::assertDispatched(\Modules\Notification\Jobs\SendChatMessagePushNotification::class, fn ($job) => $job->conversationId === $this->conversation->id
             && $job->messageId === $response->json('data.id')

@@ -65,6 +65,9 @@
         />
 
         <!-- 🔹 4. Direct Clinical Services Grid -->
+        @php
+            $hasOnlineBookingEnabled = $clinic ? $clinic->hasFeature('online-booking') : true;
+        @endphp
         <x-mobile.home.quick-actions
             :doctorName="$doctor_name ?? $clinic?->localized('doctor_name') ?: ($clinic_name ?? $clinic?->localized('name') ?? __('mobile.common.clinic_label'))"
             :prescriptionCount="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : $prescriptionCount"
@@ -72,6 +75,7 @@
             :prescriptionCountUnavailable="$prescriptionCountUnavailable"
             :labReportCountUnavailable="$labReportCountUnavailable"
             :clinicId="$clinic?->id"
+            :hasBookingEnabled="$hasOnlineBookingEnabled"
             :hasVideoEnabled="$clinic ? ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) : false"
         />
 
@@ -146,6 +150,7 @@
                     </span>
                 </div>
 
+                @if ($hasOnlineBookingEnabled)
                 <div class="bg-clinic-bg-subtle/70 rounded-2xl p-3 border border-clinic-border/60 flex items-center justify-between gap-3">
                     <div class="min-w-0 flex-1">
                             <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.home.book_next_appointment') }}</span>
@@ -157,6 +162,7 @@
                         <span>{{ __('mobile.home.book_now') }}</span>
                     </a>
                 </div>
+                @endif
             </section>
         @endif
 

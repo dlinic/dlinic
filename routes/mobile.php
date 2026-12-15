@@ -91,17 +91,20 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     // Clinic services are scoped to the current workspace and sourced from its catalog.
     Route::get('/services', \App\Http\Controllers\Mobile\MobileServicesController::class)->name('services');
 
-    // The clinic's videos for the patient: watch, like and save.
-    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/videos', \App\Http\Controllers\Mobile\MobileClinicVideosController::class)->name('videos');
-    Route::middleware([\App\Http\Middleware\EnsureMobilePatientAccess::class, 'throttle:60,1'])->get('/videos/more', [\App\Http\Controllers\Mobile\MobileClinicVideosController::class, 'more'])->name('videos.more');
+    // The clinic's videos for the patient: watch, like and save (Gated by clinic-stories-video feature).
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-stories-video', \App\Http\Middleware\EnsureMobilePatientAccess::class])->group(function () {
+        Route::get('/videos', \App\Http\Controllers\Mobile\MobileClinicVideosController::class)->name('videos');
+        Route::middleware('throttle:60,1')->get('/videos/more', [\App\Http\Controllers\Mobile\MobileClinicVideosController::class, 'more'])->name('videos.more');
+    });
 
     // 11_MyAppointmentsScreen (Patient Appointments & Consultations History)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
     Route::middleware([\App\Http\Middleware\EnsureMobilePatientAccess::class, 'throttle:60,1'])->get('/appointments/more', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'more'])->name('appointments.more');
 
-    // Doctor Credentials & Short Media (Public Information)
+    // Doctor Credentials & Short Media
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
-    Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-stories-video'])
+        ->get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
 
     // Clinic Legal Policies, Contact Us & About Us (Patient Read-Only Views)
     Route::get('/terms', [\App\Http\Controllers\Mobile\ClinicInfoController::class, 'terms'])->name('terms');
@@ -114,7 +117,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
         Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
         Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
-        Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
+        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':smart-queue'])
+            ->get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
         Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
     });
 
@@ -151,21 +155,18 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'index'])->name('profile.family-members');
         Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'store'])->middleware('throttle:20,1')->name('profile.family-members.store');
         Route::post('/profile/family-members/{link}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'update'])->whereNumber('link')->middleware('throttle:20,1')->name('profile.family-members.update');
-        Route::get('/profile/family-members/{link}/{section}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'memberFile'])->whereNumber('link')->whereIn('section', ['medical-history', 'prescriptions', 'lab-reports'])->name('profile.family-members.file');
+        Route::get('/profile/family-members/{link}/{section}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'memberFile'])->whereNumber('link')->middleware('medical.access:view,family_file')->whereIn('section', ['medical-history', 'prescriptions', 'lab-reports'])->name('profile.family-members.file');
         Route::post('/profile/family-members/guardians/{link}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'guardianAccess'])->whereNumber('link')->name('profile.family-members.guardian-access');
         Route::delete('/profile/family-members/{link}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'destroy'])->whereNumber('link')->name('profile.family-members.destroy');
-        Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
-        Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
         Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
-        Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
         Route::get('/profile/terms', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'terms'])->name('profile.terms');
         Route::post('/profile/delete-account', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'requestAccountDeletion'])->middleware('throttle:5,1')->name('profile.delete-account');
         Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
 
     // Medical Records Secure Downloads (Protected by Patient & Staff Ownership / Tenant Isolation)
-    Route::get('/profile/prescriptions/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadPrescription'])->whereNumber('id')->name('profile.prescriptions.download');
-    Route::get('/profile/lab-reports/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadLabReport'])->whereNumber('id')->name('profile.lab-reports.download');
+    Route::get('/profile/prescriptions/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadPrescription'])->whereNumber('id')->middleware('medical.access:download,prescription')->name('profile.prescriptions.download');
+    Route::get('/profile/lab-reports/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadLabReport'])->whereNumber('id')->middleware('medical.access:download,lab_report')->name('profile.lab-reports.download');
 
     // Questions to the doctor are open to every clinic, not tied to the video-consultations feature.
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
@@ -182,7 +183,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/telehealth/chat/messages', [\App\Http\Controllers\Mobile\TelehealthController::class, 'fetchMessages'])->name('telehealth.chat.messages');
         Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
         Route::post('/telehealth/chat/clear', [\App\Http\Controllers\Mobile\TelehealthController::class, 'clearChat'])->name('telehealth.chat.clear');
-        Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->name('telehealth.chat.attachment');
+        Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->middleware('medical.access:download,chat_attachment')->name('telehealth.chat.attachment');
         Route::post('/telehealth/chat/attachments/{messageId}/confirm-download', [\App\Http\Controllers\Mobile\TelehealthController::class, 'confirmChatAttachmentDownload'])->whereNumber('messageId')->name('telehealth.chat.confirm-download');
     });
 
@@ -223,22 +224,31 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     // Section 6: Doctor Admin Hub (24 Comprehensive Management Screens Protected by EnsureDoctorAdminAccess)
     Route::middleware([\App\Http\Middleware\EnsureDoctorAdminAccess::class])->group(function () {
         Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
-        Route::get('/doctor-admin/queue-manager', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueManager'])->name('doctor-admin.queue-manager');
-        Route::post('/doctor-admin/queue/next', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallNext'])->name('doctor-admin.queue.next');
-        Route::post('/doctor-admin/queue/{id}/call', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallPatient'])->name('doctor-admin.queue.call');
-        Route::post('/doctor-admin/queue/{id}/alert', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueAlertPatient'])->whereNumber('id')->name('doctor-admin.queue.alert');
-        Route::post('/doctor-admin/queue/scan', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueScanCheckIn'])->name('doctor-admin.queue.scan');
-        Route::post('/doctor-admin/queue/{id}/check-in', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCheckIn'])->whereNumber('id')->name('doctor-admin.queue.check-in');
-        Route::post('/doctor-admin/queue/{id}/finish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueFinishPatient'])->name('doctor-admin.queue.finish');
-        Route::post('/doctor-admin/queue/{id}/cash-received', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCashReceived'])->whereNumber('id')->name('doctor-admin.queue.cash-received');
-        Route::get('/doctor-admin/queue/walk-in/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'walkInPatientSearch'])->name('doctor-admin.queue.walk-in-patients');
+
+        // Smart Queue Manager (Gated by smart-queue feature)
+        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':smart-queue'])->group(function () {
+            Route::get('/doctor-admin/queue-manager', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueManager'])->name('doctor-admin.queue-manager');
+            Route::post('/doctor-admin/queue/next', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallNext'])->name('doctor-admin.queue.next');
+            Route::post('/doctor-admin/queue/{id}/call', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallPatient'])->name('doctor-admin.queue.call');
+            Route::post('/doctor-admin/queue/{id}/alert', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueAlertPatient'])->whereNumber('id')->name('doctor-admin.queue.alert');
+            Route::post('/doctor-admin/queue/scan', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueScanCheckIn'])->name('doctor-admin.queue.scan');
+            Route::post('/doctor-admin/queue/{id}/check-in', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCheckIn'])->whereNumber('id')->name('doctor-admin.queue.check-in');
+            Route::post('/doctor-admin/queue/{id}/finish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueFinishPatient'])->name('doctor-admin.queue.finish');
+            Route::post('/doctor-admin/queue/{id}/cash-received', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCashReceived'])->whereNumber('id')->name('doctor-admin.queue.cash-received');
+            Route::get('/doctor-admin/queue/walk-in/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'walkInPatientSearch'])->name('doctor-admin.queue.walk-in-patients');
+        });
+
         Route::get('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'settings'])->name('doctor-admin.settings');
         Route::post('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateSettings'])->name('doctor-admin.settings.update');
-        Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
-        Route::post('/doctor-admin/video-calls/{id}/prescription', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeConsultationPrescription'])->name('doctor-admin.video-calls.prescription');
-        Route::get('/doctor-admin/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('doctor-admin.telehealth.audio-call');
-        // The doctor checks camera and microphone too; the patient-only page sent her back home.
-        Route::get('/doctor-admin/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('doctor-admin.telehealth.pre-call-check');
+
+        // Video Consultations & Telehealth Management (Gated by video-consultations feature)
+        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':video-consultations'])->group(function () {
+            Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
+            Route::post('/doctor-admin/video-calls/{id}/prescription', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeConsultationPrescription'])->name('doctor-admin.video-calls.prescription');
+            Route::get('/doctor-admin/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('doctor-admin.telehealth.audio-call');
+            // The doctor checks camera and microphone too; the patient-only page sent her back home.
+            Route::get('/doctor-admin/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('doctor-admin.telehealth.pre-call-check');
+        });
         Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
         Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
         Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
@@ -280,22 +290,25 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::put('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateService'])->name('doctor-admin.services.update');
         Route::delete('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteService'])->name('doctor-admin.services.delete');
         Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
-        Route::get('/doctor-admin/video-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCategories'])->name('doctor-admin.video-categories');
-        Route::get('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videosUpload'])->name('doctor-admin.videos-upload');
-        Route::get('/doctor-admin/media-likers/{type}/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'mediaLikers'])->whereIn('type', ['story', 'video'])->whereNumber('id')->name('doctor-admin.media-likers');
-        Route::post('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.videos-upload.store');
-        Route::delete('/doctor-admin/videos-upload/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete');
-        Route::post('/doctor-admin/videos-upload/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete-post');
+        // Clinic Stories & Short Videos Management (Gated by clinic-stories-video feature)
+        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-stories-video'])->group(function () {
+            Route::get('/doctor-admin/video-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCategories'])->name('doctor-admin.video-categories');
+            Route::get('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videosUpload'])->name('doctor-admin.videos-upload');
+            Route::get('/doctor-admin/media-likers/{type}/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'mediaLikers'])->whereIn('type', ['story', 'video'])->whereNumber('id')->name('doctor-admin.media-likers');
+            Route::post('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.videos-upload.store');
+            Route::delete('/doctor-admin/videos-upload/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete');
+            Route::post('/doctor-admin/videos-upload/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete-post');
 
-        // الحالات والفيديوهات القصيرة (Stories - 24 ساعة)
-        Route::get('/doctor-admin/stories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'stories'])->name('doctor-admin.stories');
-        Route::post('/doctor-admin/stories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories.store');
-        Route::delete('/doctor-admin/stories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete');
-        Route::post('/doctor-admin/stories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete-post');
+            // الحالات والفيديوهات القصيرة (Stories - 24 ساعة)
+            Route::get('/doctor-admin/stories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'stories'])->name('doctor-admin.stories');
+            Route::post('/doctor-admin/stories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories.store');
+            Route::delete('/doctor-admin/stories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete');
+            Route::post('/doctor-admin/stories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete-post');
 
-        // Aliases & Redirects for backward compatibility
-        Route::get('/doctor-admin/stories-upload', \App\Http\Controllers\Mobile\MobileStoriesUploadAliasController::class)->name('doctor-admin.stories-upload');
-        Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
+            // Aliases & Redirects for backward compatibility
+            Route::get('/doctor-admin/stories-upload', \App\Http\Controllers\Mobile\MobileStoriesUploadAliasController::class)->name('doctor-admin.stories-upload');
+            Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
+        });
         Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
         Route::post('/doctor-admin/payments/{id}/refund', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refundPayment'])->whereNumber('id')->name('doctor-admin.payments.refund');
         Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
@@ -305,14 +318,17 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendBroadcast'])->name('doctor-admin.broadcast.send');
         Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
         Route::post('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeCoupon'])->name('doctor-admin.coupons.store');
-        Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
-        Route::get('/doctor-admin/chat/conversations/{conversationId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatMessages'])->whereNumber('conversationId')->name('doctor-admin.chat.messages');
-        Route::get('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'downloadChatAttachment'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.attachment');
-        Route::post('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}/confirm-download', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'confirmChatAttachmentDownload'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.confirm-download');
-        Route::post('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}/save-medical', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveChatAttachmentToMedical'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.save-medical');
-        Route::post('/doctor-admin/chat/send', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendChatMessage'])->name('doctor-admin.chat.send');
-        Route::post('/doctor-admin/chat/conversations/{conversationId}/read', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markChatRead'])->whereNumber('conversationId')->name('doctor-admin.chat.read');
-        Route::post('/doctor-admin/chat/conversations/{conversationId}/archive', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'setChatArchived'])->whereNumber('conversationId')->name('doctor-admin.chat.archive');
+        // Medical Chat Inbox & Messaging (Gated by medical-chat feature)
+        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':medical-chat'])->group(function () {
+            Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
+            Route::get('/doctor-admin/chat/conversations/{conversationId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatMessages'])->whereNumber('conversationId')->name('doctor-admin.chat.messages');
+            Route::get('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'downloadChatAttachment'])->whereNumber('conversationId')->whereNumber('messageId')->middleware('medical.access:download,chat_attachment')->name('doctor-admin.chat.attachment');
+            Route::post('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}/confirm-download', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'confirmChatAttachmentDownload'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.confirm-download');
+            Route::post('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}/save-medical', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveChatAttachmentToMedical'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.save-medical');
+            Route::post('/doctor-admin/chat/send', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendChatMessage'])->name('doctor-admin.chat.send');
+            Route::post('/doctor-admin/chat/conversations/{conversationId}/read', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markChatRead'])->whereNumber('conversationId')->name('doctor-admin.chat.read');
+            Route::post('/doctor-admin/chat/conversations/{conversationId}/archive', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'setChatArchived'])->whereNumber('conversationId')->name('doctor-admin.chat.archive');
+        });
         Route::get('/doctor-admin/qa-management', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'qaManagement'])->name('doctor-admin.qa-management');
         Route::post('/doctor-admin/qa/{id}/reply', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'replyQA'])->name('doctor-admin.qa.reply');
         Route::post('/doctor-admin/qa/{id}/toggle-publish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'togglePublishQA'])->name('doctor-admin.qa.toggle-publish');
@@ -329,18 +345,14 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/doctor-admin/lab-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'incomingLabReports'])->name('doctor-admin.lab-reports');
         Route::post('/doctor-admin/lab-reports/{id}/review', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'reviewLabReport'])->whereNumber('id')->name('doctor-admin.lab-reports.review');
         Route::get('/doctor-admin/patients/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientDetails'])->whereNumber('id')->name('doctor-admin.patients.show');
-        Route::get('/doctor-admin/patients/{id}/emr', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmr'])->whereNumber('id')->name('doctor-admin.patients.emr');
-        Route::get('/doctor-admin/patients/{id}/emr/quick', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmrQuick'])->whereNumber('id')->name('doctor-admin.patients.emr.quick');
+        Route::get('/doctor-admin/patients/{id}/emr', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmr'])->whereNumber('id')->middleware('medical.access:view,emr')->name('doctor-admin.patients.emr');
+        Route::get('/doctor-admin/patients/{id}/emr/quick', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmrQuick'])->whereNumber('id')->middleware('medical.access:view,emr')->name('doctor-admin.patients.emr.quick');
 
         // Electronic Prescriptions (Section 6)
         Route::get('/doctor-admin/prescriptions', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'prescriptions'])->name('doctor-admin.prescriptions');
         Route::get('/doctor-admin/prescriptions/create', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'createPrescription'])->name('doctor-admin.prescriptions.create');
         Route::post('/doctor-admin/prescriptions', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePrescription'])->name('doctor-admin.prescriptions.store');
 
-        // Medication Refills Manager (Section 6)
-        Route::get('/doctor-admin/refills', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refills'])->name('doctor-admin.refills');
-        Route::post('/doctor-admin/refills/{id}/approve', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'approveRefill'])->whereNumber('id')->name('doctor-admin.refills.approve');
-        Route::post('/doctor-admin/refills/{id}/reject', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rejectRefill'])->whereNumber('id')->name('doctor-admin.refills.reject');
 
         // Clinic Payment Methods (Section 6)
         Route::get('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'paymentMethods'])->name('doctor-admin.payment-methods');
@@ -359,11 +371,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/patients/{id}/diet-instructions', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePatientDietInstruction'])->whereNumber('id')->name('doctor-admin.patients.diet-instructions.store');
         Route::delete('/doctor-admin/patients/{id}/diet-instructions/{instructionId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'destroyPatientDietInstruction'])->whereNumber('id')->name('doctor-admin.patients.diet-instructions.destroy');
 
-        // Referral Program & Loyalty Rewards (Section 6)
-        Route::get('/doctor-admin/referrals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'referrals'])->name('doctor-admin.referrals');
-        Route::post('/doctor-admin/referrals/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateReferralSettings'])->name('doctor-admin.referrals.settings');
-        Route::post('/doctor-admin/referrals/adjust-points', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'adjustReferralPoints'])->name('doctor-admin.referrals.adjust-points');
-
         // Staff Notifications Center
         Route::get('/doctor-admin/notifications', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'notifications'])->name('doctor-admin.notifications');
         Route::post('/doctor-admin/notifications/{id}/read', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markNotificationRead'])->name('doctor-admin.notifications.read');
@@ -378,6 +385,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/subscription/plans/checkout', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'initiatePlanOrFeaturePay'])->name('doctor-admin.subscription.plans.checkout');
         Route::get('/doctor-admin/subscription/payment-return', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'paymentReturn'])->name('doctor-admin.subscription.payment-return');
         Route::get('/doctor-admin/subscription/invoices/{billing}', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'showInvoice'])->whereNumber('billing')->name('doctor-admin.subscription.invoice');
+        Route::get('/doctor-admin/subscription/invoices/{billing}/pdf', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'invoicePdf'])->whereNumber('billing')->middleware('throttle:20,1')->name('doctor-admin.subscription.invoice.pdf');
 
         // Clinic Legal Policies, Contact Us & About Us (Section 6 - Single Record View & Update Only)
         Route::get('/doctor-admin/terms', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'terms'])->name('doctor-admin.terms');

@@ -88,8 +88,7 @@ class PatientProfileService
         $prescriptionCount = $patient?->prescriptions()->count() ?? 0;
         $labReportCount = $patient?->labReports()->count() ?? 0;
         $familyCount = $patientId
-            ? Patient::where('clinic_id', $patient?->clinic_id)->where('notes->family_head_id', $patientId)->count()
-                + (\App\Support\TableCheck::exists('patient_dependents')
+            ? (\App\Support\TableCheck::exists('patient_dependents')
                     ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $patient?->clinic_id)->where('patient_id', $patientId)->count()
                     : 0)
             : 0;
@@ -153,9 +152,7 @@ class PatientProfileService
                 'active_prescriptions' => $prescriptionCount,
                 'lab_reports' => $labReportCount,
                 'family_members' => $familyCount,
-                'loyalty_points' => (int) ($patientNotes['loyalty_points'] ?? 0),
                 'insurance_provider' => $patientNotes['insurance']['provider'] ?? null,
-                'referral_points' => (int) ($patientNotes['referral']['total_points'] ?? 0),
             ],
         ];
     }

@@ -129,6 +129,8 @@ class DoctorAdminOperationsTest extends TestCase
             'phone' => '01200000001',
             'password' => bcrypt('password123'),
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     public function test_doctor_sends_chat_message_and_persists_with_staff_sender_type(): void
@@ -168,10 +170,9 @@ class DoctorAdminOperationsTest extends TestCase
                 'success' => true,
             ]);
 
-        $this->assertDatabaseHas('chat_messages', [
-            'sender_type' => 'staff',
-            'message' => 'مرحباً، نتيجة الفحص مطمئنة والجرعة مناسبة تماماً.',
-        ]);
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
+            'sender_type' => 'staff'
+        ], 'message', 'مرحباً، نتيجة الفحص مطمئنة والجرعة مناسبة تماماً.', true);
     }
 
     public function test_non_existent_qa_reply_returns_404_json(): void
@@ -717,6 +718,8 @@ class DoctorAdminOperationsTest extends TestCase
             ]
         );
 
+        $this->enableGatedFeaturesForExistingClinics();
+
         $gynResponse = $this->withSession([
             'active_clinic_id' => $gynClinic->id,
             'active_doctor_id' => $gynDoctor->id,
@@ -914,6 +917,8 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $dentalClinic->id,
             'active_doctor_id' => $dentalDoctor->id,
         ];
+
+        $this->enableGatedFeaturesForExistingClinics();
 
         // Loop through all active Section 6 screens
         $screens = [
@@ -1139,7 +1144,7 @@ class DoctorAdminOperationsTest extends TestCase
             'dashboard', 'analytics', 'broadcast', 'calendar', 'chat-inbox', 'clinic-profile', 'contact-us',
             'coupons', 'doctor-certificates', 'features-toggle', 'finance', 'lab-reports', 'patients',
             'payment-methods', 'payments', 'pending-approvals', 'prescriptions', 'prescriptions/create',
-            'qa-management', 'queue-manager', 'referrals', 'refills', 'revenue-report', 'roles', 'schedules',
+            'qa-management', 'queue-manager', 'revenue-report', 'roles', 'schedules',
             'service-categories', 'services-pricing', 'settings', 'branding', 'staff',
             'stories', 'subscription', 'subscription/plans', 'subscription/renew',
             'video-calls', 'video-categories', 'videos-upload',

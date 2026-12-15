@@ -147,6 +147,8 @@ class AdversarialSection3And4AuditTest extends TestCase
 
         $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:'.$this->clinic1->id])->plainTextToken;
         $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:'.$this->clinic1->id])->plainTextToken;
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

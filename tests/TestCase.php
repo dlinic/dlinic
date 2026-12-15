@@ -139,6 +139,17 @@ abstract class TestCase extends BaseTestCase
         \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches($clinicId);
     }
 
+    /** Features whose screens are locked unless the clinic's package includes them. */
+    protected const GATED_FEATURES = ['online-booking', 'smart-queue', 'medical-chat', 'video-consultations', 'clinic-stories-video'];
+
+    /** Turn on every locked feature for all clinics created so far (for tests about the screens, not the locks). */
+    protected function enableGatedFeaturesForExistingClinics(): void
+    {
+        foreach (\App\Models\Clinic::withoutGlobalScopes()->pluck('id') as $clinicId) {
+            $this->enableClinicFeatureKeys((int) $clinicId, self::GATED_FEATURES);
+        }
+    }
+
     public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
     {
         parent::actingAs($user, $guard);
@@ -156,5 +167,16 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $this;
+    }
+    /**
+     * Encrypted columns (chat messages, medical notes) can't be matched in SQL:
+     * find rows by the plain columns, then compare the decrypted value.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     */
+    protected function assertEncryptedRow(string $model, array $where, string $column, string $value, bool $exists = true): void
+    {
+        $found = $model::query()->where($where)->get()->contains(fn ($row) => $row->{$column} === $value);
+        $this->assertSame($exists, $found, ($exists ? 'Missing' : 'Unexpected')." {$model} row with {$column} = {$value}");
     }
 }

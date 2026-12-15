@@ -1088,7 +1088,6 @@ class DoctorAdminHubService
         $paidToday = 0.0;
         $todayVideoCalls = 0;
         $unansweredQa = 0;
-        $pendingRefills = 0;
         $sessionSchedule = __('مواعيد العمل: غير محددة');
 
         if ($authorized && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
@@ -1190,19 +1189,6 @@ class DoctorAdminHubService
                     $questions->where('doctor_id', $doctor->id);
                 }
                 $unansweredQa = $questions->count();
-            } catch (\Throwable $e) {
-            }
-        }
-
-        if ($authorized && $clinic && $this->tableExists('medication_refill_requests')) {
-            try {
-                $refills = \Modules\Patient\Models\MedicationRefillRequest::withoutGlobalScopes()
-                    ->where('clinic_id', $clinicId)
-                    ->where('status', 'pending');
-                if ($doctor) {
-                    $refills->whereHas('prescription', fn ($query) => $query->where('doctor_id', $doctor->id));
-                }
-                $pendingRefills = $refills->count();
             } catch (\Throwable $e) {
             }
         }
@@ -1318,7 +1304,6 @@ class DoctorAdminHubService
             'telehealth_summary' => [
                 'today_video_calls' => $todayVideoCalls,
                 'unanswered_qa' => $unansweredQa,
-                'pending_refills' => $pendingRefills,
             ],
             'quick_actions' => $quickActions,
             'walk_in' => [
@@ -1478,9 +1463,7 @@ class DoctorAdminHubService
         \Modules\VideoCall\Models\VideoCall $videoCall,
         string $title,
         string $recommendations,
-        array $medications,
-        bool $isRefillable = false,
-        int $refillsAllowed = 0
+        array $medications
     ): array {
         $timestamp = now()->format('Ymd_His');
         $random = \Illuminate\Support\Str::random(6);
@@ -1516,9 +1499,6 @@ class DoctorAdminHubService
             $medsRows = "<tr><td colspan='3' style='padding: 14px; text-align: center; color: #64748b;'>لم يتم إدراج أدوية محددة. يرجى اتباع التوصيات والتعليمات الطبية المرفقة أدناه.</td></tr>";
         }
 
-        $refillNotice = $isRefillable
-            ? "<div style='display:inline-block; padding: 4px 12px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11px; font-weight: 700;'>قابلة لإعادة الصرف ({$refillsAllowed} مرات)</div>"
-            : "<div style='display:inline-block; padding: 4px 12px; background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 11px; font-weight: 600;'>صرف لمرة واحدة فقط</div>";
 
         $html = <<<HTML
 <!DOCTYPE html>
@@ -1573,7 +1553,6 @@ class DoctorAdminHubService
             <div style="margin-bottom: 20px;">
                 <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
                     <span>الأدوية والجرعات العلاجية</span>
-                    {$refillNotice}
                 </div>
                 <table class="table-meds">
                     <thead>
@@ -1699,9 +1678,7 @@ HTML;
                     videoCall: $videoCall,
                     title: $data['title'],
                     recommendations: $recommendations,
-                    medications: $medications,
-                    isRefillable: (bool) ($data['is_refillable'] ?? false),
-                    refillsAllowed: (int) ($data['refills_allowed'] ?? 0)
+                    medications: $medications
                 );
                 $filePath = $docResult['file_path'];
                 $fileName = $docResult['file_name'];
@@ -1723,9 +1700,6 @@ HTML;
                 'file_name' => $fileName,
                 'file_type' => $fileType,
                 'file_size' => $fileSize,
-                'is_refillable' => (bool) ($data['is_refillable'] ?? false),
-                'refills_allowed' => (int) ($data['refills_allowed'] ?? 0),
-                'refills_used' => 0,
             ]);
             app(\App\Services\Patient\MedicalDocumentAuditService::class)
                 ->record('prescription', $prescription, 'created');
@@ -2479,11 +2453,12 @@ HTML;
      * Map of frontend toggle keys to immutable system feature keys in `features` table.
      */
     protected array $featureKeyMap = [
+        'online_booking' => 'online-booking',
         'smart_queue' => 'smart-queue',
         'video_consultations' => 'video-consultations',
         'medical_chat' => 'medical-chat',
         'electronic_payments' => 'online-payments',
-        'discount_coupons' => 'discount-coupons',
+        'clinic_stories_video' => 'clinic-stories-video',
     ];
 
     /**
@@ -2503,34 +2478,23 @@ HTML;
 
     private function resolveClinicHasSystemFeature(string $featureKey, Clinic $clinic): bool
     {
-        $connections = array_unique(array_filter([
-            (new Clinic)->getConnectionName(),
-            config('tenancy.central_connection'),
-            config('database.default'),
-        ]));
+        try {
+            $featureId = \App\Models\Feature::query()
+                ->where('key', $featureKey)
+                ->value('id');
 
-        foreach ($connections as $conn) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::connection($conn)->hasTable('features') &&
-                    \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('clinic_features')) {
-
-                    $featureId = \Illuminate\Support\Facades\DB::connection($conn)->table('features')
-                        ->where('key', $featureKey)
-                        ->value('id');
-
-                    if ($featureId) {
-                        return \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
-                            ->where('clinic_id', $clinic->id)
-                            ->where('feature_id', $featureId)
-                            ->where('is_enabled', 1)
-                            ->exists();
-                    }
-                }
-            } catch (\Throwable $e) {
+            if (! $featureId) {
+                return false;
             }
-        }
 
-        return false;
+            return \App\Models\ClinicFeature::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('feature_id', $featureId)
+                ->where('is_enabled', true)
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**
@@ -2549,39 +2513,30 @@ HTML;
 
     private function resolveClinicFeatureIsActive(string $featureKey, Clinic $clinic, bool $default): bool
     {
-        $connections = array_unique(array_filter([
-            (new Clinic)->getConnectionName(),
-            config('tenancy.central_connection'),
-            config('database.default'),
-        ]));
+        try {
+            $featureId = \App\Models\Feature::query()
+                ->where('key', $featureKey)
+                ->value('id');
 
-        foreach ($connections as $conn) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::connection($conn)->hasTable('features') &&
-                    \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('clinic_features')) {
-
-                    $featureId = \Illuminate\Support\Facades\DB::connection($conn)->table('features')
-                        ->where('key', $featureKey)
-                        ->value('id');
-
-                    if ($featureId) {
-                        $cf = \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
-                            ->where('clinic_id', $clinic->id)
-                            ->where('feature_id', $featureId)
-                            ->where('is_enabled', 1)
-                            ->first();
-
-                        if ($cf) {
-                            if (property_exists($cf, 'is_active') && $cf->is_active !== null) {
-                                return (bool) $cf->is_active;
-                            }
-
-                            return $default;
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
+            if (! $featureId) {
+                return false;
             }
+
+            $cf = \App\Models\ClinicFeature::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('feature_id', $featureId)
+                ->where('is_enabled', true)
+                ->first();
+
+            if ($cf) {
+                $rawActive = $cf->getAttributes()['is_active'] ?? null;
+                if ($rawActive !== null) {
+                    return (bool) $rawActive;
+                }
+
+                return $default;
+            }
+        } catch (\Throwable $e) {
         }
 
         return false;
@@ -2597,43 +2552,30 @@ HTML;
             return;
         }
 
-        $connections = array_unique(array_filter([
-            (new Clinic)->getConnectionName(),
-            config('tenancy.central_connection'),
-            config('database.default'),
-        ]));
+        try {
+            $featureId = \App\Models\Feature::query()
+                ->where('key', $featureKey)
+                ->value('id');
 
-        foreach ($connections as $conn) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::connection($conn)->hasTable('features') &&
-                    \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('clinic_features')) {
-
-                    $featureId = \Illuminate\Support\Facades\DB::connection($conn)->table('features')
-                        ->where('key', $featureKey)
-                        ->value('id');
-
-                    if ($featureId) {
-                        $updateData = [];
-                        if (\Illuminate\Support\Facades\Schema::connection($conn)->hasColumn('clinic_features', 'is_active')) {
-                            $updateData['is_active'] = $isActive ? 1 : 0;
-                        }
-                        if (! empty($updateData)) {
-                            \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
-                                ->where('clinic_id', $clinic->id)
-                                ->where('feature_id', $featureId)
-                                ->update($updateData);
-                        }
-                    }
+            if ($featureId) {
+                $cfModel = new \App\Models\ClinicFeature;
+                if (\App\Support\SchemaCache::hasColumn($cfModel->getTable(), 'is_active', $cfModel->getConnectionName())) {
+                    \App\Models\ClinicFeature::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic->id)
+                        ->where('feature_id', $featureId)
+                        ->update(['is_active' => $isActive ? 1 : 0]);
                 }
-            } catch (\Throwable $e) {
             }
+        } catch (\Throwable $e) {
         }
+
+        unset(self::$memoizedActiveFeatures[$clinic->id][$featureKey]);
 
         // Feature-specific synchronization hooks
         if ($featureKey === 'video-consultations') {
             try {
-                if ($this->tableExists('clinic_video_settings')) {
-                    \Illuminate\Support\Facades\DB::table('clinic_video_settings')
+                if (\App\Support\TableCheck::exists('clinic_video_settings')) {
+                    \Modules\VideoCall\Models\ClinicVideoSetting::withoutGlobalScopes()
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_enabled' => $isActive ? 1 : 0]);
                 }
@@ -2643,19 +2585,8 @@ HTML;
 
         if ($featureKey === 'online-payments') {
             try {
-                if ($this->tableExists('clinic_payment_gateways')) {
-                    \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')
-                        ->where('clinic_id', $clinic->id)
-                        ->update(['is_active' => $isActive ? 1 : 0]);
-                }
-            } catch (\Throwable $e) {
-            }
-        }
-
-        if ($featureKey === 'discount-coupons') {
-            try {
-                if ($this->tableExists('clinic_coupons')) {
-                    \Illuminate\Support\Facades\DB::table('clinic_coupons')
+                if (\App\Support\TableCheck::exists('clinic_payment_gateways')) {
+                    \Modules\Payment\Models\ClinicPaymentGateway::withoutGlobalScopes()
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_active' => $isActive ? 1 : 0]);
                 }
@@ -2696,11 +2627,12 @@ HTML;
         }
 
         $screenKeys = [
+            'online_booking' => 'online-booking',
             'smart_queue' => 'smart-queue',
             'video_consultations' => 'video-consultations',
             'medical_chat' => 'medical-chat',
             'electronic_payments' => 'online-payments',
-            'discount_coupons' => 'discount-coupons',
+            'clinic_stories_video' => 'clinic-stories-video',
         ];
 
         $saved = 0;
@@ -2735,6 +2667,15 @@ HTML;
 
         // 1. قسم خدمات الكشف والحجوزات
         $bookingFeatures = [];
+        if ($this->clinicHasSystemFeature('online-booking', $clinic)) {
+            $bookingFeatures[] = [
+                'key' => 'online_booking',
+                'title' => __('نظام الحجز المباشر للمرضى'),
+                'desc' => __('إتاحة حجز المواعيد مباشرة من خلال تطبيق المريض'),
+                'enabled' => $this->getClinicFeatureIsActive('online-booking', $clinic),
+            ];
+        }
+
         if ($this->clinicHasSystemFeature('smart-queue', $clinic)) {
             $bookingFeatures[] = [
                 'key' => 'smart_queue',
@@ -2780,7 +2721,26 @@ HTML;
             ];
         }
 
-        // 3. قسم المدفوعات
+        // 3. قسم المحتوى والفيديوهات
+        $mediaFeatures = [];
+        if ($this->clinicHasSystemFeature('clinic-stories-video', $clinic)) {
+            $mediaFeatures[] = [
+                'key' => 'clinic_stories_video',
+                'title' => __('الفيديوهات التعريفية والستوريز'),
+                'desc' => __('عرض فيديوهات العيادة التعريفية وحالات الستوري اليومية للمرضى'),
+                'enabled' => $this->getClinicFeatureIsActive('clinic-stories-video', $clinic),
+            ];
+        }
+
+        if (! empty($mediaFeatures)) {
+            $sections[] = [
+                'category' => __('المحتوى والفيديوهات التعريفية'),
+                'icon' => 'smart_display',
+                'features' => $mediaFeatures,
+            ];
+        }
+
+        // 4. قسم المدفوعات الإلكترونية
         $paymentFeatures = [];
         if ($this->clinicHasSystemFeature('online-payments', $clinic)) {
             $paymentFeatures[] = [
@@ -2791,19 +2751,10 @@ HTML;
             ];
         }
 
-        if ($this->clinicHasSystemFeature('discount-coupons', $clinic)) {
-            $paymentFeatures[] = [
-                'key' => 'discount_coupons',
-                'title' => __('كوبونات الخصم والعروض الترويجية'),
-                'desc' => __('إتاحة تطبيق أكواد الخصم عند تأكيد الحجز'),
-                'enabled' => $this->getClinicFeatureIsActive('discount-coupons', $clinic),
-            ];
-        }
-
         if (! empty($paymentFeatures)) {
             $sections[] = [
-                'category' => __('متجر العيادة والمدفوعات'),
-                'icon' => 'shopping_bag',
+                'category' => __('المدفوعات الإلكترونية'),
+                'icon' => 'payments',
                 'features' => $paymentFeatures,
             ];
         }
@@ -6199,13 +6150,12 @@ HTML;
             $query->where('created_at', '>=', now()->subDays(7));
         }
 
-        // Apply Search Filter (Name, Phone, or Notes)
+        // Search by name or phone (medical notes are stored encrypted, so not searchable)
         if (! empty($filters['search'])) {
             $term = trim((string) $filters['search']);
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'LIKE', "%{$term}%")
-                    ->orWhere('phone', 'LIKE', "%{$term}%")
-                    ->orWhere('notes', 'LIKE', "%{$term}%");
+                    ->orWhere('phone', 'LIKE', "%{$term}%");
             });
         }
 
@@ -6399,7 +6349,6 @@ HTML;
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%{$search}%")
-                    ->orWhere('notes', 'LIKE', "%{$search}%")
                     ->orWhereHas('patient', function ($pq) use ($search) {
                         $pq->where('name', 'LIKE', "%{$search}%")
                             ->orWhere('phone', 'LIKE', "%{$search}%");
@@ -6408,9 +6357,7 @@ HTML;
         }
 
         $filter = $request?->query('filter', 'all');
-        if ($filter === 'refillable') {
-            $query->where('is_refillable', true);
-        } elseif ($filter === 'recent') {
+        if ($filter === 'recent') {
             $query->where('prescription_date', '>=', now()->subDays(7)->toDateString());
         }
 
@@ -6429,10 +6376,6 @@ HTML;
                 'doctor_name' => $rx->doctor?->name ?? __('طبيب العيادة'),
                 'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
                 'raw_date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->format('Y-m-d') : null,
-                'is_refillable' => (bool) $rx->is_refillable,
-                'refills_allowed' => (int) $rx->refills_allowed,
-                'refills_used' => (int) $rx->refills_used,
-                'refills_remaining' => max(0, (int) $rx->refills_allowed - (int) $rx->refills_used),
                 'notes' => $rx->readableNotes(),
                 'medications_count' => $rx->medicationsCount(),
                 'file_url' => $rx->file_url,
@@ -6449,7 +6392,6 @@ HTML;
             $summaryQuery->whereRaw('1 = 0');
         }
         $totalCount = (clone $summaryQuery)->count();
-        $refillableCount = (clone $summaryQuery)->where('is_refillable', true)->count();
         $thisMonthCount = (clone $summaryQuery)
             ->whereMonth('prescription_date', now()->month)
             ->whereYear('prescription_date', now()->year)
@@ -6461,7 +6403,6 @@ HTML;
             'prescriptions' => $prescriptions,
             'summary' => [
                 'total' => $totalCount,
-                'refillable' => $refillableCount,
                 'this_month' => $thisMonthCount,
             ],
             'current_filter' => $filter,
@@ -6552,8 +6493,6 @@ HTML;
 
         $title = trim($input['title'] ?? __('روشتة علاجية واستشارة طبية'));
         $date = $input['prescription_date'] ?? now()->toDateString();
-        $isRefillable = (bool) ($input['is_refillable'] ?? false);
-        $refillsAllowed = $isRefillable ? max(1, (int) ($input['refills_allowed'] ?? 1)) : 0;
 
         // Build structured clinical notes / medications text
         $medications = is_array($input['medications'] ?? null) ? $input['medications'] : [];
@@ -6707,7 +6646,7 @@ HTML;
         ];
         $storedNotes = json_encode($structuredPayload, JSON_UNESCAPED_UNICODE);
 
-        $prescription = \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $patientId, $doctorId, $title, $date, $isRefillable, $refillsAllowed, $storedNotes, $relativeFilePath, $fileName, $html) {
+        $prescription = \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $patientId, $doctorId, $title, $date, $storedNotes, $relativeFilePath, $fileName, $html) {
             $rx = \App\Models\Prescription::create([
                 'clinic_id' => $clinicId,
                 'patient_id' => $patientId,
@@ -6720,9 +6659,6 @@ HTML;
                 'file_type' => 'html',
                 'file_size' => strlen($html),
                 'notes' => $storedNotes,
-                'is_refillable' => $isRefillable,
-                'refills_allowed' => $refillsAllowed,
-                'refills_used' => 0,
             ]);
             app(\App\Services\Patient\MedicalDocumentAuditService::class)
                 ->record('prescription', $rx, 'created');
@@ -6860,9 +6796,6 @@ HTML;
                     'title' => $rx->title,
                     'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
                     'notes' => $rx->readableNotes(),
-                    'is_refillable' => (bool) $rx->is_refillable,
-                    'refills_used' => (int) $rx->refills_used,
-                    'refills_allowed' => (int) $rx->refills_allowed,
                     'doctor_name' => $rx->doctor?->name ?? __('طبيب العيادة'),
                 ];
             });
@@ -6939,430 +6872,6 @@ HTML;
                 'care_instructions_count' => count(is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : []),
                 'family_members_count' => count($familyMembers),
             ],
-        ];
-    }
-
-    // =========================================================================
-    // 3. Medication Refill Requests Manager
-    // =========================================================================
-
-    /**
-     * Get medication refill requests list for active clinic.
-     *
-     * @return array<string, mixed>
-     */
-    public function getRefillRequestsData(?\Illuminate\Http\Request $request = null): array
-    {
-        $clinic = $this->getActiveClinic();
-        $actor = $this->resolvePatientDataActor();
-        $doctor = $actor?->staff_type === 'doctor' ? $actor : null;
-        $clinicId = (int) ($clinic?->id ?? 0);
-        $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
-
-        $query = \App\Models\MedicationRefillRequest::query()
-            ->with(['patient', 'prescription.doctor', 'reviewedBy'])
-            ->where('clinic_id', $clinicId);
-        if ($doctor) {
-            $query->whereHas('prescription', fn ($prescriptions) => $prescriptions
-                ->where('clinic_id', $clinicId)
-                ->where('doctor_id', $doctor->id));
-            $query->whereHas('patient', fn ($patients) => $access->scopePatientsForDoctor($patients, $doctor, $clinicId));
-        } elseif (! $actor || ! $clinicId || ! $this->canReadPatientData($actor, $clinicId)) {
-            $query->whereRaw('1 = 0');
-        }
-
-        $statusFilter = $request?->query('status', 'all');
-        if (in_array($statusFilter, ['pending', 'approved', 'rejected'], true)) {
-            $query->where('status', $statusFilter);
-        }
-
-        $search = $request?->query('search');
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('patient', function ($pq) use ($search) {
-                    $pq->where('name', 'LIKE', "%{$search}%")
-                        ->orWhere('phone', 'LIKE', "%{$search}%");
-                })->orWhereHas('prescription', function ($rq) use ($search) {
-                    $rq->where('title', 'LIKE', "%{$search}%");
-                });
-            });
-        }
-
-        $requests = $query->latest()->get()->tap(fn ($rows) => \App\Support\Family\FamilyAccess::preloadFor($rows))->map(function ($req) {
-            $rx = $req->prescription;
-
-            return [
-                'id' => $req->id,
-                'patient_id' => $req->patient_id,
-                'patient_name' => $req->patient?->name ?? __('مريض غير مسجل'),
-                'patient_family_label' => \App\Support\Family\FamilyAccess::guardianLabel($req->patient),
-                'patient_phone' => \App\Support\Family\FamilyAccess::contactPhone($req->patient) ?? '',
-                'prescription_id' => $req->prescription_id,
-                'prescription_title' => $rx?->title ?? __('روشتة علاجية'),
-                'prescription_date' => $rx?->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
-                'refills_used' => (int) ($rx?->refills_used ?? 0),
-                'refills_allowed' => (int) ($rx?->refills_allowed ?? 0),
-                'refills_remaining' => max(0, (int) ($rx?->refills_allowed ?? 0) - (int) ($rx?->refills_used ?? 0)),
-                'delivery_method' => $req->delivery_method,
-                'delivery_method_ar' => $req->delivery_method === 'delivery' ? __('توصيل للمنزل') : __('استلام من مقر العيادة'),
-                'delivery_address' => $req->delivery_address,
-                'patient_note' => $req->patient_note,
-                'status' => $req->status,
-                'status_ar' => match ($req->status) {
-                    'pending' => __('قيد الانتظار والمراجعة'),
-                    'approved' => __('تمت الموافقة'),
-                    'rejected' => __('مرفوض - يتطلب كشفاً جديداً'),
-                    default => $req->status,
-                },
-                'reviewed_by_name' => $req->reviewedBy?->name,
-                'reviewed_at' => $req->reviewed_at ? \Carbon\Carbon::parse($req->reviewed_at)->translatedFormat('d F Y H:i') : null,
-                'review_note' => $req->review_note,
-                'created_at' => $req->created_at ? $req->created_at->translatedFormat('d F Y H:i') : '',
-            ];
-        });
-
-        $summaryQuery = \App\Models\MedicationRefillRequest::query()->where('clinic_id', $clinicId);
-        if ($doctor) {
-            $summaryQuery->whereHas('prescription', fn ($prescriptions) => $prescriptions
-                ->where('clinic_id', $clinicId)
-                ->where('doctor_id', $doctor->id));
-            $summaryQuery->whereHas('patient', fn ($patients) => $access->scopePatientsForDoctor($patients, $doctor, $clinicId));
-        } elseif (! $actor || ! $clinicId || ! $this->canReadPatientData($actor, $clinicId)) {
-            $summaryQuery->whereRaw('1 = 0');
-        }
-        $pendingCount = (clone $summaryQuery)->where('status', 'pending')->count();
-        $approvedCount = (clone $summaryQuery)->where('status', 'approved')->count();
-        $rejectedCount = (clone $summaryQuery)->where('status', 'rejected')->count();
-
-        return [
-            'clinic_name' => $clinic?->name ?? __('العيادة'),
-            'doctor_name' => $actor?->name ?? __('الطبيب'),
-            'requests' => $requests,
-            'summary' => [
-                'pending' => $pendingCount,
-                'approved' => $approvedCount,
-                'rejected' => $rejectedCount,
-                'total' => $pendingCount + $approvedCount + $rejectedCount,
-            ],
-            'current_status' => $statusFilter,
-            'search' => $search,
-        ];
-    }
-
-    /**
-     * Approve medication refill request.
-     *
-     * @return array<string, mixed>
-     */
-    public function approveRefillRequest(int $requestId, ?string $doctorNote = null): array
-    {
-        $clinic = $this->getActiveClinic();
-        $staff = $this->resolvePatientDataActor();
-        $clinicId = (int) ($clinic?->id ?? 0);
-        $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
-
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $staff, $requestId, $doctorNote, $access) {
-            $refill = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)
-                ->where('id', $requestId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $refill) {
-                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير موجود.')];
-            }
-
-            if ($refill->status !== 'pending') {
-                return ['success' => false, 'status_code' => 422, 'message' => __('تم البت في هذا الطلب مسبقاً.')];
-            }
-
-            $prescription = \App\Models\Prescription::where('clinic_id', $clinicId)
-                ->where('id', $refill->prescription_id)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $prescription) {
-                return ['success' => false, 'status_code' => 404, 'message' => __('الروشتة المرتبطة غير موجودة.')];
-            }
-
-            if (! $staff || ($staff->staff_type === 'doctor'
-                && ((int) $prescription->doctor_id !== (int) $staff->id
-                    || ! $access->canAccessPatient($staff, $clinicId, (int) $refill->patient_id)))
-                || ($staff->staff_type !== 'doctor' && ! $staff->hasPermission('manage_patients'))) {
-                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير متاح.')];
-            }
-
-            if ((int) $prescription->refills_used >= (int) $prescription->refills_allowed) {
-                return ['success' => false, 'status_code' => 422, 'message' => __('تم استنفاد كافة مرات تكرار الصرف المسموحة لهذه الروشتة.')];
-            }
-
-            $prescription->increment('refills_used');
-
-            $refill->update([
-                'status' => 'approved',
-                'reviewed_by' => $staff?->id,
-                'reviewed_at' => now(),
-                'review_note' => $doctorNote ?: 'تمت الموافقة على إعادة صرف الدواء وتأكيد الجرعة.',
-            ]);
-
-            // Notify patient
-            try {
-                if ($this->tableExists('mobile_patient_notifications')) {
-                    \Modules\Notification\Models\MobilePatientNotification::create([
-                        'clinic_id' => $clinicId,
-                        'patient_id' => $refill->patient_id,
-                        'type' => 'refill_approved',
-                        'reference_type' => 'medication_refill_request',
-                        'reference_id' => $refill->id,
-                        'title' => 'تمت الموافقة على تجديد الروشتة ✅',
-                        'message' => 'وافق الطبيب على إعادة صرف دواء ('.($prescription->title).'). الروشتة جاهزة للصرف الآن.',
-                        'action_url' => route('mobile.profile.prescriptions'),
-                        'action_label' => 'عرض الروشتة',
-                        'icon' => 'check_circle',
-                        'color' => 'emerald',
-                    ]);
-                }
-            } catch (\Throwable $e) {
-            }
-
-            $this->logAction('approve_refill', 'الموافقة على طلب تكرار صرف الروشتة #'.$prescription->id.' للمريض #'.$refill->patient_id, $refill);
-
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => __('تمت الموافقة على طلب إعادة صرف الدواء وتحديث السجل بنجاح.'),
-            ];
-        });
-    }
-
-    /**
-     * Reject medication refill request and require a new consultation.
-     *
-     * @return array<string, mixed>
-     */
-    public function rejectRefillRequest(int $requestId, ?string $reason = null): array
-    {
-        $clinic = $this->getActiveClinic();
-        $staff = $this->resolvePatientDataActor();
-        $clinicId = (int) ($clinic?->id ?? 0);
-        $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
-
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $staff, $requestId, $reason, $access) {
-            $refill = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)
-                ->where('id', $requestId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $refill) {
-                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير موجود.')];
-            }
-
-            if ($refill->status !== 'pending') {
-                return ['success' => false, 'status_code' => 422, 'message' => __('تم البت في هذا الطلب مسبقاً.')];
-            }
-
-            $prescription = \App\Models\Prescription::where('clinic_id', $clinicId)
-                ->where('id', $refill->prescription_id)
-                ->first();
-
-            if (! $prescription) {
-                return ['success' => false, 'status_code' => 404, 'message' => __('الروشتة المرتبطة غير موجودة.')];
-            }
-
-            if (! $staff || ($staff->staff_type === 'doctor'
-                && ((int) $prescription->doctor_id !== (int) $staff->id
-                    || ! $access->canAccessPatient($staff, $clinicId, (int) $refill->patient_id)))
-                || ($staff->staff_type !== 'doctor' && ! $staff->hasPermission('manage_patients'))) {
-                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير متاح.')];
-            }
-
-            $rejectReason = $reason ?: 'يتطلب تقييم سريري جديد ومتابعة مع الطبيب قبل تكرار العلاج.';
-
-            $refill->update([
-                'status' => 'rejected',
-                'reviewed_by' => $staff?->id,
-                'reviewed_at' => now(),
-                'review_note' => $rejectReason,
-            ]);
-
-            // Notify patient
-            try {
-                if ($this->tableExists('mobile_patient_notifications')) {
-                    \Modules\Notification\Models\MobilePatientNotification::create([
-                        'clinic_id' => $clinicId,
-                        'patient_id' => $refill->patient_id,
-                        'type' => 'refill_rejected',
-                        'reference_type' => 'medication_refill_request',
-                        'reference_id' => $refill->id,
-                        'title' => 'اعتذار عن تكرار الدواء - مطلوب كشف جديد ⚠️',
-                        'message' => 'أفاد الطبيب بضرورة إجراء كشف سريري جديد لتقييم الحالة قبل صرف الدواء. السبب: '.$rejectReason,
-                        'action_url' => route('mobile.booking'),
-                        'action_label' => 'حجز موعد كشف',
-                        'icon' => 'calendar_add_on',
-                        'color' => 'amber',
-                    ]);
-                }
-            } catch (\Throwable $e) {
-            }
-
-            $this->logAction('reject_refill', 'رفض طلب تكرار الصرف #'.$requestId.' ومطالبة المريض بكشف جديد', $refill);
-
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => __('تم رفض طلب التكرار بنجاح وتوجيه المريض لحجز موعد كشف جديد.'),
-            ];
-        });
-    }
-
-    // =========================================================================
-    // 4. Referral Program Management (Section 6)
-    // =========================================================================
-
-    /**
-     * Get clinic referral program management data.
-     *
-     * @return array<string, mixed>
-     */
-    public function getReferralProgramData(): array
-    {
-        $clinic = $this->getActiveClinic();
-        $doctor = $this->getActiveDoctor();
-        $clinicId = (int) ($clinic?->id ?? 0);
-
-        $defaultSettings = [
-            'is_enabled' => true,
-            'points_per_referral' => 100,
-            'point_cash_value' => 0.5,
-            'patient_discount_percent' => 15,
-            'min_spend_for_reward' => 150,
-            'auto_generate_codes' => true,
-        ];
-
-        $settings = $this->getClinicState('referral_program_settings', $defaultSettings);
-
-        // Fetch patients with referral information
-        $patients = \App\Models\Patient::where('clinic_id', $clinicId)->get();
-        $referralList = [];
-        $totalPointsDistributed = 0;
-        $totalSuccessfulReferrals = 0;
-
-        foreach ($patients as $p) {
-            $notes = is_array($p->notes) ? $p->notes : [];
-            $ref = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
-            $points = (int) ($ref['total_points'] ?? ($notes['referral_points'] ?? 0));
-            $successCount = (int) ($ref['successful_referrals'] ?? 0);
-            $code = $ref['referral_code'] ?? ('REF'.str_pad((string) $p->id, 5, '0', STR_PAD_LEFT));
-
-            $totalPointsDistributed += $points;
-            $totalSuccessfulReferrals += $successCount;
-
-            $referralList[] = [
-                'patient_id' => $p->id,
-                'patient_name' => $p->name,
-                'patient_phone' => $p->phone,
-                'referral_code' => $code,
-                'points' => $points,
-                'cash_value' => ($points * (float) ($settings['point_cash_value'] ?? 0.5)).__(' ج.م'),
-                'successful_referrals' => $successCount,
-                'last_activity' => $p->updated_at ? $p->updated_at->translatedFormat('d F Y') : __('حديث'),
-            ];
-        }
-
-        // Sort by highest points / referrals
-        usort($referralList, fn ($a, $b) => $b['points'] <=> $a['points']);
-
-        return [
-            'clinic_name' => $clinic?->name ?? __('العيادة'),
-            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
-            'settings' => $settings,
-            'summary' => [
-                'total_referrals' => $totalSuccessfulReferrals,
-                'total_points' => $totalPointsDistributed,
-                'active_advocates' => count(array_filter($referralList, fn ($item) => $item['points'] > 0 || $item['successful_referrals'] > 0)),
-                'total_patients' => count($referralList),
-            ],
-            'referral_list' => $referralList,
-        ];
-    }
-
-    /**
-     * Update clinic referral program settings.
-     *
-     * @param  array<string, mixed>  $input
-     * @return array<string, mixed>
-     */
-    public function updateReferralProgramSettings(array $input): array
-    {
-        $settings = [
-            'is_enabled' => (bool) ($input['is_enabled'] ?? true),
-            'points_per_referral' => max(1, (int) ($input['points_per_referral'] ?? 100)),
-            'point_cash_value' => max(0.01, (float) ($input['point_cash_value'] ?? 0.5)),
-            'patient_discount_percent' => max(0, min(100, (int) ($input['patient_discount_percent'] ?? 15))),
-            'min_spend_for_reward' => max(0, (float) ($input['min_spend_for_reward'] ?? 150)),
-            'auto_generate_codes' => (bool) ($input['auto_generate_codes'] ?? true),
-        ];
-
-        $this->setClinicState('referral_program_settings', $settings);
-        $this->logAction('update_referral_settings', 'تحديث إعدادات برنامج الإحالة والمكافآت للعيادة');
-
-        return [
-            'success' => true,
-            'settings' => $settings,
-            'message' => __('تم حفظ وتحديث إعدادات برنامج الإحالة والمكافآت بنجاح.'),
-        ];
-    }
-
-    /**
-     * Adjust referral points for a specific patient.
-     *
-     * @return array<string, mixed>
-     */
-    public function adjustPatientReferralPoints(int $patientId, int $points, string $reason): array
-    {
-        $clinic = $this->getActiveClinic();
-        $actor = $this->resolvePatientDataActor();
-        $clinicId = (int) ($clinic?->id ?? 0);
-        $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
-
-        if (! $actor || ! $clinicId || ! $this->canReadPatientData($actor, $clinicId)
-            || ($actor->staff_type !== 'doctor' && ! $actor->hasPermission('manage_patients'))) {
-            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بتعديل رصيد هذا المريض.')];
-        }
-
-        $patientQuery = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId);
-        if ($actor->staff_type === 'doctor') {
-            $access->scopePatientsForDoctor($patientQuery, $actor, $clinicId);
-        }
-        $patient = $patientQuery->first();
-        if (! $patient) {
-            return ['success' => false, 'status_code' => 404, 'message' => __('المريض غير مسجل بالعيادة.')];
-        }
-
-        $notes = is_array($patient->notes) ? $patient->notes : [];
-        $referral = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
-        $currentPoints = (int) ($referral['total_points'] ?? ($notes['referral_points'] ?? 0));
-        $newPoints = max(0, $currentPoints + $points);
-
-        $history = is_array($referral['history'] ?? null) ? $referral['history'] : [];
-        $history[] = [
-            'date' => now()->translatedFormat('d F Y H:i'),
-            'type' => $points >= 0 ? 'bonus' : 'deduction',
-            'points' => abs($points),
-            'note' => $reason ?: 'تعديل يدوي من إدارة العيادة',
-        ];
-
-        $referral['total_points'] = $newPoints;
-        $referral['history'] = $history;
-        $notes['referral'] = $referral;
-        $notes['referral_points'] = $newPoints;
-
-        $patient->update(['notes' => $notes]);
-        $this->logAction('adjust_referral_points', "تعديل نقاط المريض {$patient->name}: {$points} نقطة", $patient);
-
-        return [
-            'success' => true,
-            'new_points' => $newPoints,
-            'message' => __('تم تحديث رصيد نقاط المريض بنجاح (الرصيد الحالي: :new_points نقطة).', ['new_points' => $newPoints]),
         ];
     }
 

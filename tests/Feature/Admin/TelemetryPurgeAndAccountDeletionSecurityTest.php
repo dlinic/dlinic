@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Modules\Clinic\Models\Branch;
 use Modules\Notification\Models\DeviceToken;
-use Modules\Patient\Models\MedicationRefillRequest;
 use Modules\Patient\Models\PatientDispute;
 use Modules\Patient\Models\Patient as ModulePatient;
 use Modules\Patient\Models\Prescription;
@@ -397,39 +396,6 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
             ->post(route('admin.account-deletion-requests.update', $disputeRequest), ['clinic_id' => $disputeRequest->clinic_id, 'action' => 'complete'])
             ->assertSessionHasErrors('action');
 
-        // 4. Pending medication refill blocker
-        $patientWithRefill = Patient::factory()->create(['clinic_id' => $this->clinic->id]);
-        $prescription = Prescription::create([
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $patientWithRefill->id,
-            'doctor_id' => $this->doctor->id,
-            'title' => 'روشتة متابعة',
-            'prescription_date' => now()->toDateString(),
-            'file_path' => 'prescriptions/rx-1.pdf',
-            'file_name' => 'rx-1.pdf',
-            'is_refillable' => true,
-            'refills_allowed' => 2,
-            'refills_used' => 0,
-        ]);
-        MedicationRefillRequest::create([
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $patientWithRefill->id,
-            'prescription_id' => $prescription->id,
-            'delivery_method' => 'clinic_pickup',
-            'status' => 'pending',
-        ]);
-
-        $refillRequest = AccountDeletionRequest::create([
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $patientWithRefill->id,
-            'patient_name' => $patientWithRefill->name,
-            'patient_phone' => $patientWithRefill->phone,
-            'status' => 'pending',
-        ]);
-
-        $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $refillRequest), ['clinic_id' => $refillRequest->clinic_id, 'action' => 'complete'])
-            ->assertSessionHasErrors('action');
 
         // Legal hold works when blockers exist, and once cleared can transition to completed
         $this->actingAs($this->admin, 'web')

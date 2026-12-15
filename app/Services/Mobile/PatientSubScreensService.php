@@ -285,38 +285,6 @@ class PatientSubScreensService
         ];
     }
 
-    public function getMedicationRefillData(?Request $request = null): array
-    {
-        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
-        $prescriptions = $patient && $clinic
-            ? $patient->prescriptions()->where('clinic_id', $clinic->id)->where('is_refillable', true)
-                ->whereColumn('refills_used', '<', 'refills_allowed')->latest('prescription_date')->get()
-            : collect();
-        $medications = $prescriptions->map(fn (Prescription $prescription) => [
-            'id' => $prescription->id,
-            'name' => $prescription->title,
-            'current_package' => $prescription->notes ?: __('mobile.backend.profile.refill_review_note'),
-            'price' => __('mobile.backend.profile.refill_price_after_review'),
-            'selected' => (string) $request?->query('prescription_id') === (string) $prescription->id
-                || (string) $request?->query('prescription_id') === 'RX-'.$prescription->id,
-        ])->values()->all();
-
-        return [
-            'clinic_name' => $clinicName,
-            'clinic_id' => $clinic?->id,
-            'prescription_id' => $prescriptions->first()?->id,
-            'doctor_name' => $doctorName,
-            'clinic_branch' => $clinicName,
-            'allowed_refills' => $prescriptions->first()?->refills_allowed,
-            'refills_used' => $prescriptions->first()?->refills_used,
-            'medications' => $medications,
-            'delivery_options' => [
-                ['id' => 'pickup', 'title' => __('mobile.backend.profile.pickup_title'), 'subtitle' => __('mobile.backend.profile.pickup_subtitle'), 'cost' => __('mobile.backend.profile.pickup_cost'), 'icon' => 'storefront'],
-                ['id' => 'delivery', 'title' => __('mobile.backend.profile.delivery_title'), 'subtitle' => __('mobile.backend.profile.delivery_subtitle'), 'cost' => __('mobile.backend.profile.delivery_cost'), 'icon' => 'local_shipping'],
-            ],
-            'message' => $medications ? null : __('mobile.backend.profile.no_refillable_rx_msg'),
-        ];
-    }
 
     public function getPaymentMethodsData(?Request $request = null): array
     {

@@ -611,6 +611,18 @@
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
 
+                        @php
+                            $settingsClinic = null;
+                            try {
+                                $settingsClinic = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+                            } catch (\Throwable $e) {}
+                            if (! $settingsClinic) {
+                                $settingsClinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+                            }
+                            $settingsMediaEnabled = $settingsClinic ? $settingsClinic->hasFeature('clinic-stories-video') : true;
+                        @endphp
+
+                        @if ($settingsMediaEnabled)
                         <a href="{{ route('mobile.doctor-admin.stories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-emerald-500">amp_stories</span>
@@ -634,6 +646,7 @@
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
+                        @endif
 
                         <a href="{{ route('mobile.doctor-admin.service-categories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">

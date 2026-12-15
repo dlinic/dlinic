@@ -71,16 +71,6 @@ class PatientSubScreensController extends Controller
         return view('mobile.profile.diet-instructions', compact('data'));
     }
 
-    /**
-     * 6. Family Members & Dependents Screen (Excluded from MVP)
-     */
-    /**
-     * 7. Medication Refill Request Screen (Excluded from MVP)
-     */
-    public function refillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
-    {
-        return redirect()->route('mobile.profile.prescriptions')->with('info', __('mobile.backend.profile.refill_mvp_disabled'));
-    }
 
     /**
      * 8. Payment Methods & Wallets Screen
@@ -274,7 +264,6 @@ class PatientSubScreensController extends Controller
             'file_name' => $uploaded['file_name'],
             'file_type' => $uploaded['file_type'],
             'file_size' => $uploaded['file_size'],
-            'is_refillable' => false,
         ]);
         app(\App\Services\Patient\MedicalDocumentAuditService::class)
             ->record('prescription', $prescription, 'created');
@@ -416,64 +405,6 @@ class PatientSubScreensController extends Controller
         }
     }
 
-    /**
-     * Handle submitting medication refill request.
-     */
-    public function submitRefillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        // Medication refills are switched off: doctors aren't linked to a pharmacy.
-        abort(404);
-
-        $patient = auth('patient')->user() ?? $request->user();
-        abort_unless($patient instanceof \App\Models\Patient && $patient->clinic_id, 401, __('mobile.backend.profile.login_patient_linked_clinic'));
-        $validated = $request->validate([
-            'medications' => ['required', 'array', 'min:1'],
-            'medications.*' => ['required', 'integer', 'distinct'],
-            'delivery_method' => ['required', 'in:pickup,delivery'],
-            'delivery_address' => ['required_if:delivery_method,delivery', 'nullable', 'string', 'max:1000'],
-            'patient_note' => ['nullable', 'string', 'max:1000'],
-        ]);
-        abort_unless(\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests'), 503, __('mobile.backend.profile.refill_migration_pending'));
-
-        $connectionName = config('tenancy.tenant_connection');
-        $connection = ($connectionName && config("database.connections.{$connectionName}") && ! app()->runningUnitTests() && \Illuminate\Support\Facades\DB::connection()->getDriverName() !== 'sqlite')
-            ? $connectionName
-            : null;
-
-        \Illuminate\Support\Facades\DB::connection($connection)->transaction(function () use ($patient, $validated) {
-            $prescriptions = \Modules\Patient\Models\Prescription::query()
-                ->where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)
-                ->where('is_refillable', true)->whereColumn('refills_used', '<', 'refills_allowed')
-                ->whereIn('id', $validated['medications'])->lockForUpdate()->get();
-            abort_if($prescriptions->count() !== count($validated['medications']), 422, __('mobile.backend.profile.rx_not_refillable'));
-
-            $hasPendingRequest = \Modules\Patient\Models\MedicationRefillRequest::query()
-                ->where('clinic_id', $patient->clinic_id)
-                ->where('patient_id', $patient->id)
-                ->whereIn('prescription_id', $prescriptions->pluck('id'))
-                ->where('status', 'pending')
-                ->exists();
-            abort_if($hasPendingRequest, 409, __('mobile.backend.profile.refill_pending_exists'));
-
-            foreach ($prescriptions as $prescription) {
-                \Modules\Patient\Models\MedicationRefillRequest::create([
-                    'clinic_id' => $patient->clinic_id,
-                    'patient_id' => $patient->id,
-                    'prescription_id' => $prescription->id,
-                    'delivery_method' => $validated['delivery_method'],
-                    'delivery_address' => $validated['delivery_method'] === 'delivery' ? ($validated['delivery_address'] ?? null) : null,
-                    'patient_note' => $validated['patient_note'] ?? null,
-                    'status' => 'pending',
-                ]);
-            }
-        });
-
-        $message = __('mobile.backend.profile.refill_submitted');
-
-        return $request->wantsJson() || $request->ajax()
-            ? $this->mobileApiResponse(['success' => true, 'message' => $message])
-            : redirect()->route('mobile.profile.prescriptions')->with('success', $message);
-    }
 
     public function addMedicalRecord(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
@@ -505,47 +436,4 @@ class PatientSubScreensController extends Controller
     }
 
 
-    /**
-     * 15. Patient Referral & Loyalty Rewards Screen
-     */
-    public function referral(\Illuminate\Http\Request $request): View
-    {
-        $patient = $this->currentPatient($request);
-        if (! $patient instanceof \App\Models\Patient) {
-            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
-        }
-
-        $adminHubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        $clinic = $adminHubService->getActiveClinic();
-        $settings = $adminHubService->getClinicState('referral_program_settings', [
-            'is_enabled' => true,
-            'points_per_referral' => 100,
-            'point_cash_value' => 0.5,
-            'patient_discount_percent' => 15,
-            'min_spend_for_reward' => 150,
-        ]);
-
-        $notes = is_array($patient?->notes) ? $patient->notes : [];
-        $ref = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
-        $points = (int) ($ref['total_points'] ?? ($notes['referral_points'] ?? 0));
-        $successCount = (int) ($ref['successful_referrals'] ?? 0);
-        $code = $ref['referral_code'] ?? ('REF'.str_pad((string) ($patient?->id ?? 1), 5, '0', STR_PAD_LEFT));
-        $cashValue = $points * (float) ($settings['point_cash_value'] ?? 0.5);
-
-        $data = [
-            'patient' => $patient,
-            'clinic' => $clinic,
-            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.medical_clinic_fallback'),
-            'referral_code' => $code,
-            'points' => $points,
-            'cash_value' => $cashValue,
-            'cash_value_formatted' => __('mobile.backend.common.egp_amount', ['amount' => number_format($cashValue, 1)]),
-            'successful_referrals' => $successCount,
-            'settings' => $settings,
-            'share_link' => url('/?ref='.$code),
-            'history' => is_array($ref['history'] ?? null) ? $ref['history'] : [],
-        ];
-
-        return view('mobile.profile.referral', compact('data'));
-    }
 }

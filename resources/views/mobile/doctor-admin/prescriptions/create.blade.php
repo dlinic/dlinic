@@ -16,8 +16,6 @@
                 medications: [
                     { name: '', dose: '', frequency: '', duration: '', instructions: '' }
                 ],
-                isRefillable: false,
-                refillsAllowed: 1,
                 selectedPatientId: '{{ $data['selected_patient']['id'] ?? '' }}',
                 patientAllergies: '{{ is_array($data['selected_patient']['allergies'] ?? null) ? implode(__('، '), $data['selected_patient']['allergies']) : ($data['selected_patient']['allergies'] ?? '') }}',
                 addMedication() {

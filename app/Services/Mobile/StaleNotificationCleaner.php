@@ -12,7 +12,7 @@ use Modules\Notification\Models\MobilePatientNotification;
 
 /**
  * A patient notification that points at something deleted (a video, story, prescription, lab
- * report, question, appointment or refill request) only leads to an empty page, so it goes
+ * report, question or appointment) only leads to an empty page, so it goes
  * away with the thing itself. prune() also clears the ones left from before this existed.
  */
 class StaleNotificationCleaner
@@ -25,7 +25,6 @@ class StaleNotificationCleaner
         'lab_report' => \Modules\Patient\Models\LabReport::class,
         'qa_question' => \Modules\Patient\Models\QaQuestion::class,
         'appointment' => \Modules\Appointment\Models\Appointment::class,
-        'medication_refill_request' => \Modules\Patient\Models\MedicationRefillRequest::class,
     ];
 
     /** Staff (doctor/secretary) notifications name the item in their data under these keys. */

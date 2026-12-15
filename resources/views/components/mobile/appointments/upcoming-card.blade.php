@@ -1,5 +1,7 @@
 @props([
     'apt' => [],
+    'hasQueueEnabled' => true,
+    'hasVideoEnabled' => true,
 ])
 
 @php
@@ -67,7 +69,8 @@
     $videoCallUrl = $videoCall['call_url'] ?? (!empty($videoCall['room_id']) ? route('mobile.telehealth.video-call.room', ['roomId' => $videoCall['room_id']]) : null);
     // The room opens an hour before the consultation (reminders go out the day before and that morning).
     $roomOpensAt = !empty($videoCall['room_opens_at']) ? \Illuminate\Support\Carbon::parse($videoCall['room_opens_at']) : null;
-    $videoCallReady = $isOnline
+    $videoCallReady = $hasVideoEnabled
+        && $isOnline
         && in_array($statusKey, ['confirmed', 'rescheduled'], true)
         && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true)
         && ($roomOpensAt === null || now()->gte($roomOpensAt));
@@ -176,7 +179,7 @@
     @endif
 
     <div class="flex items-center gap-2 pt-0.5">
-        @if ($isCheckedIn)
+        @if ($isCheckedIn && $hasQueueEnabled)
             <a href="{{ route('mobile.booking.queue-tracker', ['appointment_id' => $appointmentId]) }}"
                class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">hourglass_top</span>

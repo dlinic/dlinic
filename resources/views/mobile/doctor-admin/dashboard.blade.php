@@ -2,6 +2,17 @@
     @php
         // Secretaries and nurses only see the screens their role lets them open.
         $canOpen = fn (string $screen) => \App\Support\DoctorAdminAccess::canOpen($screen);
+
+        $dashClinic = null;
+        try {
+            $dashClinic = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+        } catch (\Throwable $e) {}
+        if (! $dashClinic) {
+            $dashClinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+        }
+        $dashQueueEnabled = $dashClinic ? $dashClinic->hasFeature('smart-queue') : true;
+        $dashChatEnabled = $dashClinic ? $dashClinic->hasFeature('medical-chat') : true;
+        $dashVideoEnabled = $dashClinic ? ($dashClinic->hasFeature('video-consultations') || $dashClinic->hasVideoConsultationsEnabled()) : true;
     @endphp
     <x-slot:title>{{ __('غرفة قيادة وتحكم الطبيب |') }} {{ $data['doctor_name'] }}</x-slot:title>
 
@@ -66,7 +77,7 @@
                                 <span>{{ __('داخل غرفة الكشف الآن') }}</span>
                                 <span class="font-mono text-white bg-white/15 px-1 rounded mr-1">#{{ $data['live_queue']['current_ticket'] }}</span>
                             </span>
-                            @if ($canOpen('chat-inbox'))
+                            @if ($dashChatEnabled && $canOpen('chat-inbox'))
                             <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="bg-white hover:bg-white/90 text-clinic-primary font-black px-3.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-all shrink-0">
                                 <span>{{ __('محادثة فورية') }}</span>
                                 <span class="material-symbols-outlined text-[14px]">arrow_back</span>
@@ -92,7 +103,7 @@
                         </div>
 
                         <!-- 2. قيد الانتظار -->
-                        @if ($canOpen('queue-manager'))
+                        @if ($dashQueueEnabled && $canOpen('queue-manager'))
                         <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                             <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-amber-200">
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">hourglass_top</span>
@@ -104,7 +115,7 @@
                         @endif
 
                         <!-- 3. استشارات الفيديو -->
-                        @if ($canOpen('video-calls'))
+                        @if ($dashVideoEnabled && $canOpen('video-calls'))
                         <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                             <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-rose-200">
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">videocam</span>
@@ -145,7 +156,7 @@
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">calendar_clock</span>
                         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">{{ __('الحالة القادمة في طابور الانتظار') }}</h2>
                     </div>
-                    @if ($canOpen('queue-manager'))
+                    @if ($dashQueueEnabled && $canOpen('queue-manager'))
                     <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5 cursor-pointer">
                         <span>{{ __('عرض الكل') }}</span>
                         <span class="material-symbols-outlined text-[13px]">arrow_back</span>
@@ -198,14 +209,14 @@
 
                     <!-- أزرار الإجراء السريع -->
                     <div class="pt-2 flex items-center justify-between border-t border-clinic-border/40 gap-2">
-                        @if ($canOpen('queue-manager'))
+                        @if ($dashQueueEnabled && $canOpen('queue-manager'))
                         <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
                             <span class="material-symbols-outlined text-[16px]">volume_up</span>
                             <span>{{ __('نداء الدور التالي') }}</span>
                         </a>
                         @endif
 
-                        @if ($canOpen('chat-inbox'))
+                        @if ($dashChatEnabled && $canOpen('chat-inbox'))
                         <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="px-4 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0">
                             <span class="material-symbols-outlined text-[15px] text-clinic-primary">chat</span>
                             <span>{{ __('شات الحالة') }}</span>
@@ -228,7 +239,7 @@
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <!-- 1. استشارات الفيديو كول -->
-                    @if ($canOpen('video-calls'))
+                    @if ($dashVideoEnabled && $canOpen('video-calls'))
                     <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-clinic-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-clinic-primary-light text-clinic-primary group-hover:bg-clinic-primary group-hover:text-white transition-all flex items-center justify-center border border-clinic-primary/15 shadow-2xs">
@@ -264,7 +275,7 @@
                     @endif
 
                     <!-- 3. شات واستشارات المرضى -->
-                    @if ($canOpen('chat-inbox'))
+                    @if ($dashChatEnabled && $canOpen('chat-inbox'))
                     <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-rose-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98 relative">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white transition-all flex items-center justify-center border border-rose-500/15 shadow-2xs">
@@ -383,7 +394,7 @@
                     </a>
                     @endif
 
-                    @if ($canOpen('video-calls'))
+                    @if ($dashVideoEnabled && $canOpen('video-calls'))
                     <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">

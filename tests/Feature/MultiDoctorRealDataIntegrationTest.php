@@ -167,6 +167,8 @@ class MultiDoctorRealDataIntegrationTest extends TestCase
                 'chronic_diseases' => ['ضغط الدم'],
             ],
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

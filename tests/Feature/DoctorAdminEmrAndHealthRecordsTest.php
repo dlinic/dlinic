@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
-use App\Models\MedicationRefillRequest;
 use App\Models\Patient;
 use App\Models\Prescription;
 use App\Services\Mobile\DoctorAdminHubService;
@@ -55,7 +54,6 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
                 'allergies' => ['بنسلين', 'سلفا'],
                 'chronic_diseases' => ['ضغط الدم المرتفع', 'الربو الشعبي'],
                 'blood_group' => 'O+',
-                'referral_points' => 120,
             ],
         ]);
 
@@ -112,8 +110,6 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
             'patient_id' => $this->patient->id,
             'title' => 'علاج حساسية الصدر والمتابعة الدورية',
             'prescription_date' => now()->toDateString(),
-            'is_refillable' => 1,
-            'refills_allowed' => 3,
             'general_notes' => 'تناول الدواء بانتظام ومراجعة الطبيب في حالة السعال الشديد',
             'medications' => [
                 [
@@ -147,9 +143,6 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
             'patient_id' => $this->patient->id,
             'doctor_id' => $this->doctor->id,
             'title' => 'علاج حساسية الصدر والمتابعة الدورية',
-            'is_refillable' => 1,
-            'refills_allowed' => 3,
-            'refills_used' => 0,
         ]);
 
         $this->assertDatabaseHas('mobile_patient_notifications', [
@@ -192,53 +185,6 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
             ->assertJsonPath('patient.chronic_conditions.0', 'ضغط الدم المرتفع');
     }
 
-    /**
-     * Test doctor can view and configure referral program settings and adjust patient reward points.
-     */
-    public function test_doctor_can_manage_referral_program_and_adjust_points(): void
-    {
-        $response = $this->actingAs($this->doctor, 'staff')
-            ->withSession([
-                'active_clinic_id' => $this->clinic->id,
-                'active_doctor_id' => $this->doctor->id,
-            ])
-            ->get(route('mobile.doctor-admin.referrals'));
-
-        $response->assertOk();
-        $response->assertSee('برنامج الإحالة والمكافآت');
-
-        // Update settings
-        $settingsResponse = $this->actingAs($this->doctor, 'staff')
-            ->withSession([
-                'active_clinic_id' => $this->clinic->id,
-                'active_doctor_id' => $this->doctor->id,
-            ])
-            ->post(route('mobile.doctor-admin.referrals.settings'), [
-                'is_enabled' => 1,
-                'points_per_referral' => 100,
-                'point_cash_value' => 1.5,
-                'patient_discount_percent' => 20,
-            ]);
-
-        $settingsResponse->assertRedirect(route('mobile.doctor-admin.referrals'));
-
-        // Adjust patient referral points
-        $adjustResponse = $this->actingAs($this->doctor, 'staff')
-            ->withSession([
-                'active_clinic_id' => $this->clinic->id,
-                'active_doctor_id' => $this->doctor->id,
-            ])
-            ->post(route('mobile.doctor-admin.referrals.adjust-points'), [
-                'patient_id' => $this->patient->id,
-                'points' => 50,
-                'reason' => 'مكافأة ولاء إضافية',
-            ]);
-
-        $adjustResponse->assertRedirect(route('mobile.doctor-admin.referrals'));
-
-        $this->patient->refresh();
-        $this->assertEquals(170, $this->patient->notes['referral_points'] ?? 0);
-    }
 
     /**
      * Test doctor can view and configure clinic payment methods.
@@ -273,9 +219,9 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
     }
 
     /**
-     * Test patient side screens dynamically reflect referral program and payment methods.
+     * Test patient side screens dynamically reflect payment methods.
      */
-    public function test_patient_side_screens_reflect_referral_and_payment_methods(): void
+    public function test_patient_side_screens_reflect_payment_methods(): void
     {
         $responsePayment = $this->actingAs($this->patient, 'patient')
             ->withSession([
@@ -285,15 +231,6 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
 
         $responsePayment->assertOk();
         $responsePayment->assertSee('طرق الدفع والمحافظ');
-
-        $responseReferral = $this->actingAs($this->patient, 'patient')
-            ->withSession([
-                'active_clinic_id' => $this->clinic->id,
-            ])
-            ->get(route('mobile.profile.referral'));
-
-        $responseReferral->assertOk();
-        $responseReferral->assertSee('برنامج المكافآت ونقاط الولاء');
     }
 
     /**
@@ -306,17 +243,5 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
             ->get(route('mobile.doctor-admin.prescriptions'));
 
         $responseRx->assertRedirect(route('mobile.home'));
-
-        $responseRefills = $this->actingAs($this->patient, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic->id])
-            ->get(route('mobile.doctor-admin.refills'));
-
-        $responseRefills->assertRedirect(route('mobile.home'));
-
-        $responseReferrals = $this->actingAs($this->patient, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic->id])
-            ->get(route('mobile.doctor-admin.referrals'));
-
-        $responseReferrals->assertRedirect(route('mobile.home'));
     }
 }

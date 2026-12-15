@@ -58,7 +58,8 @@ class EnsureClinicFeatureEnabled
                 'medical-chat' => __('المحادثة الطبية السريعة'),
                 'smart-queue' => __('شاشة الطابور اللحظي الذكي'),
                 'online-booking' => __('نظام الحجز المباشر'),
-                'discount-coupons' => __('كوبونات الخصم والعروض الترويجية'),
+                'online-payments' => __('بوابة الدفع الإلكتروني (Paymob)'),
+                'clinic-stories-video' => __('الفيديوهات التعريفية القصيرة'),
             ];
 
             return response()->view('mobile.feature-disabled', [
@@ -98,9 +99,16 @@ class EnsureClinicFeatureEnabled
                 ?? session('active_clinic_id');
         }
 
+        if (! $clinicId && auth('staff')->check()) {
+            $staff = auth('staff')->user();
+            if ($staff instanceof \App\Models\ClinicStaff || $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
+                $clinicId = $staff->clinic_id;
+            }
+        }
+
         if (! $clinicId && auth('patient')->check()) {
             $patient = auth('patient')->user();
-            if ($patient instanceof \App\Models\Patient) {
+            if ($patient instanceof \App\Models\Patient || $patient instanceof \Modules\Patient\Models\Patient) {
                 $clinicId = $patient->clinic_id;
             }
         }

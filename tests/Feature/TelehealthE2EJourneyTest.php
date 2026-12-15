@@ -534,7 +534,6 @@ class TelehealthE2EJourneyTest extends TestCase
                         'instructions' => 'لتسكين الألم وخفض الحرارة',
                     ],
                 ],
-                'is_refillable' => false,
             ]);
 
         $response->assertOk()
@@ -603,7 +602,6 @@ class TelehealthE2EJourneyTest extends TestCase
             ], JSON_UNESCAPED_UNICODE),
             'file_name' => 'prescription.pdf',
             'file_path' => 'prescriptions/test.pdf',
-            'is_refillable' => false,
         ]);
 
         $response = $this->actingAs($this->patient, 'patient')

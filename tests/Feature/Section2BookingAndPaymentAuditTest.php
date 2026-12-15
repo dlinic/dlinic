@@ -92,6 +92,8 @@ class Section2BookingAndPaymentAuditTest extends TestCase
 
         // Lock test time to 08:00 AM so day-based slot queries are completely stable
         Carbon::setTestNow(Carbon::today()->setTime(8, 0, 0));
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     protected function tearDown(): void

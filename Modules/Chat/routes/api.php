@@ -12,7 +12,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'clinic.feature:medica
     // Controller enforces manage_chat permission for ClinicStaff internally.
     Route::get('/v1/chat/conversations',                                                 [ChatController::class, 'conversations']);
     Route::get('/v1/chat/conversations/{id}/messages',                                   [ChatController::class, 'messages']);
-    Route::get('/v1/chat/conversations/{id}/messages/{messageId}/attachment',            [ChatController::class, 'downloadAttachment']);
+    Route::get('/v1/chat/conversations/{id}/messages/{messageId}/attachment',            [ChatController::class, 'downloadAttachment'])->middleware('medical.access:download,chat_attachment');
     Route::post('/v1/chat/conversations/{id}/messages/{messageId}/confirm-download',     [ChatController::class, 'confirmAttachmentDownload']);
     Route::post('/v1/chat/conversations/{id}/messages/{messageId}/save-medical',         [ChatController::class, 'saveAttachmentToMedicalRecord']);
     Route::post('/v1/chat/conversations/{id}/messages',                                  [ChatController::class, 'send']);

@@ -416,8 +416,6 @@ class Section6DoctorAdminAuditTest extends TestCase
                 'patient_id' => $this->patientA1->id,
                 'title' => 'روشتة علاج التهاب الحلق',
                 'prescription_date' => now()->toDateString(),
-                'is_refillable' => true,
-                'refills_allowed' => 2,
                 'medications' => [
                     [
                         'name' => 'أوجمنتين 312 شراب',
@@ -445,8 +443,6 @@ class Section6DoctorAdminAuditTest extends TestCase
             'doctor_id' => $this->doctor1->id,
             'patient_id' => $this->patientA1->id,
             'title' => 'روشتة علاج التهاب الحلق',
-            'is_refillable' => 1,
-            'refills_allowed' => 2,
         ]);
 
         // 2. Doctor Yassin issues consultation prescription with uploaded file

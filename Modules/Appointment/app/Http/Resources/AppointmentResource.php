@@ -29,6 +29,7 @@ class AppointmentResource extends JsonResource
             : null;
 
         $preparationInstructions = $this->clinic?->appointmentSetting;
+        $timezone = \App\Support\ClinicTime::zoneFor($this->clinic_id ? (int) $this->clinic_id : null);
 
         return [
             'id'               => $this->id,
@@ -59,6 +60,10 @@ class AppointmentResource extends JsonResource
             'start_time'       => $this->start_time,
             'end_time'         => $this->end_time,
             'time_display'     => $this->start_time ? date('h:i A', strtotime($this->start_time)) : null,
+            // Times above are clinic wall-clock times; these say which zone that is.
+            'clinic_timezone'  => $timezone,
+            'starts_at'        => \App\Support\ClinicTime::iso($dateStr, $this->start_time, $timezone),
+            'ends_at'          => \App\Support\ClinicTime::iso($dateStr, $this->end_time, $timezone),
             'status'           => $this->status,
             'status_key'       => $this->status,
             'badge_class'      => $statusMeta['badge'],

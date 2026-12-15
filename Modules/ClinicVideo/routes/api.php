@@ -7,7 +7,7 @@ use Modules\ClinicVideo\Http\Controllers\PatientClinicVideoController;
 use Modules\ClinicVideo\Http\Controllers\PatientStoryController;
 use Modules\ClinicVideo\Http\Controllers\VideoCategoryController;
 
-Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'clinic.feature:clinic-stories-video'])->group(function () {
     // -------------------------------------------------------------
     // Patient Clinic Videos APIs (الفيديوهات التعريفية المقسمة بتصنيفات)
     // -------------------------------------------------------------

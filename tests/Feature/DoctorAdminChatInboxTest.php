@@ -138,6 +138,8 @@ class DoctorAdminChatInboxTest extends TestCase
             'status' => 'open',
             'last_message_at' => now(),
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     public function test_doctor_can_view_chat_inbox(): void
@@ -246,12 +248,12 @@ class DoctorAdminChatInboxTest extends TestCase
             ->assertJsonPath('data.sender', 'doctor')
             ->assertJsonPath('data.text', 'يرجى إعطاء خافض حرارة سيتال 5 سم وعمل كمادات ماء فاتر.');
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'chat_conversation_id' => $this->conversation->id,
-            'message' => 'يرجى إعطاء خافض حرارة سيتال 5 سم وعمل كمادات ماء فاتر.',
+            
             'sender_type' => 'staff',
-            'sender_id' => $this->doctor->id,
-        ]);
+            'sender_id' => $this->doctor->id
+        ], 'message', 'يرجى إعطاء خافض حرارة سيتال 5 سم وعمل كمادات ماء فاتر.', true);
 
         Event::assertDispatched(MessageSent::class);
     }
@@ -415,11 +417,10 @@ class DoctorAdminChatInboxTest extends TestCase
             ->assertJsonPath('data.type', 'sticker')
             ->assertJsonPath('data.text', '👍');
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'chat_conversation_id' => $this->conversation->id,
             'sender_type' => 'staff',
-            'type' => 'sticker',
-            'message' => '👍',
-        ]);
+            'type' => 'sticker'
+        ], 'message', '👍', true);
     }
 }

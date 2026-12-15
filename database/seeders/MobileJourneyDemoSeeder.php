@@ -46,7 +46,7 @@ class MobileJourneyDemoSeeder extends Seeder
         $tenantManager->switchDatabase($clinic->getDatabaseName());
 
         try {
-            $requiredTables = ['clinic_staff', 'branches', 'services', 'schedules', 'appointments', 'patients', 'prescriptions', 'lab_reports', 'qa_categories', 'qa_questions', 'chat_conversations', 'chat_messages', 'video_calls', 'medication_refill_requests', 'patient_dependents', 'mobile_patient_notifications'];
+            $requiredTables = ['clinic_staff', 'branches', 'services', 'schedules', 'appointments', 'patients', 'prescriptions', 'lab_reports', 'qa_categories', 'qa_questions', 'chat_conversations', 'chat_messages', 'video_calls', 'patient_dependents', 'mobile_patient_notifications'];
             $missing = array_values(array_filter($requiredTables, fn (string $table) => ! Schema::connection('tenant')->hasTable($table)));
             if ($missing) {
                 throw new \RuntimeException('Tenant migrations are pending. Run `php artisan tenants:migrate --clinic='.$clinic->slug.'` before this seeder. Missing: '.implode(', ', $missing));
@@ -155,7 +155,6 @@ class MobileJourneyDemoSeeder extends Seeder
                 'created_at' => now()->subDays(2)->toIso8601String(),
             ]],
             'insurance' => ['provider' => 'ملف تجريبي', 'policy_number' => 'DEMO-001', 'status' => 'غير معتمدة للتغطية'],
-            'referral' => ['total_points' => 0, 'cash_value' => '0', 'referral_code' => 'DEMO-MO', 'successful_referrals' => 0, 'rewards' => [], 'history' => []],
         ], $notes);
 
         // Keep sample data visibly marked and preserve any data the developer already entered.
@@ -187,7 +186,7 @@ class MobileJourneyDemoSeeder extends Seeder
 
         $prescription = Prescription::withoutGlobalScopes()->updateOrCreate(
             ['clinic_id' => $clinic->id, 'patient_id' => $patient->id, 'title' => 'روشتة متابعة تجريبية'],
-            ['doctor_id' => $doctor->id, 'prescription_date' => now()->subDays(3)->toDateString(), 'file_path' => $prescriptionPath, 'file_name' => 'demo-prescription.txt', 'file_type' => 'txt', 'file_size' => Storage::disk('public')->size($prescriptionPath), 'notes' => 'محتوى توضيحي غير صالح للاستخدام الطبي.', 'is_refillable' => true, 'refills_allowed' => 2, 'refills_used' => 0]
+            ['doctor_id' => $doctor->id, 'prescription_date' => now()->subDays(3)->toDateString(), 'file_path' => $prescriptionPath, 'file_name' => 'demo-prescription.txt', 'file_type' => 'txt', 'file_size' => Storage::disk('public')->size($prescriptionPath), 'notes' => 'محتوى توضيحي غير صالح للاستخدام الطبي.']
         );
 
         return $prescription;

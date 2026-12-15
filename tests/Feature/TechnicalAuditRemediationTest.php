@@ -158,9 +158,9 @@ class TechnicalAuditRemediationTest extends TestCase
     }
 
     /**
-     * Scenario 3: Read-only staff cannot issue prescriptions or approve refills.
+     * Scenario 3: Read-only staff cannot issue prescriptions.
      */
-    public function test_03_read_only_staff_cannot_issue_prescriptions_or_approve_refills(): void
+    public function test_03_read_only_staff_cannot_issue_prescriptions(): void
     {
         $secretaryRole = Role::create([
             'clinic_id' => $this->clinic->id,

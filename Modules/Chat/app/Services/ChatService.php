@@ -912,7 +912,6 @@ class ChatService
                         'file_name' => $fileName,
                         'file_type' => $finalExtension,
                         'file_size' => $storedBytes,
-                        'is_refillable' => false,
                     ]);
                     app(MedicalDocumentAuditService::class)->record('prescription', $record, 'created');
                     $message->saved_prescription_id = $record->id;

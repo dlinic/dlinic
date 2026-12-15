@@ -1,6 +1,17 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('وسائل الدفع ومستحقات العيادة |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
+    @php
+        $pmClinic = null;
+        try {
+            $pmClinic = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+        } catch (\Throwable $e) {}
+        if (! $pmClinic) {
+            $pmClinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+        }
+        $onlinePaymentsFeatureEnabled = $pmClinic ? $pmClinic->hasOnlinePaymentsEnabled() : true;
+    @endphp
+
     <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
@@ -83,6 +94,17 @@
                     </div>
 
                     <div class="space-y-2.5">
+                        @if (! $onlinePaymentsFeatureEnabled)
+                            <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-bold flex items-start gap-2">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">lock</span>
+                                <div class="space-y-1">
+                                    <p>{{ __('ميزة الدفع الإلكتروني (Paymob) غير مفعلة حالياً في اشتراك العيادة. الدفع النقدي بالعيادة يظل متاحاً للمرضى.') }}</p>
+                                    <a href="{{ route('mobile.doctor-admin.subscription.plans') }}" class="inline-flex items-center gap-1 underline font-black">
+                                        <span>{{ __('ترقية الباقة أو تفعيل الميزة') }}</span>
+                                    </a>
+                                </div>
+                            </div>
+                        @else
                         {{-- بطاقات ائتمانية --}}
                         <div class="flex items-center justify-between p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60">
                             <div class="flex items-center gap-2.5">
@@ -112,6 +134,7 @@
                                 <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
                             </label>
                         </div>
+                        @endif
                         {{-- نقداً بالعيادة --}}
                         <div class="flex items-center justify-between p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60">
                             <div class="flex items-center gap-2.5">

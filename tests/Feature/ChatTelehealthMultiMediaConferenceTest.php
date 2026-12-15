@@ -485,8 +485,6 @@ class ChatTelehealthMultiMediaConferenceTest extends TestCase
                     ['name' => 'Augmentin 1g', 'dose' => 'قرص كل 12 ساعة بعد الأكل'],
                     ['name' => 'Panadol Extra', 'dose' => 'قرص عند اللزوم'],
                 ],
-                'is_refillable' => true,
-                'refills_allowed' => 2,
             ]);
 
         $response->assertOk();
@@ -498,8 +496,6 @@ class ChatTelehealthMultiMediaConferenceTest extends TestCase
             'patient_id' => $this->patientA->id,
             'video_call_id' => $this->videoCallA->id,
             'title' => 'تشخيص التهاب الحلق والجيوب الأنفية',
-            'is_refillable' => 1,
-            'refills_allowed' => 2,
         ]);
 
         // Call status should be completed

@@ -201,12 +201,6 @@
             const fileLabel = document.getElementById('rx_file_label');
             if (fileLabel) fileLabel.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار صورة أو ملف PDF')) }};
 
-            const refillCheck = document.getElementById('rx_is_refillable');
-            if (refillCheck) {
-                refillCheck.checked = false;
-                window.toggleRefillsSection(false);
-            }
-
             modalWrapper.classList.remove('hidden');
             requestAnimationFrame(() => {
                 modalBackdrop.classList.remove('opacity-0');
@@ -241,16 +235,6 @@
                 </div>
             `;
             medsContainer.appendChild(row);
-        };
-
-        window.toggleRefillsSection = function (checked) {
-            const section = document.getElementById('rx-refills-options');
-            if (!section) return;
-            if (checked) {
-                section.classList.remove('hidden');
-            } else {
-                section.classList.add('hidden');
-            }
         };
 
         window.handleRxFileChange = function (input) {

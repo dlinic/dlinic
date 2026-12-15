@@ -144,11 +144,11 @@
 
                 <!-- أزرار الطباعة والرجوع -->
                 <div class="print:hidden grid grid-cols-2 gap-2.5 pt-1">
-                    <button type="button" onclick="window.print()"
-                            class="py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
-                        <span class="material-symbols-outlined text-[17px]">print</span>
-                        <span>{{ __('طباعة الفاتورة') }}</span>
-                    </button>
+                    <a href="{{ route('mobile.doctor-admin.subscription.invoice.pdf', $subscription->id) }}"
+                       class="py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px]">picture_as_pdf</span>
+                        <span>{{ __('تحميل الفاتورة PDF') }}</span>
+                    </a>
 
                     <a href="{{ route('mobile.doctor-admin.subscription') }}"
                        class="py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold flex items-center justify-center gap-1.5">

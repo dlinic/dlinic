@@ -701,8 +701,19 @@ class LaravelEnvironment(private val context: Context) {
         val buffer = ByteArray(65536)  // 64KB buffer
         val zis = ZipInputStream(BufferedInputStream(inputStream))
 
+        // Zip Slip guard: an entry such as "../../shared_prefs/x.xml" must never be
+        // written outside the destination folder.
+        val destRoot = destinationDir.canonicalFile
+        val destPrefix = destRoot.path + File.separator
+
         var ze: ZipEntry? = zis.nextEntry
         while (ze != null) {
+            val target = File(destRoot, ze.name).canonicalFile
+            if (target.path != destRoot.path && !target.path.startsWith(destPrefix)) {
+                zis.close()
+                throw SecurityException("Blocked zip entry outside the app folder: ${ze.name}")
+            }
+
             // Skip storage directory - we use persisted_data/storage instead
             if (ze.name.startsWith("storage/") || ze.name == "storage") {
                 Log.d(TAG, "⏭️ Skipping storage directory from bundle: ${ze.name}")

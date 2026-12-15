@@ -17,6 +17,7 @@
         "laravel/tinker": "^2.10.1",
         "league/flysystem-aws-s3-v3": "^3.35",
         "mcamara/laravel-localization": "^2.4",
+        "mpdf/mpdf": "^8.2",
         "nativephp/mobile": "~3.3.12",
         "nwidart/laravel-modules": "^13.0",
         "php-flasher/flasher-toastr-laravel": "^2.6.3",

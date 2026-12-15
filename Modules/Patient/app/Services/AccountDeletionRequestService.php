@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\Appointment\Models\Appointment;
 use Modules\Patient\Models\AccountDeletionRequest;
-use Modules\Patient\Models\MedicationRefillRequest;
 use Modules\Patient\Models\Patient;
 use Modules\Patient\Models\PatientDispute;
 use Modules\Payment\Models\Payment;
@@ -303,19 +302,6 @@ class AccountDeletionRequestService
             if ($hasOpenDisputes) {
                 throw ValidationException::withMessages([
                     'action' => __('لا يمكن تنفيذ الحذف لوجود نزاع أو شكوى مالية/طبية مفتوحة قيد المراجعة.'),
-                ]);
-            }
-        }
-
-        if (\App\Support\TableCheck::exists('medication_refill_requests')) {
-            $hasPendingRefills = MedicationRefillRequest::withoutGlobalScopes()
-                ->where('patient_id', $patientId)
-                ->where('status', 'pending')
-                ->exists();
-
-            if ($hasPendingRefills) {
-                throw ValidationException::withMessages([
-                    'action' => __('لا يمكن تنفيذ الحذف لوجود طلبات إعادة صرف دواء قيد المراجعة.'),
                 ]);
             }
         }

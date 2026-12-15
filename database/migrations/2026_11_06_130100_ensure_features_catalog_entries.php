@@ -31,14 +31,6 @@ return new class extends Migration
                 'is_active' => true,
             ],
             [
-                'name' => 'كوبونات الخصم والعروض الترويجية',
-                'key' => 'discount-coupons',
-                'description' => 'إتاحة إنشاء وتطبيق أكواد الخصم والعروض الترويجية عند تأكيد الحجز.',
-                'price' => 200.00,
-                'price_type' => 'monthly',
-                'is_active' => true,
-            ],
-            [
                 'name' => 'بوابة الدفع الإلكتروني (Paymob)',
                 'key' => 'online-payments',
                 'description' => 'تحصيل كشف المريض أونلاين عبر بطاقات الماستركارد والفيزا ومحافِظ المحمول.',

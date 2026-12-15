@@ -181,8 +181,6 @@ class DoctorAdminHubController extends Controller
             'medications' => 'nullable|array',
             'medications.*.name' => 'required_with:medications|string|max:255',
             'medications.*.dose' => 'nullable|string|max:255',
-            'is_refillable' => 'sometimes|boolean',
-            'refills_allowed' => 'nullable|integer|min:0|max:10',
             'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
         ], [
             'title.required' => __('يرجى إدخال عنوان الروشتة أو التشخيص الطبي.'),
@@ -2144,8 +2142,6 @@ class DoctorAdminHubController extends Controller
             'patient_id' => 'required|integer',
             'title' => 'required|string|max:255',
             'prescription_date' => 'nullable|date',
-            'is_refillable' => 'nullable|boolean',
-            'refills_allowed' => 'nullable|integer|min:0|max:10',
             'general_notes' => 'nullable|string|max:2000',
             'medications' => 'nullable|array',
             'medications.*.name' => 'nullable|string|max:255',
@@ -2191,62 +2187,8 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($data, $data['status_code'] ?? 200);
     }
 
-    /**
-     * Display medication refill requests manager.
-     */
-    public function refills(Request $request): View
-    {
-        // Medication refills are switched off: doctors aren't linked to a pharmacy.
-        abort(404);
 
-        $data = $this->adminHubService->getRefillRequestsData($request);
 
-        return view('mobile.doctor-admin.refills', compact('data'));
-    }
-
-    /**
-     * Approve medication refill request.
-     */
-    public function approveRefill(Request $request, int $id): JsonResponse|RedirectResponse
-    {
-        // Medication refills are switched off: doctors aren't linked to a pharmacy.
-        abort(404);
-
-        $doctorNote = $request->input('review_note') ?? $request->input('doctor_note');
-        $result = $this->adminHubService->approveRefillRequest($id, $doctorNote);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
-        }
-
-        if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? __('فشلت الموافقة على الطلب.'));
-        }
-
-        return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
-    }
-
-    /**
-     * Reject medication refill request and request consultation.
-     */
-    public function rejectRefill(Request $request, int $id): JsonResponse|RedirectResponse
-    {
-        // Medication refills are switched off: doctors aren't linked to a pharmacy.
-        abort(404);
-
-        $reason = $request->input('reason') ?? $request->input('review_note');
-        $result = $this->adminHubService->rejectRefillRequest($id, $reason);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
-        }
-
-        if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? __('فشل رفض الطلب.'));
-        }
-
-        return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
-    }
 
     /**
      * Display clinic payment methods.
@@ -2490,54 +2432,6 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
-    }
-
-    // =========================================================================
-    // 9. Referral & Loyalty Program Actions
-    // =========================================================================
-
-    /**
-     * Display referral & loyalty program manager.
-     */
-    public function referrals(Request $request): View
-    {
-        $data = $this->adminHubService->getReferralProgramData();
-
-        return view('mobile.doctor-admin.referrals', compact('data'));
-    }
-
-    /**
-     * Update referral program settings.
-     */
-    public function updateReferralSettings(Request $request): RedirectResponse
-    {
-        $result = $this->adminHubService->updateReferralProgramSettings($request->all());
-
-        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message'] ?? __('تم تحديث الإعدادات.'));
-    }
-
-    /**
-     * Adjust referral points for a specific patient.
-     */
-    public function adjustReferralPoints(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'patient_id' => 'required|integer',
-            'points' => 'required|integer',
-            'reason' => 'nullable|string|max:255',
-        ]);
-
-        $result = $this->adminHubService->adjustPatientReferralPoints(
-            (int) $request->patient_id,
-            (int) $request->points,
-            (string) ($request->reason ?? '')
-        );
-
-        if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? __('فشل تعديل النقاط.'));
-        }
-
-        return redirect()->route('mobile.doctor-admin.referrals')->with('success', __('تم تعديل نقاط المريض بنجاح.'));
     }
 
     // =========================================================================

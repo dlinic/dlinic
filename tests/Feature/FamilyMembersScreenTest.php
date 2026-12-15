@@ -21,23 +21,27 @@ class FamilyMembersScreenTest extends TestCase
     }
 
     #[Test]
-    public function family_members_screen_redirects_while_family_records_are_outside_the_mvp(): void
+    public function signed_in_patient_opens_the_family_members_screen(): void
     {
         $clinic = Clinic::factory()->create(['status' => 'active']);
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
 
-        $response = $this->actingAs($patient, 'patient')->get('/mobile/profile/family-members');
-
-        $response->assertRedirect(route('mobile.profile'));
+        // Family members are a real feature again (guardian-managed profiles).
+        $this->actingAs($patient, 'patient')->get('/mobile/profile/family-members')->assertOk();
     }
 
     #[Test]
     public function guest_cannot_open_family_members_screen(): void
     {
+        // Local runs show a data-free preview patient; production sends a guest to login.
+        $this->app['env'] = 'production';
+
         $response = $this->get('/mobile/profile/family-members');
 
-        // Local preview mode allows a guest to reach the neutral profile landing page;
-        // production middleware enforces the patient login before rendering private data.
-        $response->assertRedirect(route('mobile.profile'));
+        // Either refused outright (404, as dlinic.tech answers) or sent to login: never the screen.
+        $this->assertContains($response->status(), [302, 404]);
+        if ($response->status() === 302) {
+            $this->assertStringContainsString('/mobile/login', (string) $response->headers->get('Location'));
+        }
     }
 }

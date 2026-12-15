@@ -104,10 +104,9 @@ class LiveChatScreenTest extends TestCase
             ],
         ]);
 
-        $this->assertDatabaseHas('chat_messages', [
-            'sender_type' => 'patient',
-            'message' => 'مرحباً دكتور، أود الاستفسار عن جرعة الدواء.',
-        ]);
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
+            'sender_type' => 'patient'
+        ], 'message', 'مرحباً دكتور، أود الاستفسار عن جرعة الدواء.', true);
     }
 
     /**
@@ -455,11 +454,10 @@ class LiveChatScreenTest extends TestCase
             ->assertJsonPath('message.type', 'sticker')
             ->assertJsonPath('message.text', '🩺');
 
-        $this->assertDatabaseHas('chat_messages', [
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
             'sender_type' => 'patient',
-            'type' => 'sticker',
-            'message' => '🩺',
-        ]);
+            'type' => 'sticker'
+        ], 'message', '🩺', true);
 
         // Test sending a medical sticker and a gesture sticker from expanded set
         $medResponse = $this->actingAs($patient, 'patient')
@@ -494,10 +492,9 @@ class LiveChatScreenTest extends TestCase
             ->postJson('/mobile/telehealth/chat/send', ['type' => 'sticker', 'message' => '<script>bad</script>']);
         $unknownSticker->assertUnprocessable();
 
-        $this->assertDatabaseMissing('chat_messages', [
-            'sender_type' => 'patient',
-            'message' => '<script>bad</script>',
-        ]);
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
+            'sender_type' => 'patient'
+        ], 'message', '<script>bad</script>', false);
     }
 
     /** @test */

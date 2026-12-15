@@ -33,17 +33,12 @@ class Prescription extends Model
         'file_type',
         'file_size',
         'notes',
-        'is_refillable',
-        'refills_allowed',
-        'refills_used',
     ];
 
     protected $casts = [
         'prescription_date' => 'date',
         'file_size'         => 'integer',
-        'is_refillable'     => 'boolean',
-        'refills_allowed'   => 'integer',
-        'refills_used'      => 'integer',
+        'notes'             => \App\Casts\EncryptedText::class,
     ];
 
     protected $appends = [
@@ -147,13 +142,6 @@ class Prescription extends Model
         return $this->belongsTo(\Modules\VideoCall\Models\VideoCall::class, 'video_call_id');
     }
 
-    /**
-     * العلاقة: طلبات إعادة صرف هذه الروشتة.
-     */
-    public function refillRequests()
-    {
-        return $this->hasMany(\Modules\Patient\Models\MedicationRefillRequest::class, 'prescription_id');
-    }
 
     /**
      * رابط الوصول للملف المرفوع.

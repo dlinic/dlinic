@@ -1,6 +1,17 @@
 <x-mobile.layout :activeTab="'appointments'">
     <x-slot:title>{{ __('mobile.booking.details_title_with_doctor', ['doctor' => $data['doctor_name']]) }}</x-slot:title>
 
+    @php
+        $detailsClinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+        if (! $detailsClinic) {
+            $detailsClinicId = request('clinic_id') ?? session('active_clinic_id') ?? auth('patient')->user()?->clinic_id;
+            $detailsClinic = is_numeric($detailsClinicId) ? \App\Models\Clinic::find((int) $detailsClinicId) : null;
+        }
+        $detailsQueueEnabled = $detailsClinic ? $detailsClinic->hasFeature('smart-queue') : true;
+        $detailsBookingEnabled = $detailsClinic ? $detailsClinic->hasFeature('online-booking') : true;
+        $detailsVideoEnabled = $detailsClinic ? ($detailsClinic->hasFeature('video-consultations') || $detailsClinic->hasVideoConsultationsEnabled()) : true;
+    @endphp
+
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
@@ -56,7 +67,8 @@
             @php
                 $videoCall = $data['video_call'] ?? [];
                 $videoCallUrl = $videoCall['call_url'] ?? null;
-                $videoCallReady = $videoCallUrl
+                $videoCallReady = $detailsVideoEnabled
+                    && $videoCallUrl
                     && in_array($data['status_key'] ?? null, ['confirmed', 'rescheduled'], true)
                     && ($videoCall['call_status'] ?? null) === 'confirmed'
                     && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true)
@@ -107,6 +119,8 @@
                 :isOnline="!empty($data['video_call']['is_video_call'])"
                 :canChange="(bool) ($data['can_change'] ?? true)"
                 :changeClosedMessage="$data['change_closed_message'] ?? null"
+                :hasQueueEnabled="$detailsQueueEnabled"
+                :hasBookingEnabled="$detailsBookingEnabled"
             />
             @endif
         </div>

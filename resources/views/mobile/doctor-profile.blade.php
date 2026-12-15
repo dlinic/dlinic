@@ -112,10 +112,12 @@
                                     </div>
                                     <span class="shrink-0 text-xs font-black text-clinic-primary">{{ $service['price'] }}</span>
                                 </div>
+                                @if ($clinic->hasFeature('online-booking'))
                                 <a href="{{ $service['booking_url'] }}"
                                    class="mt-3 inline-flex rounded-lg bg-clinic-primary px-3 py-2 text-[11px] font-bold text-white">
                                     {{ $service['button_text'] }}
                                 </a>
+                                @endif
                             </article>
                             @endif
                         @endforeach

@@ -37,8 +37,8 @@ class PrescriptionService
         if ($search && trim($search) !== '') {
             $term = trim($search);
             $query->where(function ($q) use ($term) {
-                $q->where('title', 'like', "%{$term}%")
-                    ->orWhere('notes', 'like', "%{$term}%");
+                // Notes are encrypted at rest, so the search covers the title only.
+                $q->where('title', 'like', "%{$term}%");
             });
         }
 
@@ -118,6 +118,22 @@ class PrescriptionService
     public function downloadPrescription(int $id, ?int $patientId = null, ?int $clinicId = null, ?int $doctorId = null): StreamedResponse
     {
         $prescription = $this->getPrescriptionDetails($id, $patientId, $clinicId, $doctorId);
+
+        // A clinic-written prescription downloads as a real PDF built from its data;
+        // the stored HTML copy is the fallback if the PDF cannot be made.
+        if ($prescription->source === 'doctor_issued') {
+            try {
+                $prescription->loadMissing(['doctor:id,name', 'patient:id,name', 'clinic:id,name']);
+
+                return app(\App\Services\Pdf\PdfRenderer::class)->download(
+                    'pdf.prescription',
+                    ['rx' => $prescription],
+                    'Prescription-RX-'.$prescription->id.'.pdf'
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return $this->fileService->download(
             filePath: $prescription->file_path,

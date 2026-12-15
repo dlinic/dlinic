@@ -261,10 +261,9 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
 
         $response->assertStatus(403);
         $response->assertJsonPath('success', false);
-        $this->assertDatabaseMissing('chat_messages', [
-            'chat_conversation_id' => $this->conversationA2->id,
-            'message' => 'محاولة اختراق محادثة مريض آخر',
-        ]);
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
+            'chat_conversation_id' => $this->conversationA2->id
+        ], 'message', 'محاولة اختراق محادثة مريض آخر', false);
     }
 
     /**
@@ -366,10 +365,9 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
             ]);
 
         $response->assertStatus(403);
-        $this->assertDatabaseMissing('chat_messages', [
-            'chat_conversation_id' => $this->conversationA1->id,
-            'message' => 'محاولة إرسال غير مصرح بها من موظف استقبال',
-        ]);
+        $this->assertEncryptedRow(\Modules\Chat\Models\ChatMessage::class, [
+            'chat_conversation_id' => $this->conversationA1->id
+        ], 'message', 'محاولة إرسال غير مصرح بها من موظف استقبال', false);
     }
 
     /**

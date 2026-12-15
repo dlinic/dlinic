@@ -743,6 +743,7 @@ export function initBookingManager() {
                 if (res?.status === 'success' && res?.data) {
                     applyFollowupFee(res.data.followup_fee);
                     renderTimeSlots(res.data);
+                    showClinicZoneNote(res.clinic_timezone);
                 }
             })
             .catch(() => {});
@@ -844,6 +845,26 @@ export function initBookingManager() {
 
     function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Times are the clinic's own clock; say so only when this phone is set to another zone.
+    function showClinicZoneNote(clinicZone) {
+        const container = document.getElementById('time-slots-container');
+        if (!container || !clinicZone) return;
+        let note = document.getElementById('slots-timezone-note');
+        let phoneZone = '';
+        try { phoneZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { phoneZone = ''; }
+        if (!phoneZone || phoneZone === clinicZone) {
+            note?.remove();
+            return;
+        }
+        if (!note) {
+            note = document.createElement('p');
+            note.id = 'slots-timezone-note';
+            note.className = 'mb-2 text-center text-[11px] font-bold text-clinic-muted';
+            container.parentNode.insertBefore(note, container);
+        }
+        note.textContent = t('js.booking.clinic_time_note', 'Times are shown in the clinic\'s local time');
     }
 
     function renderTimeSlots(data) {

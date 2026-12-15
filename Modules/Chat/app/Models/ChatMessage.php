@@ -38,6 +38,7 @@ class ChatMessage extends Model
     ];
 
     protected $casts = [
+        'message' => \App\Casts\EncryptedText::class,
         'is_read' => 'boolean',
         'read_at' => 'datetime',
         'duration' => 'integer',

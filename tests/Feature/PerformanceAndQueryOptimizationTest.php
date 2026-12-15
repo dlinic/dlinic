@@ -120,6 +120,8 @@ class PerformanceAndQueryOptimizationTest extends TestCase
                 'paid_amount' => 250.00,
             ]);
         }
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

@@ -16,7 +16,6 @@ use Modules\Appointment\Models\Service;
 use Modules\Appointment\Services\QueueService;
 use Modules\Clinic\Models\Branch;
 use Modules\Patient\Models\LabReport;
-use Modules\Patient\Models\MedicationRefillRequest;
 use Modules\Patient\Models\Prescription;
 use Modules\Patient\Services\ClinicPatientService;
 use Tests\TestCase;
@@ -184,7 +183,7 @@ class DoctorPatientAssignmentSecurityTest extends TestCase
         $this->assertSame('تحليل الطبيب ب الخاص', $this->peerLabReport->fresh()->title);
     }
 
-    public function test_doctor_cannot_issue_prescription_or_approve_refill_for_peer_patient(): void
+    public function test_doctor_cannot_issue_prescription_for_peer_patient(): void
     {
         $hub = app(DoctorAdminHubService::class);
         $hub->setActiveDoctorContext($this->clinic, $this->doctorA);
@@ -197,31 +196,6 @@ class DoctorPatientAssignmentSecurityTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertSame(404, $result['status_code']);
         $this->assertSame($before, Prescription::count());
-
-        $peerPrescription = Prescription::create([
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patientB->id,
-            'doctor_id' => $this->doctorB->id,
-            'title' => 'روشتة قابلة لإعادة الصرف',
-            'file_path' => 'prescriptions/refill-peer.pdf',
-            'is_refillable' => true,
-            'refills_allowed' => 2,
-            'refills_used' => 0,
-        ]);
-        $refill = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinic->id,
-            'patient_id' => $this->patientB->id,
-            'prescription_id' => $peerPrescription->id,
-            'status' => 'pending',
-            'patient_note' => 'طلب تجديد',
-            'delivery_method' => 'pickup',
-        ]);
-
-        $approval = $hub->approveRefillRequest($refill->id, 'موافقة غير مصرح بها');
-        $this->assertFalse($approval['success']);
-        $this->assertSame(404, $approval['status_code']);
-        $this->assertSame('pending', $refill->fresh()->status);
-        $this->assertSame(0, (int) $peerPrescription->fresh()->refills_used);
     }
 
     public function test_doctor_branch_assignment_limits_patient_relationship(): void

@@ -129,12 +129,6 @@ class EnsureDoctorAdminAccess
                 $isPrescriptionsRoute = $request->routeIs('mobile.doctor-admin.prescriptions*')
                     || $request->is('mobile/doctor-admin/prescriptions*');
 
-                $isRefillsRoute = $request->routeIs('mobile.doctor-admin.refills*')
-                    || $request->is('mobile/doctor-admin/refills*');
-
-                $isReferralsRoute = $request->routeIs('mobile.doctor-admin.referrals*')
-                    || $request->is('mobile/doctor-admin/referrals*');
-
                 $isPaymentMethodsRoute = $request->routeIs('mobile.doctor-admin.payment-methods*')
                     || $request->is('mobile/doctor-admin/payment-methods*');
 
@@ -173,7 +167,7 @@ class EnsureDoctorAdminAccess
                             ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'check_in_patient', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
-                    } elseif ($isPrescriptionsRoute || $isRefillsRoute) {
+                    } elseif ($isPrescriptionsRoute) {
                         $isDoctor = ($staff->staff_type === 'doctor');
                         $hasClinicalPermission = $staff->role->permissions()
                             ->whereIn('key', ['manage_prescriptions', 'prescribe_medications', 'manage_clinic_settings'])
@@ -186,11 +180,6 @@ class EnsureDoctorAdminAccess
                     } elseif ($isPatientsRoute || $isVideoCallsRoute) {
                         $hasPermission = $staff->role->permissions()
                             ->whereIn('key', ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', 'manage_clinic_settings'])
-                            ->where('is_active', true)
-                            ->exists();
-                    } elseif ($isReferralsRoute) {
-                        $hasPermission = $staff->role->permissions()
-                            ->whereIn('key', ['manage_coupons', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
                     } elseif ($isPaymentMethodsRoute || $isFinanceRoute) {
@@ -223,7 +212,7 @@ class EnsureDoctorAdminAccess
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isSubscriptionRoute || $isPolicyInfoRoute || $isNotificationsRoute || $isQaRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isSubscriptionRoute || $isPolicyInfoRoute || $isNotificationsRoute || $isQaRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -292,7 +281,7 @@ class EnsureDoctorAdminAccess
                     abort(403, __('غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.'));
                 }
 
-                if ($isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
+                if ($isPrescriptionsRoute || $isVideoCallsRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,

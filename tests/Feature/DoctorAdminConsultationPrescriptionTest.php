@@ -147,6 +147,8 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
             'call_status' => 'confirmed',
             'status' => 'ongoing',
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     public function test_doctor_can_view_video_calls_screen_with_prescribe_button(): void
@@ -176,8 +178,6 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
                     'dose' => '5 مل عند اللزوم لتخفيض الحرارة',
                 ],
             ],
-            'is_refillable' => 1,
-            'refills_allowed' => 2,
         ];
 
         $response = $this->actingAs($this->doctor, 'staff')
@@ -201,9 +201,6 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
             'source' => 'doctor_issued',
             'video_call_id' => $this->videoCall->id,
             'title' => 'استشارة فيديو - التهاب اللوزتين الحاد',
-            'is_refillable' => true,
-            'refills_allowed' => 2,
-            'refills_used' => 0,
         ]);
 
         $prescription = Prescription::where('video_call_id', $this->videoCall->id)->first();
@@ -342,6 +339,8 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
             'password' => bcrypt('password'),
             'is_active' => true,
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
 
         // Attempting to prescribe for Clinic A's video call using Clinic B doctor
         $response = $this->actingAs($otherDoctor, 'staff')

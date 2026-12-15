@@ -117,6 +117,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'slot_duration' => 30,
             'is_active' => true,
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     protected function tearDown(): void

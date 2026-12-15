@@ -18,6 +18,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SecurityHeaders
 {
+    /**
+     * Public pages with no inline handlers: the policy blocks there instead of only reporting.
+     * The rest of the app moves here page by page once its onclick="" handlers are gone.
+     */
+    private const ENFORCED_ROUTES = ['landing.home', 'landing.preview', 'legal.privacy', 'legal.terms'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = base64_encode(random_bytes(16));
@@ -50,9 +56,11 @@ class SecurityHeaders
             && ! $response->headers->has('Content-Security-Policy')
             && ! $response->headers->has('Content-Security-Policy-Report-Only')
         ) {
-            $cspReportOnly = implode('; ', [
+            $enforce = in_array($request->route()?->getName(), self::ENFORCED_ROUTES, true);
+            $csp = implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}'",
+                // Alpine evaluates its x-data / @click expressions, which needs unsafe-eval.
+                $enforce ? "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'" : "script-src 'self' 'nonce-{$nonce}'",
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://maxcdn.bootstrapcdn.com",
                 "font-src 'self' data: https://fonts.gstatic.com https://maxcdn.bootstrapcdn.com",
                 "img-src 'self' data: blob: https:",
@@ -62,7 +70,7 @@ class SecurityHeaders
                 "base-uri 'self'",
                 "form-action 'self'",
             ]);
-            $response->headers->set('Content-Security-Policy-Report-Only', $cspReportOnly);
+            $response->headers->set($enforce ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only', $csp);
         }
 
         if ($request->isSecure() && app()->isProduction() && ! $response->headers->has('Strict-Transport-Security')) {

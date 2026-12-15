@@ -332,6 +332,7 @@ class BookingController extends Controller
         return $this->mobileApiResponse([
             'status' => 'success',
             'data' => $timeSlots,
+            'clinic_timezone' => \App\Support\ClinicTime::zoneFor($clinicId ?? (int) \App\Models\Branch::whereKey($branchId)->value('clinic_id')),
         ]);
     }
 

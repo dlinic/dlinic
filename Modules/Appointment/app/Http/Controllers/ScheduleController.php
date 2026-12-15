@@ -254,6 +254,9 @@ class ScheduleController extends Controller
         $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->validated('date'), (int) $clinicId, $consultationType);
 
         $status = (isset($result['success']) && !$result['success']) ? 422 : 200;
+        if (is_array($result)) {
+            $result['clinic_timezone'] = \App\Support\ClinicTime::zoneFor((int) $clinicId);
+        }
 
         return $this->moduleApiResponse($result, $status);
     }

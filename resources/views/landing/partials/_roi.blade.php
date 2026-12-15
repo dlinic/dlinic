@@ -72,7 +72,7 @@
                     </div>
 
                     <a href="#contact"
-                       onclick="const s = document.getElementById('lp-subject'); if (s) s.value = '{{ $isAr ? 'طلب تفعيل نظام دلينيك للعيادة' : 'Clinic Onboarding Request' }}';"
+                       data-fill-subject="{{ $isAr ? 'طلب تفعيل نظام دلينيك للعيادة' : 'Clinic Onboarding Request' }}"
                        class="block text-center py-3.5 rounded-2xl bg-white text-[#0B172A] font-black text-sm hover:scale-[1.02] transition shadow-md">
                         {{ $isAr ? 'ابدأ بتوفير هذا الوقت لعيادتك' : 'Start Saving Time Today' }}
                     </a>

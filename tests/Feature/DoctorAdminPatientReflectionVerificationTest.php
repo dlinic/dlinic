@@ -56,6 +56,8 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
             app(\App\Services\Tenancy\TenantManager::class)->setTenant($this->clinic);
         } catch (\Throwable $e) {
         }
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     /**

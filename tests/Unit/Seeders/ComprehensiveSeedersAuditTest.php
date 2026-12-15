@@ -127,7 +127,6 @@ class ComprehensiveSeedersAuditTest extends TestCase
         $this->assertStringContainsString('Prescription::create', $seederFile);
         $this->assertStringContainsString('LabReport::create', $seederFile);
         $this->assertStringContainsString('PatientDependent::create', $seederFile);
-        $this->assertStringContainsString('MedicationRefillRequest::create', $seederFile);
         $this->assertStringContainsString('MobilePatientNotification::create', $seederFile);
         $this->assertStringContainsString('PatientDispute::create', $seederFile);
         $this->assertStringContainsString('AccountDeletionRequest::create', $seederFile);

@@ -26,7 +26,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset($settings['landing_favicon_path'] ?? 'images/dlinic/favicon-32x32.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/dlinic/favicon-180x180.png') }}">
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
             try {
                 var saved = localStorage.getItem('dlinic_landing_theme');
@@ -328,14 +328,24 @@
 
     {{-- Floating Back-to-Top Button --}}
     <button id="lp-back-top" type="button"
-            onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
             aria-label="{{ $isAr ? 'العودة للأعلى' : 'Back to top' }}"
             class="fixed bottom-6 {{ $isAr ? 'left-6' : 'right-6' }} z-40 w-11 h-11 rounded-2xl lp-btn-primary shadow-xl flex items-center justify-center opacity-0 translate-y-4 pointer-events-none transition-all duration-300 cursor-pointer">
         <span class="material-symbols-outlined text-[22px]">keyboard_arrow_up</span>
     </button>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         (function () {
+            // Click handlers live here (not in onclick="") so the page can run under an enforced CSP.
+            document.getElementById('lp-back-top')?.addEventListener('click', function () {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            document.querySelectorAll('[data-fill-subject]').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    var subject = document.getElementById('lp-subject');
+                    if (subject) subject.value = link.dataset.fillSubject;
+                });
+            });
+
             var preloader = document.getElementById('lp-preloader');
             function hidePreloader() {
                 if (preloader && !preloader.classList.contains('is-done')) {

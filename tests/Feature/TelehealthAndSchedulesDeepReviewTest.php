@@ -537,7 +537,6 @@ class TelehealthAndSchedulesDeepReviewTest extends TestCase
                         'instructions' => 'قبل الوجبات بنصف ساعة',
                     ],
                 ],
-                'is_refillable' => false,
             ]);
 
         $rxResponse->assertOk()->assertJsonPath('success', true);

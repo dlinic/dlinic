@@ -24,7 +24,6 @@ use App\Models\DoctorAward;
 use App\Models\DoctorCertificate;
 use App\Models\Feature;
 use App\Models\LabReport;
-use App\Models\MedicationRefillRequest;
 use App\Models\Package;
 use App\Models\Patient;
 use App\Models\PatientDispute;
@@ -924,7 +923,7 @@ class ClinicSeeder extends Seeder
                 ClinicFeature::create([
                     'clinic_id' => $clinic->id,
                     'feature_id' => $feature->id,
-                    'is_enabled' => $feature->key === 'white-label-app' ? ($clinic->app_type === 'white_label') : true,
+                    'is_enabled' => true,
                     'price' => $feature->price,
                     'enabled_at' => Carbon::now()->subMonths(3),
                     'disabled_at' => null,
@@ -1437,23 +1436,6 @@ class ClinicSeeder extends Seeder
                     'blood_type' => 'O+',
                     'national_id' => '32209210107812',
                     'medical_notes' => 'تم أخذ تطعيم الروتا والمكورات الرئوية الإضافية.',
-                ]);
-            }
-
-            // ── Medication Refill Requests ───────────────────────────
-            $firstRx = Prescription::where('clinic_id', $clinic->id)->first();
-            if ($firstRx) {
-                MedicationRefillRequest::create([
-                    'clinic_id' => $clinic->id,
-                    'patient_id' => $patients[0]->id,
-                    'prescription_id' => $firstRx->id,
-                    'delivery_method' => 'pickup',
-                    'delivery_address' => 'استلام من مقر العيادة بفرع '.$branches[0]->name,
-                    'patient_note' => 'أود إعادة صرف وتكرار العلاج لمدة أسبوع إضافي قبل السفر.',
-                    'status' => 'approved',
-                    'reviewed_by' => $doctorStaff->id,
-                    'review_note' => 'تمت مراجعة الحالة والموافقة على تكرار العلاج لنفس المدة.',
-                    'reviewed_at' => Carbon::now()->subHours(6),
                 ]);
             }
 

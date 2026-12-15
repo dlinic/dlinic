@@ -38,6 +38,7 @@ class LabReport extends Model
     protected $casts = [
         'report_date' => 'date',
         'file_size'   => 'integer',
+        'notes'       => \App\Casts\EncryptedText::class,
     ];
 
     protected $appends = [

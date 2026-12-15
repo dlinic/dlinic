@@ -178,6 +178,8 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             'clinic_staff_id' => $this->doctor1->id,
             'status' => 'confirmed',
         ]);
+
+        $this->enableGatedFeaturesForExistingClinics();
     }
 
     protected function tearDown(): void
