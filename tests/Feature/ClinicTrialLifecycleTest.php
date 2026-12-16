@@ -733,6 +733,39 @@ class ClinicTrialLifecycleTest extends TestCase
         $this->assertFalse($auth->forgotPassword($secretary->phone, $clinic->id)['success']);
     }
 
+    public function test_trial_doctor_resets_password_from_a_phone_that_remembers_another_clinic(): void
+    {
+        config(['auth.otp_test_code' => '123456']);
+        ['clinic' => $otherClinic] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. عيادة تانية',
+            'doctor_phone' => '01033332222',
+            'doctor_email' => 'other.clinic@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'العيادة التانية',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. نسي الباسورد',
+            'doctor_phone' => '01033331111',
+            'doctor_email' => 'forgot.pw@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة نسيان الباسورد',
+            'specialty_id' => $this->specialty->id,
+        ]);
+
+        // The device sends the last clinic it opened, not the doctor's own clinic.
+        $auth = app(UnifiedAuthService::class);
+        $this->assertTrue($auth->forgotPassword($doctor->phone, $otherClinic->id)['success']);
+        $verified = $auth->verifyResetOtp($doctor->phone, '123456', $otherClinic->id);
+        $this->assertTrue($verified['success'], json_encode($verified, JSON_UNESCAPED_UNICODE));
+        $reset = $auth->resetPassword($doctor->phone, null, 'NewSecret5678!', $otherClinic->id, $verified['reset_token'] ?? null);
+        $this->assertTrue($reset['success'], json_encode($reset, JSON_UNESCAPED_UNICODE));
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewSecret5678!', $doctor->fresh()->password));
+        $this->assertTrue($auth->staffLogin($doctor->phone, 'NewSecret5678!', $otherClinic->id)['success']);
+        $this->assertSame($clinic->id, (int) $doctor->fresh()->clinic_id);
+    }
+
     private function fakePaymobCheckout(int $orderId): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory);

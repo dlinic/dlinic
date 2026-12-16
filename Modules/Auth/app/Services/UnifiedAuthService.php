@@ -1368,6 +1368,39 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
+    /**
+     * The app sends the last clinic opened on the device. A staff member whose account is in
+     * another clinic (a new trial doctor on a patient's phone) is reset in that clinic, the
+     * same way sign-in finds it. Kept as sent when this clinic knows the phone, or when the
+     * phone is staff in more than one clinic.
+     */
+    private function resolvePasswordResetClinicId(string $phone, int $clinicId): int
+    {
+        $staffInClinic = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('clinic_id', $clinicId)
+            ->where('phone', $phone)
+            ->exists();
+        if ($staffInClinic) {
+            return $clinicId;
+        }
+
+        $clinic = Clinic::find($clinicId);
+        $patientInClinic = $clinic && ($clinic->app_type === 'workspace'
+            ? PatientGlobalProfile::where('phone', $phone)->whereNotNull('password')->exists()
+            : Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('clinic_id', $clinicId)->where('phone', $phone)->exists());
+        if ($patientInClinic) {
+            return $clinicId;
+        }
+
+        $staffClinicIds = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('phone', $phone)
+            ->where('is_active', true)
+            ->distinct()
+            ->pluck('clinic_id');
+
+        return $staffClinicIds->count() === 1 ? (int) $staffClinicIds->first() : $clinicId;
+    }
+
     /** True when the phone belongs to an active doctor of this clinic. */
     private function isClinicDoctorPhone(Clinic $clinic, string $phone): bool
     {
@@ -1385,6 +1418,7 @@ class UnifiedAuthService
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }
+        $clinicId = $this->resolvePasswordResetClinicId($phone, $clinicId);
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
@@ -1484,6 +1518,7 @@ class UnifiedAuthService
             return $phoneError;
         }
         $otpCode = trim($otpCode);
+        $clinicId = $this->resolvePasswordResetClinicId($phone, $clinicId);
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
@@ -1670,6 +1705,7 @@ class UnifiedAuthService
             return $phoneError;
         }
         $otpCode = $otpCode ? trim($otpCode) : null;
+        $clinicId = $this->resolvePasswordResetClinicId($phone, $clinicId);
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
