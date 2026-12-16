@@ -87,7 +87,7 @@
             let selectedAttachmentFiles = [];
             let convId = @json($data['conversation_id'] ?? null);
             const CHAT_I18N = {
-                locale: @json(app()->getLocale() === 'ar' ? 'ar-EG' : 'en-US'),
+                locale: @json(app()->getLocale() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'),
                 sendTitle: @json(__('mobile.telehealth.chat.send_title')),
                 recordVoiceTitle: @json(__('mobile.telehealth.chat.record_voice_title')),
                 fileUrlUnavailable: @json(__('mobile.telehealth.chat.file_url_unavailable')),
@@ -1783,7 +1783,7 @@
                                             duration: data.message.duration,
                                             attachment_url: data.message.attachment_url ? '/mobile/telehealth/chat/attachments/' + data.message.id + '?inline=1' : null,
                                             attachment_purged: Boolean(data.message.attachment_purged),
-                                            time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                                            time: new Date().toLocaleTimeString(CHAT_I18N.locale, { hour: '2-digit', minute: '2-digit' })
                                         }, true);
                                         // Seen while the chat is open: tell the server so the clinic gets two ticks.
                                         if (document.visibilityState === 'visible') scheduleChatPolling(400);

@@ -304,7 +304,7 @@
                 attachment_purged: Boolean(message.attachment_purged),
                 saved_lab_report_id: message.saved_lab_report_id || null,
                 saved_prescription_id: message.saved_prescription_id || null,
-                time: message.created_at ? new Date(message.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : {{ \Illuminate\Support\Js::from(__('الآن')) }},
+                time: message.created_at ? new Date(message.created_at).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }) : {{ \Illuminate\Support\Js::from(__('الآن')) }},
             };
         }
 
@@ -1141,7 +1141,7 @@
                                 attachment_purged: Boolean(data.message.attachment_purged),
                                 saved_lab_report_id: data.message.saved_lab_report_id || null,
                                 saved_prescription_id: data.message.saved_prescription_id || null,
-                                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                                time: new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })
                             });
                             const container = document.getElementById('chat-messages-container');
                             if (container) container.scrollTop = container.scrollHeight;
@@ -1218,7 +1218,7 @@
                                 filesize: data.message.file_size,
                                 duration: data.message.duration,
                                 attachment_url: '/mobile/doctor-admin/chat/conversations/' + convId + '/attachments/' + data.message.id + '?inline=1',
-                                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                                time: new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })
                             });
                             const container = document.getElementById('chat-messages-container');
                             if (container) container.scrollTop = container.scrollHeight;
