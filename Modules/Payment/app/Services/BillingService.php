@@ -950,6 +950,9 @@ class BillingService
 
         Clinic::select(['id', 'slug', 'name', 'doctor_name', 'doctor_phone', 'database_name'])
             ->where('status', 'active')
+            ->where(function ($q): void {
+                $q->where('is_trial', false)->orWhereNull('is_trial');
+            })
             ->orderBy('id')
             ->chunkById(100, function ($clinics) use ($thresholdDate, $tenantManager, $isMultiDb, $today, &$expiringClinics): void {
                 $latestBillingEndDates = $this->resolveLatestSubscriptionEndDatesForClinics($clinics, $tenantManager, $isMultiDb);

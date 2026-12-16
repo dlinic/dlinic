@@ -648,17 +648,49 @@ class PlatformBillingRefundService
             }
 
             if ($billing->ends_at) {
-                $remainingPaidEndsAt = ClinicBilling::withoutGlobalScopes()
+                $remainingBillings = ClinicBilling::withoutGlobalScopes()
                     ->subscriptions()
                     ->where('clinic_id', $billing->clinic_id)
                     ->whereKeyNot($billing->getKey())
                     ->where('payment_status', 'paid')
-                    ->whereNotNull('ends_at')
-                    ->max('ends_at');
+                    ->get(['id', 'ends_at', 'activation_metadata']);
 
-                $clinic->update([
-                    'ends_at' => $remainingPaidEndsAt ?: ($clinic->starts_at ?: now()->toDateString()),
-                ]);
+                $remainingPaidEndsAt = null;
+                foreach ($remainingBillings as $rem) {
+                    $effEnd = $rem->effectiveEndsAt();
+                    if ($effEnd && ($remainingPaidEndsAt === null || $effEnd->gt($remainingPaidEndsAt))) {
+                        $remainingPaidEndsAt = $effEnd;
+                    }
+                }
+
+                $clinicUpdates = [
+                    'ends_at' => $remainingPaidEndsAt ? $remainingPaidEndsAt->toDateString() : ($clinic->starts_at ? $clinic->starts_at->toDateString() : now()->toDateString()),
+                ];
+
+                if ((int) ($clinic->awaiting_kyc_billing_id ?? 0) === (int) $billing->id) {
+                    $clinicUpdates['awaiting_kyc_activation'] = false;
+                    $clinicUpdates['awaiting_kyc_billing_id'] = null;
+                }
+
+                $clinic->update($clinicUpdates);
+
+                // Revoke any add-on features bundled into this refunded subscription invoice if not otherwise covered.
+                $bundledAddonIds = is_array($billing->activation_metadata['addon_feature_ids'] ?? null)
+                    ? array_values(array_unique(array_filter(array_map('intval', $billing->activation_metadata['addon_feature_ids']))))
+                    : [];
+                if ($bundledAddonIds !== [] && $remainingPaidEndsAt === null) {
+                    ClinicFeature::withoutGlobalScopes()
+                        ->where('clinic_id', $billing->clinic_id)
+                        ->whereIn('feature_id', $bundledAddonIds)
+                        ->where('is_enabled', true)
+                        ->get()
+                        ->each(function (ClinicFeature $clinicFeature): void {
+                            $clinicFeature->update([
+                                'is_enabled' => false,
+                                'disabled_at' => now(),
+                            ]);
+                        });
+                }
             }
         } catch (\Throwable $e) {
             Log::warning('Failed to revoke entitlements after a full platform refund.', [

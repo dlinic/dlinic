@@ -40,9 +40,12 @@ class DoctorSubscriptionService
                     ->orderByDesc('id')
                     ->first();
 
+            $isTrial = $clinic->isTrial();
+            $isAwaitingKyc = $clinic->isAwaitingKycActivation();
+
             $package = $paidSubscription?->package
                 ?? $latestSubscription?->package
-                ?? Package::where('is_active', true)->orderBy('id')->first();
+                ?? (! $isTrial ? Package::where('is_active', true)->orderBy('id')->first() : null);
 
             $packageFeatureIds = [];
             $packageBasePrice = 0.0;
@@ -94,11 +97,11 @@ class DoctorSubscriptionService
 
             $monthlyTotal = $packageBasePrice + $extraMonthlySum;
 
-            $startsAt = $paidSubscription?->starts_at ?? $clinic->starts_at;
-            $endsAt = $paidSubscription?->ends_at ?? $clinic->ends_at;
+            $startsAt = $paidSubscription?->effectiveStartsAt() ?? $clinic->starts_at;
+            $endsAt = $paidSubscription?->effectiveEndsAt() ?? ($isTrial ? $clinic->trial_ends_at : $clinic->ends_at);
             $today = now()->startOfDay();
             $daysRemaining = $endsAt ? (int) $today->diffInDays(Carbon::parse($endsAt)->startOfDay(), false) : null;
-            $isExpired = $daysRemaining !== null && $daysRemaining < 0;
+            $isExpired = $isTrial ? $clinic->isExpiredTrial() : ($daysRemaining !== null && $daysRemaining < 0);
 
             $recentInvoices = ClinicBilling::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
@@ -113,6 +116,19 @@ class DoctorSubscriptionService
 
             return [
                 'clinic' => $clinic,
+                'is_trial' => $isTrial,
+                'is_expired_trial' => $clinic->isExpiredTrial(),
+                'is_awaiting_kyc' => $isAwaitingKyc,
+                'trial_days_remaining' => $clinic->trialDaysRemaining(),
+                'trial_ends_at' => $clinic->trial_ends_at,
+                'can_buy_standalone_feature' => ! $isTrial && ! $isAwaitingKyc,
+                'doctor_kyc_status' => $doctorOwner?->kyc_status ?? 'pending',
+                'doctor_kyc_notes' => $doctorOwner?->kyc_notes,
+                'doctor_syndicate_number' => $doctorOwner?->medical_syndicate_number,
+                'doctor_license_number' => $doctorOwner?->medical_license_number,
+                'has_syndicate_card' => ! empty($doctorOwner?->syndicate_card_path),
+                'has_medical_license' => ! empty($doctorOwner?->medical_license_path),
+                'has_facility_license' => ! empty($doctorOwner?->facility_license_path),
                 'package' => $package,
                 'package_base_price' => $packageBasePrice,
                 'extra_monthly_sum' => $extraMonthlySum,
@@ -158,7 +174,9 @@ class DoctorSubscriptionService
     public function getPlansAndFeaturesData(Clinic $clinic): array
     {
         $overview = $this->getOverviewData($clinic);
-        $currentPackageId = $overview['package']?->id;
+        $isTrial = $clinic->isTrial();
+        $isAwaitingKyc = $clinic->isAwaitingKycActivation();
+        $currentPackageId = $isTrial ? null : $overview['package']?->id;
 
         $activeExtraMonthlyFeatures = $this->tenantManager->runInDatabase(
             $clinic->getDatabaseName(),
@@ -212,12 +230,13 @@ class DoctorSubscriptionService
             : [];
 
         $features = Feature::active()
+            ->where('key', '!=', 'clinic-store')
             ->orderBy('price')
             ->orderBy('name')
             ->get()
-            ->map(function (Feature $feature) use ($enabledFeatureIds, $currentPackageFeatureIds): array {
-                $isEnabled = in_array($feature->id, $enabledFeatureIds, true);
-                $inCurrentPackage = in_array($feature->id, $currentPackageFeatureIds, true);
+            ->map(function (Feature $feature) use ($enabledFeatureIds, $currentPackageFeatureIds, $isTrial, $isAwaitingKyc): array {
+                $isEnabled = ! $isTrial && in_array($feature->id, $enabledFeatureIds, true);
+                $inCurrentPackage = ! $isTrial && in_array($feature->id, $currentPackageFeatureIds, true);
 
                 return [
                     'id' => $feature->id,
@@ -229,7 +248,8 @@ class DoctorSubscriptionService
                     'is_one_time' => $feature->price_type === 'one_time',
                     'is_enabled' => $isEnabled,
                     'in_current_package' => $inCurrentPackage,
-                    'can_purchase' => ! $isEnabled && (float) $feature->price > 0,
+                    'can_purchase' => ! $isTrial && ! $isAwaitingKyc && ! $isEnabled && (float) $feature->price > 0,
+                    'bundleable' => (float) $feature->price > 0,
                 ];
             })
             ->values()
@@ -346,16 +366,20 @@ class DoctorSubscriptionService
     public function initiatePackageSwitchCheckout(Clinic $clinic, array $data, ClinicStaff $actor): array
     {
         $this->assertNotStoppedByAdmin($clinic);
+        $isTrialConversion = $clinic->isTrial();
         $packageId = (int) ($data['package_id'] ?? 0);
         $monthsCount = max(1, min(120, (int) ($data['months_count'] ?? 1)));
-        $activationMode = (string) ($data['activation_mode'] ?? 'after_current');
+        $activationMode = $isTrialConversion
+            ? 'immediate'
+            : (string) ($data['activation_mode'] ?? 'after_current');
+
         if (! in_array($activationMode, ['after_current', 'immediate'], true)) {
             throw ValidationException::withMessages([
                 'activation_mode' => __('توقيت تفعيل الباقة المحدد غير صالح.'),
             ]);
         }
 
-        if ($activationMode === 'immediate' && empty($data['acknowledge_no_refund'])) {
+        if (! $isTrialConversion && $activationMode === 'immediate' && empty($data['acknowledge_no_refund'])) {
             throw ValidationException::withMessages([
                 'acknowledge_no_refund' => __('يجب الإقرار والموافقة على أن المنصة غير مسؤولة عن أي فرق مالي عن المدة المتبقية قبل التفعيل الفوري.'),
             ]);
@@ -371,27 +395,61 @@ class DoctorSubscriptionService
             ]);
         }
 
-        $billing = $this->runClinicTransaction($clinic, function (Clinic $lockedClinic) use ($package, $monthsCount, $activationMode, $paymentMethod, $actor): ClinicBilling {
+        $requestedAddonIds = array_values(array_unique(array_filter(array_map(
+            'intval',
+            is_array($data['addon_feature_ids'] ?? null) ? $data['addon_feature_ids'] : []
+        ))));
+
+        $billing = $this->runClinicTransaction($clinic, function (Clinic $lockedClinic) use ($package, $monthsCount, $activationMode, $paymentMethod, $actor, $isTrialConversion, $requestedAddonIds): ClinicBilling {
             $paidSubscription = $this->resolveLatestPaidSubscription($lockedClinic);
-            $newPackageFeatureIds = $package->features->pluck('id')->all();
+            $newPackageFeatureIds = $package->features->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            // Optional add-on features bundled in the same checkout (excluding those already inside the package)
+            $bundledAddonIds = [];
+            $bundledMonthlyAddonsSum = 0.0;
+            $bundledOneTimeAddonsSum = 0.0;
+
+            $candidateAddonIds = array_values(array_diff($requestedAddonIds, $newPackageFeatureIds));
+            if ($candidateAddonIds !== []) {
+                $addonFeatures = Feature::active()
+                    ->where('key', '!=', 'clinic-store')
+                    ->whereIn('id', $candidateAddonIds)
+                    ->get(['id', 'price', 'price_type']);
+
+                foreach ($addonFeatures as $addonFeature) {
+                    $addonPrice = (float) $addonFeature->price;
+                    if ($addonPrice <= 0) {
+                        continue;
+                    }
+                    $bundledAddonIds[] = (int) $addonFeature->id;
+                    if ($addonFeature->price_type === 'one_time') {
+                        $bundledOneTimeAddonsSum += $addonPrice;
+                    } else {
+                        $bundledMonthlyAddonsSum += $addonPrice;
+                    }
+                }
+            }
 
             // Extra recurring monthly features currently active on the clinic that are NOT part of the new package
-            $extraMonthlySum = (float) ClinicFeature::withoutGlobalScopes()
-                ->where('clinic_id', $lockedClinic->id)
-                ->where('is_enabled', true)
-                ->whereNotIn('feature_id', $newPackageFeatureIds ?: [0])
-                ->with('feature:id,price_type')
-                ->get()
-                ->sum(function (ClinicFeature $cf): float {
-                    if ($cf->feature && $cf->feature->price_type === 'one_time') {
-                        return 0.0;
-                    }
+            $excludeFeatureIds = array_values(array_unique(array_merge($newPackageFeatureIds, $bundledAddonIds)));
+            $extraMonthlySum = $isTrialConversion
+                ? 0.0
+                : (float) ClinicFeature::withoutGlobalScopes()
+                    ->where('clinic_id', $lockedClinic->id)
+                    ->where('is_enabled', true)
+                    ->whereNotIn('feature_id', $excludeFeatureIds ?: [0])
+                    ->with('feature:id,price_type')
+                    ->get()
+                    ->sum(function (ClinicFeature $cf): float {
+                        if ($cf->feature && $cf->feature->price_type === 'one_time') {
+                            return 0.0;
+                        }
 
-                    return (float) $cf->price;
-                });
+                        return (float) $cf->price;
+                    });
 
-            $monthlyPrice = round((float) $package->price + $extraMonthlySum, 2);
-            $grossAmount = round($monthlyPrice * $monthsCount, 2);
+            $monthlyPrice = round((float) $package->price + $extraMonthlySum + $bundledMonthlyAddonsSum, 2);
+            $grossAmount = round(($monthlyPrice * $monthsCount) + $bundledOneTimeAddonsSum, 2);
 
             $startsAt = $activationMode === 'immediate'
                 ? now()->startOfDay()
@@ -400,7 +458,7 @@ class DoctorSubscriptionService
 
             $this->cancelUncapturedSelfServicePendingInvoices($lockedClinic->id);
 
-            if ($activationMode === 'after_current') {
+            if (! $isTrialConversion && $activationMode === 'after_current') {
                 $this->assertNoOverlap($lockedClinic->id, $startsAt, $endsAt);
             }
 
@@ -417,11 +475,15 @@ class DoctorSubscriptionService
                 'net_amount' => $grossAmount,
                 'payment_method' => $paymentMethod,
                 'initiated_by_staff_id' => $actor->id,
-                'collection_reason' => "self_service:package_switch|mode:{$activationMode}|staff:{$actor->id}",
+                'collection_reason' => ($isTrialConversion ? 'self_service:trial_conversion' : 'self_service:package_switch')."|mode:{$activationMode}|staff:{$actor->id}",
                 'activation_metadata' => [
                     'operation' => 'package_switch',
+                    'trial_conversion' => $isTrialConversion,
                     'activation_mode' => $activationMode,
-                    'acknowledge_no_refund' => $activationMode === 'immediate',
+                    'acknowledge_no_refund' => ! $isTrialConversion && $activationMode === 'immediate',
+                    'addon_feature_ids' => $bundledAddonIds,
+                    'bundled_monthly_addons_total' => round($bundledMonthlyAddonsSum, 2),
+                    'bundled_one_time_total' => round($bundledOneTimeAddonsSum, 2),
                     'staff_id' => $actor->id,
                 ],
             ]);
@@ -438,6 +500,12 @@ class DoctorSubscriptionService
     public function initiateFeatureCheckout(Clinic $clinic, array $data, ClinicStaff $actor): array
     {
         $this->assertNotStoppedByAdmin($clinic);
+
+        if ($clinic->isTrial() || $clinic->isAwaitingKycActivation()) {
+            throw ValidationException::withMessages([
+                'feature_id' => __('لا يمكن شراء ميزة إضافية منفردة بدون باقة في الحساب التجريبي؛ يرجى اختيار باقة أولاً ويمكنك إضافة المميزات معها في نفس الفاتورة.'),
+            ]);
+        }
         $featureId = (int) ($data['feature_id'] ?? 0);
         $paymentMethod = $this->normalizePaymentMethod((string) ($data['payment_method'] ?? 'card'));
         $this->assertPaymentMethodEnabled($paymentMethod);
@@ -498,6 +566,97 @@ class DoctorSubscriptionService
         });
 
         return $this->initiatePaymobForBilling($clinic, $billing, $paymentMethod, $actor);
+    }
+
+    /**
+     * Save doctor practice license & syndicate KYC documents submitted from the Doctor Subscription screen.
+     *
+     * @param  array{medical_syndicate_number: string, medical_license_number: string}  $validated
+     * @param  array{syndicate_card: mixed, medical_license: mixed, facility_license: mixed}  $files
+     */
+    public function submitDoctorKyc(Clinic $clinic, array $validated, array $files, ClinicStaff $actor): ClinicStaff
+    {
+        $uploader = app(\App\Services\FileUploadService::class);
+
+        $doctor = $this->tenantManager->runForRequiredClinic((int) $clinic->id, function () use ($clinic, $validated, $files, $uploader): ClinicStaff {
+            $doctor = $clinic->doctorOwner();
+            if (! $doctor) {
+                throw ValidationException::withMessages([
+                    'kyc' => __('لم يتم العثور على حساب الطبيب المالك لهذه العيادة.'),
+                ]);
+            }
+
+            $fileMap = [
+                'syndicate_card' => ['column' => 'syndicate_card_path', 'folder' => 'kyc/syndicate', 'required' => true, 'label' => __('كارنيه النقابة')],
+                'medical_license' => ['column' => 'medical_license_path', 'folder' => 'kyc/licenses', 'required' => true, 'label' => __('ترخيص مزاولة المهنة')],
+                'facility_license' => ['column' => 'facility_license_path', 'folder' => 'kyc/facilities', 'required' => false, 'label' => __('ترخيص المنشأة')],
+            ];
+
+            $missingErrors = [];
+            foreach ($fileMap as $key => $meta) {
+                $uploaded = $files[$key] ?? null;
+                if ($meta['required'] && ! $uploaded && empty($doctor->{$meta['column']})) {
+                    $missingErrors[$key] = __('يرجى إرفاق :doc.', ['doc' => $meta['label']]);
+                }
+            }
+            if ($missingErrors !== []) {
+                throw ValidationException::withMessages($missingErrors);
+            }
+
+            $updates = [
+                'medical_syndicate_number' => trim((string) $validated['medical_syndicate_number']),
+                'medical_license_number' => trim((string) $validated['medical_license_number']),
+            ];
+
+            foreach ($fileMap as $key => $meta) {
+                $uploaded = $files[$key] ?? null;
+                if ($uploaded instanceof \Illuminate\Http\UploadedFile) {
+                    $oldPath = $doctor->{$meta['column']};
+                    $updates[$meta['column']] = $uploader->uploadPrivate($uploaded, $meta['folder']);
+                    if (! empty($oldPath)) {
+                        try {
+                            $uploader->deletePrivate($oldPath);
+                        } catch (\Throwable) {
+                        }
+                    }
+                }
+            }
+
+            if ($doctor->kyc_status !== 'approved') {
+                $updates['kyc_status'] = 'pending';
+                $updates['kyc_notes'] = null;
+            }
+
+            $doctor->update($updates);
+
+            app(\App\Services\ActivityLogService::class)->log(
+                $clinic->id,
+                'doctor_kyc_submitted_self_service',
+                "قام الطبيب '{$doctor->name}' برفع أوراق النقابة والترخيص لمراجعة الإدارة.",
+                $doctor
+            );
+
+            return $doctor->fresh();
+        });
+
+        \Modules\Clinic\Services\DoctorKycService::forgetStatsCache();
+
+        try {
+            if (class_exists(\Modules\Notification\Services\AdminNotificationService::class)) {
+                app(\Modules\Notification\Services\AdminNotificationService::class)->sendToAdmins(
+                    title: "أوراق نقابة جاهزة للمراجعة ({$clinic->name})",
+                    message: "رفع الطبيب '{$doctor->name}' أوراق النقابة والترخيص لعيادة '{$clinic->name}' للمراجعة والاعتماد.",
+                    url: "/ar/admin/doctor-kyc?clinic_id={$clinic->id}",
+                    icon: 'id-card',
+                    color: 'info',
+                    type: 'subscription_alert',
+                    extra: ['clinic_id' => $clinic->id, 'doctor_id' => $doctor->id],
+                );
+            }
+        } catch (\Throwable) {
+        }
+
+        return $doctor;
     }
 
     /**

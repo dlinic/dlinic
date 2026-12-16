@@ -42,8 +42,13 @@ class EnsureTokenMatchesClinicWorkspace
         }
 
         if ($user instanceof \Modules\Clinic\Models\ClinicStaff && $user->staff_type === 'doctor' && $user->kyc_status !== 'approved') {
-            $user->currentAccessToken()->delete();
-            abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+            $staffClinic = $user->clinic_id ? \App\Models\Clinic::query()->find((int) $user->clinic_id) : null;
+            $isActiveTrialDoctor = $staffClinic && $staffClinic->isTrial() && ! $staffClinic->isAwaitingKycActivation();
+
+            if (! $isActiveTrialDoctor) {
+                $user->currentAccessToken()->delete();
+                abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+            }
         }
 
         if (\App\Models\BlockedPhone::isBlocked((string) ($user->phone ?? ''))) {

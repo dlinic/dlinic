@@ -39,9 +39,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             Route::get('/mobile-i18n/{locale}', [\App\Http\Controllers\Mobile\MobileTranslationsController::class, 'show'])
                 ->where('locale', '[a-z]{2}')
                 ->name('mobile.i18n');
-            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])
+            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class])
                 ->group(base_path('routes/mobile.php'));
-            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])
+            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class])
                 ->group(base_path('routes/dlinic.php'));
 
         }
@@ -82,7 +82,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ];
         $middleware->web(append: [\App\Http\Middleware\EnsureUserSession::class, \App\Http\Middleware\EnsureAdminSession::class, ...$tenantStack]);
         // A suspended clinic is stopped on the API too, not only on the app's screens.
-        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class], append: [...$tenantStack, \App\Http\Middleware\EnsureClinicIsActive::class]);
+        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class], append: [...$tenantStack, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class]);
 
         // Tenant resolution (and the platform maintenance gate, as before) must run right
         // after the session starts and before authentication, throttling and implicit route-model

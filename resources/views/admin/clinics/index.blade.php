@@ -85,6 +85,16 @@
                         </select>
                     </div>
                     <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
+                        <label><strong>{{ __('نوع الحساب') }}</strong></label>
+                        <select name="account_type" class="form-control form-control-sm">
+                            <option value="">{{ __('الكل') }}</option>
+                            <option value="live" {{ request('account_type') === 'live' ? 'selected' : '' }}>{{ __('فعلي (Live)') }}</option>
+                            <option value="trial" {{ request('account_type') === 'trial' ? 'selected' : '' }}>{{ __('تجريبي (Trial)') }}</option>
+                            <option value="awaiting_kyc" {{ request('account_type') === 'awaiting_kyc' ? 'selected' : '' }}>{{ __('دفع وبانتظار الأوراق') }}</option>
+                            <option value="trial_expired" {{ request('account_type') === 'trial_expired' ? 'selected' : '' }}>{{ __('تجربة منتهية') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.contract_date') }}</strong></label>
                         <input type="date" name="contract_date" class="form-control form-control-sm" value="{{ request('contract_date') }}">
                     </div>
@@ -150,6 +160,25 @@
                                         <span class="badge badge-dark p-2" style="font-size: 12px; white-space: nowrap;">
                                             <i class="fa fa-archive"></i> {{ $currentPackageName }}
                                         </span>
+                                        @if($clinic->isAwaitingKycActivation())
+                                            <div class="mt-1">
+                                                <span class="badge badge-warning text-dark" style="white-space: nowrap;">
+                                                    <i class="fa fa-id-card"></i> {{ __('دفع وبانتظار اعتماد الأوراق') }}
+                                                </span>
+                                            </div>
+                                        @elseif($clinic->isExpiredTrial())
+                                            <div class="mt-1">
+                                                <span class="badge badge-danger" style="white-space: nowrap;">
+                                                    <i class="fa fa-clock-o"></i> {{ __('التجربة انتهت') }}
+                                                </span>
+                                            </div>
+                                        @elseif($clinic->isTrial())
+                                            <div class="mt-1">
+                                                <span class="badge badge-info" style="white-space: nowrap;">
+                                                    <i class="fa fa-flask"></i> {{ __('تجريبي • متبقي :days يوم', ['days' => $clinic->trialDaysRemaining() ?? 0]) }}
+                                                </span>
+                                            </div>
+                                        @endif
                                     </td>
                                     <td>
                                         <span class="badge {{ $clinic->app_type === 'workspace' ? 'badge-secondary' : 'badge-primary' }}">

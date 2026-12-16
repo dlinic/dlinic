@@ -145,6 +145,39 @@ class ClinicBilling extends Model
     }
 
     /**
+     * Effective subscription end date, honoring post-KYC activation dates stored in activation_metadata
+     * without mutating the immutable billing invoice dates.
+     */
+    public function effectiveEndsAt(): ?\Illuminate\Support\Carbon
+    {
+        $meta = is_array($this->activation_metadata ?? null) ? $this->activation_metadata : [];
+        if (! empty($meta['effective_ends_at'])) {
+            try {
+                return \Illuminate\Support\Carbon::parse((string) $meta['effective_ends_at'])->startOfDay();
+            } catch (\Throwable) {
+            }
+        }
+
+        return $this->ends_at ? \Illuminate\Support\Carbon::parse($this->ends_at)->startOfDay() : null;
+    }
+
+    /**
+     * Effective subscription start date, honoring post-KYC activation date when present.
+     */
+    public function effectiveStartsAt(): ?\Illuminate\Support\Carbon
+    {
+        $meta = is_array($this->activation_metadata ?? null) ? $this->activation_metadata : [];
+        if (! empty($meta['activated_on'])) {
+            try {
+                return \Illuminate\Support\Carbon::parse((string) $meta['activated_on'])->startOfDay();
+            } catch (\Throwable) {
+            }
+        }
+
+        return $this->starts_at ? \Illuminate\Support\Carbon::parse($this->starts_at)->startOfDay() : null;
+    }
+
+    /**
      * Relationship: ClinicBilling belongs to Clinic.
      */
     public function clinic()

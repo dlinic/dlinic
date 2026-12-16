@@ -1,0 +1,685 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Clinic;
+use App\Models\User;
+use App\Services\LandingPageService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Modules\Auth\Models\BlockedPhone;
+use Modules\Auth\Models\PatientGlobalProfile;
+use Modules\Auth\Services\UnifiedAuthService;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Clinic\Models\Feature;
+use Modules\Clinic\Models\Package;
+use Modules\Clinic\Models\Specialty;
+use Modules\Clinic\Services\ClinicFeatureService;
+use Modules\Clinic\Services\ClinicService;
+use Modules\Clinic\Services\DoctorKycService;
+use Modules\Clinic\Services\WorkspaceService;
+use Modules\Patient\Models\Patient;
+use Modules\Payment\Models\ClinicBilling;
+use Modules\Payment\Models\PlatformPaymentGateway;
+use Modules\Payment\Services\DoctorSubscriptionService;
+use Modules\Payment\Services\SubscriptionLifecycleService;
+use Modules\Payment\Services\TrialLifecycleService;
+use Tests\TestCase;
+
+class ClinicTrialLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const HMAC_SECRET = 'platform-trial-sandbox-hmac';
+
+    private const INTEGRATION_ID = '731099';
+
+    private array $providerTransactions = [];
+
+    private Specialty $specialty;
+
+    private Package $basicPackage;
+
+    private Feature $includedFeature;
+
+    private Feature $monthlyAddonFeature;
+
+    private Feature $oneTimeAddonFeature;
+
+    private Feature $unpurchasedFeature;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+        Cache::flush();
+
+        $this->specialty = Specialty::create([
+            'name' => 'باطنة',
+            'name_en' => 'Internal Medicine',
+            'slug' => 'internal-medicine-trial-test',
+            'is_active' => true,
+        ]);
+
+        $this->includedFeature = Feature::create([
+            'name' => 'الحجز الإلكتروني',
+            'name_en' => 'Online Booking',
+            'key' => 'online-booking',
+            'price' => 100.00,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+
+        $this->monthlyAddonFeature = Feature::create([
+            'name' => 'الطابور الذكي',
+            'name_en' => 'Smart Queue',
+            'key' => 'smart-queue',
+            'price' => 150.00,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+
+        $this->oneTimeAddonFeature = Feature::create([
+            'name' => 'مكالمات الفيديو',
+            'name_en' => 'Video Consultations',
+            'key' => 'video-consultations',
+            'price' => 200.00,
+            'price_type' => 'one_time',
+            'is_active' => true,
+        ]);
+
+        $this->unpurchasedFeature = Feature::create([
+            'name' => 'الفيديوهات القصيرة',
+            'name_en' => 'Short Videos',
+            'key' => 'clinic-stories-video',
+            'price' => 120.00,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+
+        $this->basicPackage = Package::create([
+            'name' => 'الباقة الأساسية',
+            'name_en' => 'Basic Plan',
+            'price' => 500.00,
+            'billing_cycle' => 'monthly',
+            'is_active' => true,
+        ]);
+        $this->basicPackage->features()->sync([$this->includedFeature->id]);
+
+        PlatformPaymentGateway::create([
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'mode' => 'sandbox_test',
+            'api_key' => 'platform-trial-key',
+            'integration_id_card' => self::INTEGRATION_ID,
+            'iframe_id' => '813099',
+            'hmac_secret' => self::HMAC_SECRET,
+            'currency' => 'EGP',
+            'extra_settings' => [
+                'sandbox_api_key' => 'platform-trial-key',
+                'sandbox_integration_id_card' => self::INTEGRATION_ID,
+                'sandbox_iframe_id' => '813099',
+                'sandbox_hmac_secret' => self::HMAC_SECRET,
+            ],
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_1_super_admin_creates_7_day_trial_without_billing_or_clinic_features_rows_and_previews_all_features(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $perm = \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'admin.clinics.create', 'guard_name' => 'web']);
+        $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => \App\Support\AdminAccess::ROOT_ROLE, 'guard_name' => 'web']);
+        $role->givePermissionTo($perm);
+        $admin->assignRole($role);
+        $this->actingAs($admin, 'web');
+
+        $clinic = app(ClinicService::class)->store([
+            'account_type' => 'trial',
+            'doctor_name' => 'د. سارة التجريبية',
+            'doctor_phone' => '01011112222',
+            'doctor_email' => 'sara.trial@example.com',
+            'name' => 'عيادة سارة التجريبية',
+            'specialty_id' => $this->specialty->id,
+            'primary_color' => '#0875D1',
+            'app_type' => 'workspace',
+            'starts_at' => now()->toDateString(),
+            'status' => 'active',
+        ]);
+
+        $this->assertTrue($clinic->isTrial());
+        $this->assertFalse($clinic->isAwaitingKycActivation());
+        $this->assertSame(now()->startOfDay()->addDays(7)->toDateString(), $clinic->trial_ends_at->toDateString());
+        $this->assertSame(now()->startOfDay()->addDays(7)->toDateString(), $clinic->ends_at->toDateString());
+
+        // Zero billing rows and zero clinic_features rows (Item 6)
+        $this->assertSame(0, ClinicBilling::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+        $this->assertSame(0, ClinicFeature::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+
+        // Yet all active platform features are visible for preview!
+        $this->assertTrue($clinic->hasFeature('online-booking'));
+        $this->assertTrue($clinic->hasFeature('smart-queue'));
+        $this->assertTrue($clinic->hasFeature('video-consultations'));
+        $this->assertTrue($clinic->hasFeature('clinic-stories-video'));
+        $this->assertFalse($clinic->hasFeature('clinic-store'));
+    }
+
+    public function test_2_landing_join_requires_otp_blocks_blacklisted_phones_and_enforces_rate_limits(): void
+    {
+        // A. Submitting without OTP creates nothing
+        $this->postJson('/join', [
+            'doctor_name' => 'د. بدون كود',
+            'doctor_phone' => '01022223333',
+            'doctor_email' => 'nootp@example.com',
+            'password' => 'Secret1234!',
+            'password_confirmation' => 'Secret1234!',
+            'name' => 'عيادة بدون كود',
+            'specialty_id' => $this->specialty->id,
+        ])->assertStatus(422);
+        $this->assertSame(0, Clinic::where('doctor_phone', '01022223333')->count());
+
+        // B. Blocked phone is refused with PHONE_BLOCKED
+        BlockedPhone::create(['phone' => '01099998888', 'reason' => 'abuse']);
+        $this->postJson('/join/send-otp', ['doctor_phone' => '01099998888'])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'PHONE_BLOCKED');
+
+        $this->postJson('/join', [
+            'doctor_name' => 'د. محظور',
+            'doctor_phone' => '01099998888',
+            'doctor_email' => 'blocked@example.com',
+            'password' => 'Secret1234!',
+            'password_confirmation' => 'Secret1234!',
+            'name' => 'عيادة محظورة',
+            'specialty_id' => $this->specialty->id,
+            'otp_code' => '000000',
+        ])->assertStatus(403)->assertJsonPath('code', 'PHONE_BLOCKED');
+
+        // C. Honeypot silently creates nothing
+        $this->postJson('/join', [
+            'website' => 'https://spam-bot.invalid',
+            'doctor_name' => 'Bot',
+            'doctor_phone' => '01044445555',
+            'doctor_email' => 'bot@example.com',
+            'password' => 'Secret1234!',
+            'password_confirmation' => 'Secret1234!',
+            'name' => 'Bot Clinic',
+            'specialty_id' => $this->specialty->id,
+            'otp_code' => '000000',
+        ])->assertOk();
+        $this->assertSame(0, Clinic::where('doctor_phone', '01044445555')->count());
+
+        // D. Send OTP then submit with wrong OTP -> creates nothing
+        $this->postJson('/join/send-otp', ['doctor_phone' => '01033334444'])->assertOk()->assertJsonPath('success', true);
+        $this->postJson('/join', [
+            'doctor_name' => 'د. عمر هبوط',
+            'doctor_phone' => '01033334444',
+            'doctor_email' => 'omar.join@example.com',
+            'password' => 'Secret1234!',
+            'password_confirmation' => 'Secret1234!',
+            'name' => 'عيادة عمر التجريبية',
+            'specialty_id' => $this->specialty->id,
+            'otp_code' => '999999',
+        ])->assertStatus(422)->assertJsonPath('code', 'OTP_INVALID');
+        $this->assertSame(0, Clinic::where('doctor_phone', '01033334444')->count());
+
+        // E. Submit with valid test OTP (000000) -> creates 7-day workspace trial clinic
+        $this->postJson('/join', [
+            'doctor_name' => 'د. عمر هبوط',
+            'doctor_phone' => '01033334444',
+            'doctor_email' => 'omar.join@example.com',
+            'password' => 'Secret1234!',
+            'password_confirmation' => 'Secret1234!',
+            'name' => 'عيادة عمر التجريبية',
+            'specialty_id' => $this->specialty->id,
+            'otp_code' => '000000',
+        ])->assertCreated()->assertJsonPath('success', true);
+
+        $clinic = Clinic::where('doctor_phone', '01033334444')->first();
+        $this->assertNotNull($clinic);
+        $this->assertTrue($clinic->isTrial());
+        $this->assertSame('workspace', $clinic->app_type);
+        $this->assertSame('landing', $clinic->trial_source);
+        $this->assertSame(0, ClinicFeature::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+        $this->assertSame('pending', $clinic->doctorOwner()->kyc_status);
+        $this->assertTrue((bool) $clinic->doctorOwner()->is_active);
+
+        // F. Rate limit on send-otp after 5 attempts for a single phone
+        Cache::flush();
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/join/send-otp', ['doctor_phone' => '01055556666'])->assertOk();
+        }
+        $this->postJson('/join/send-otp', ['doctor_phone' => '01055556666'])
+            ->assertStatus(429)
+            ->assertJsonPath('code', 'TOO_MANY_ATTEMPTS');
+    }
+
+    public function test_3_trial_and_awaiting_kyc_clinics_are_completely_hidden_from_patients(): void
+    {
+        $created = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. مخفي',
+            'doctor_phone' => '01066667777',
+            'doctor_email' => 'hidden@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة مخفية تجريبية',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        /** @var Clinic $trialClinic */
+        $trialClinic = $created['clinic'];
+
+        $this->assertTrue($trialClinic->isHiddenFromPatients());
+
+        // 1. Landing Page public clinics list excludes trial clinic
+        Cache::flush();
+        $landingPayload = app(LandingPageService::class)->getPublicPayload();
+        $publicNames = collect($landingPayload['clinicsPublic'])->pluck('name')->all();
+        $this->assertNotContains($trialClinic->name, $publicNames);
+
+        // 2. Public clinic app config endpoint does not expose trial clinic
+        $this->assertNull(app(ClinicFeatureService::class)->findActiveClinic($trialClinic->id));
+        $this->getJson('/api/v1/clinic-app/config?clinic_id='.$trialClinic->id)->assertStatus(404);
+
+        // 3. QR token & workspace short code resolution refuse trial clinic
+        $workspaceService = app(WorkspaceService::class);
+        try {
+            $workspaceService->resolveQrToken((string) $trialClinic->workspace_short_code);
+            $this->fail('Expected ValidationException when resolving trial clinic short code.');
+        } catch (ValidationException $e) {
+            $this->assertNotEmpty($e->errors());
+        }
+
+        // 4. Global patient attempting to join via code is refused
+        $globalProfile = PatientGlobalProfile::create([
+            'phone' => '01200001111',
+            'name' => 'مريض اختبار',
+            'password' => bcrypt('Password123!'),
+        ]);
+        $joinRes = app(UnifiedAuthService::class)->joinWorkspaceClinic($globalProfile, null, (string) $trialClinic->workspace_short_code);
+        $this->assertFalse($joinRes['success'] ?? true);
+
+        // 5. Patient access middleware blocks direct patient access to trial clinic
+        $patient = Patient::create([
+            'clinic_id' => $trialClinic->id,
+            'name' => 'مريض مباشر',
+            'phone' => '01200002222',
+            'password' => bcrypt('Password123!'),
+        ]);
+        $this->actingAs($patient, 'patient')
+            ->withSession(['active_clinic_id' => $trialClinic->id])
+            ->getJson('/mobile/appointments?clinic_id='.$trialClinic->id)
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'CLINIC_SUSPENDED');
+    }
+
+    public function test_4_trial_restrictions_allow_allowlisted_and_setup_actions_while_blocking_bookings_staff_and_broadcast(): void
+    {
+        $created = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. قيود',
+            'doctor_phone' => '01077778888',
+            'doctor_email' => 'restrict@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة قيود التجربة',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        /** @var Clinic $clinic */
+        $clinic = $created['clinic'];
+        /** @var ClinicStaff $doctor */
+        $doctor = $created['doctor'];
+
+        $session = ['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id];
+
+        // A. Read access to dashboard & subscription works even with pending KYC
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->get('/mobile/doctor-admin/subscription')
+            ->assertOk();
+
+        // B. Allowlisted: Device token registration (not blocked by trial middleware)
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->postJson('/mobile/device-token', [
+                'device_token' => 'test-fcm-device-token-1234567890',
+                'platform' => 'android',
+            ])->assertSuccessful();
+
+        // C. Allowlisted: Mark notifications read
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->postJson('/mobile/doctor-admin/notifications/read-all')
+            ->assertSuccessful();
+
+        // D. Allowlisted setup (Item 7): Clinic profile, branch & service creation are NOT blocked with TRIAL_RESTRICTED
+        $profileResponse = $this->actingAs($doctor, 'staff')->withSession($session)
+            ->post('/mobile/doctor-admin/clinic-profile', [
+                'name' => 'عيادة قيود المحدثة',
+                'doctor_name' => 'د. قيود',
+            ]);
+        $this->assertNull(session('trial_blocked'));
+        $this->assertNotEquals(403, $profileResponse->getStatusCode());
+
+        $doctorToken = $doctor->createToken('setup-test', ['clinic:'.$clinic->id, 'role:doctor'])->plainTextToken;
+        $branchResponse = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->withHeader('X-Clinic-ID', (string) $clinic->id)
+            ->postJson('/api/v1/branches', [
+                'name' => 'الفرع الرئيسي',
+                'address' => 'شارع التحرير - القاهرة',
+                'phone' => '01077770001',
+            ]);
+        $this->assertNotEquals('TRIAL_RESTRICTED', $branchResponse->json('code'));
+        $this->assertTrue(in_array($branchResponse->getStatusCode(), [200, 201], true), 'Expected branch setup to succeed in trial, got '.$branchResponse->getStatusCode().': '.$branchResponse->getContent());
+
+        $serviceResponse = $this->actingAs($doctor, 'staff')->withSession($session)
+            ->post('/mobile/doctor-admin/services', [
+                'name' => 'كشف باطنة',
+                'price' => 300,
+                'duration_minutes' => 30,
+            ]);
+        $this->assertNull(session('trial_blocked'));
+        $this->assertNotEquals(403, $serviceResponse->getStatusCode());
+
+        // E. BLOCKED: Adding staff during trial
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->postJson('/mobile/doctor-admin/staff', [
+                'name' => 'سكرتيرة تجريبية',
+                'phone' => '01112341234',
+                'staff_type' => 'receptionist',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'TRIAL_RESTRICTED')
+            ->assertJsonPath('subscription_url', route('mobile.doctor-admin.subscription'));
+
+        // F. BLOCKED: Walk-in booking during trial
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->postJson('/mobile/doctor-admin/appointments/walk-in', [
+                'patient_name' => 'مريض محظور',
+                'patient_phone' => '01199990000',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'TRIAL_RESTRICTED');
+
+        // G. BLOCKED: Broadcast notification via API during trial
+        $token = $doctor->createToken('test', ['clinic:'.$clinic->id, 'role:doctor'])->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $clinic->id)
+            ->postJson('/api/v1/notifications/broadcast', [
+                'title' => 'إعلان',
+                'body' => 'محتوى',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'TRIAL_RESTRICTED');
+    }
+
+    public function test_5_6_7_and_10_trial_checkout_blocks_standalone_addon_holds_live_until_kyc_approval_shifts_clinic_dates_without_mutating_invoice_and_refund_stops_clinic(): void
+    {
+        Storage::fake('local');
+        Storage::fake('private');
+
+        $paymentDay = Carbon::parse('2026-12-16 10:00:00');
+        Carbon::setTestNow($paymentDay);
+
+        $created = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. كامل الدورة',
+            'doctor_phone' => '01088889999',
+            'doctor_email' => 'fullcycle@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة الدورة الكاملة',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        /** @var Clinic $clinic */
+        $clinic = $created['clinic'];
+        /** @var ClinicStaff $doctor */
+        $doctor = $created['doctor'];
+
+        $subService = app(DoctorSubscriptionService::class);
+
+        // Step 5A: Standalone add-on feature purchase is FORBIDDEN during trial
+        try {
+            $subService->initiateFeatureCheckout($clinic, [
+                'feature_id' => $this->monthlyAddonFeature->id,
+                'months_count' => 1,
+                'payment_method' => 'card',
+            ], $doctor);
+            $this->fail('Expected ValidationException when buying standalone add-on feature in trial.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('feature_id', $e->errors());
+        }
+
+        // Step 5B: Package + optional monthly & one-time add-on features in ONE checkout (2 months)
+        // Expected total = ((500 package + 150 monthly addon) * 2) + 200 one-time addon = 1500.00 EGP
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'paymob-auth-token']),
+            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 987654]),
+            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'paymob-pay-key']),
+        ]);
+
+        $checkout = $subService->initiatePackageSwitchCheckout($clinic, [
+            'package_id' => $this->basicPackage->id,
+            'months_count' => 2,
+            'addon_feature_ids' => [$this->monthlyAddonFeature->id, $this->oneTimeAddonFeature->id],
+            'payment_method' => 'card',
+        ], $doctor);
+
+        $this->assertTrue($checkout['success']);
+        /** @var ClinicBilling $billing */
+        $billing = $checkout['billing'];
+        $this->assertEquals(1500.00, (float) $billing->net_amount);
+        $this->assertSame('2026-12-16', $billing->starts_at->toDateString());
+        $this->assertSame('2027-02-16', $billing->ends_at->toDateString());
+        $this->assertTrue((bool) ($billing->activation_metadata['trial_conversion'] ?? false));
+
+        // Step 6: Paymob webhook settles payment -> clinic stays SUSPENDED with awaiting_kyc_activation = true
+        $webhookPayload = $this->buildWebhookPayload($billing, 150000);
+        $this->sendPlatformWebhook($webhookPayload)
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $clinic->refresh();
+        $billing->refresh();
+        $this->assertSame('paid', $billing->payment_status);
+        $this->assertSame('suspended', $clinic->status);
+        $this->assertNotNull($clinic->subscription_suspended_at);
+        $this->assertTrue($clinic->isAwaitingKycActivation());
+        $this->assertSame($billing->id, $clinic->awaiting_kyc_billing_id);
+        $this->assertTrue($clinic->isTrial());
+
+        // Verify NEITHER SubscriptionLifecycleService path activates it prematurely (Item 1)
+        $lifecycle = app(SubscriptionLifecycleService::class);
+        $this->assertFalse($lifecycle->reactivateIfRenewed($clinic->id));
+        $this->assertSame(0, $lifecycle->reactivateRenewed());
+        $this->assertSame('suspended', $clinic->fresh()->status);
+
+        // Doctor uploads KYC documents from /mobile/doctor-admin/subscription/kyc (allowed while awaiting KYC)
+        $this->actingAs($doctor, 'staff')
+            ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
+            ->post('/mobile/doctor-admin/subscription/kyc', [
+                'medical_syndicate_number' => 'SYN-554433',
+                'medical_license_number' => 'LIC-998877',
+                'syndicate_card' => UploadedFile::fake()->image('syndicate.jpg'),
+                'medical_license' => UploadedFile::fake()->image('license.jpg'),
+            ])
+            ->assertRedirect(route('mobile.doctor-admin.subscription'));
+
+        // Step 7: 4 days later, Super Admin approves KYC!
+        $approvalDay = Carbon::parse('2026-12-20 12:00:00');
+        Carbon::setTestNow($approvalDay);
+
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        app(DoctorKycService::class)->approve($doctor->id, $admin->id, $clinic->id);
+
+        $clinic->refresh();
+        $billing->refresh();
+
+        // Clinic becomes Live starting from APPROVAL DAY (2026-12-20 -> 2027-02-20)
+        $this->assertFalse($clinic->isTrial());
+        $this->assertFalse($clinic->isAwaitingKycActivation());
+        $this->assertNull($clinic->awaiting_kyc_billing_id);
+        $this->assertSame('active', $clinic->status);
+        $this->assertNull($clinic->subscription_suspended_at);
+        $this->assertSame('2026-12-20', $clinic->starts_at->toDateString());
+        $this->assertSame('2027-02-20', $clinic->ends_at->toDateString());
+
+        // Item 3: Billing starts_at and ends_at were NOT mutated; effective dates live in activation_metadata!
+        $this->assertSame('2026-12-16', $billing->starts_at->toDateString());
+        $this->assertSame('2027-02-16', $billing->ends_at->toDateString());
+        $this->assertSame('2026-12-20', $billing->activation_metadata['activated_on']);
+        $this->assertSame('2027-02-20', $billing->activation_metadata['effective_ends_at']);
+        $this->assertSame('2027-02-20', $billing->effectiveEndsAt()->toDateString());
+
+        // Features now reflect ONLY paid package + paid bundled add-ons (unpurchased preview feature is OFF!)
+        $this->assertTrue($clinic->hasFeature('online-booking'));
+        $this->assertTrue($clinic->hasFeature('smart-queue'));
+        $this->assertTrue($clinic->hasFeature('video-consultations'));
+        $this->assertFalse($clinic->hasFeature('clinic-stories-video'));
+
+        // Daily expiry check on original invoice end date (2027-02-16) does NOT suspend because effective_ends_at is 2027-02-20!
+        Carbon::setTestNow(Carbon::parse('2027-02-16 09:00:00'));
+        $this->assertSame(0, $lifecycle->suspendExpired());
+        $this->assertSame('active', $clinic->fresh()->status);
+
+        // Step 10: Full refund of the post-KYC-activated billing stops the clinic!
+        $billing->update(['payment_status' => 'refunded', 'refunded_amount' => 1500.00, 'refunded_at' => now()]);
+        $clinic->refresh();
+        $this->assertSame('suspended', $clinic->status);
+        $this->assertNotNull($clinic->subscription_suspended_at);
+    }
+
+    public function test_8_and_9_daily_trial_reminders_start_day_3_and_trial_auto_suspends_after_day_7(): void
+    {
+        $startDay = Carbon::parse('2026-12-01 09:00:00');
+        Carbon::setTestNow($startDay);
+
+        $created = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. تذكير',
+            'doctor_phone' => '01012121212',
+            'doctor_email' => 'remind@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة التذكير التجريبية',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        /** @var Clinic $clinic */
+        $clinic = $created['clinic'];
+        /** @var ClinicStaff $doctor */
+        $doctor = $created['doctor'];
+        $trialLifecycle = app(TrialLifecycleService::class);
+
+        // Day 1 (Dec 1): No reminder
+        $this->assertSame(0, $trialLifecycle->sendDailyReminders());
+
+        // Day 2 (Dec 2): No reminder
+        Carbon::setTestNow(Carbon::parse('2026-12-02 09:00:00'));
+        $this->assertSame(0, $trialLifecycle->sendDailyReminders());
+
+        // Day 3 (Dec 3): 1 reminder sent with action_url pointing to /mobile/doctor-admin/subscription; idempotent on 2nd run
+        Carbon::setTestNow(Carbon::parse('2026-12-03 09:00:00'));
+        $this->assertSame(1, $trialLifecycle->sendDailyReminders());
+        $this->assertSame(0, $trialLifecycle->sendDailyReminders());
+
+        $reminderNotif = $doctor->notifications()
+            ->where('data->type', 'trial_daily_reminder')
+            ->latest('created_at')
+            ->first();
+        $this->assertNotNull($reminderNotif);
+        $this->assertSame('/mobile/doctor-admin/subscription', $reminderNotif->data['action_url']);
+
+        // Day 7 (Dec 7): 1 reminder sent, clinic still active
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:00:00'));
+        $this->assertSame(1, $trialLifecycle->sendDailyReminders());
+        $this->assertSame(0, $trialLifecycle->suspendEndedTrials());
+        $this->assertSame('active', $clinic->fresh()->status);
+
+        // Day 8 (Dec 8, trial_ends_at == Dec 8 <= today): Trial auto-suspends!
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00'));
+        $this->assertSame(1, $trialLifecycle->suspendEndedTrials());
+
+        $clinic->refresh();
+        $this->assertSame('suspended', $clinic->status);
+        $this->assertNotNull($clinic->subscription_suspended_at);
+        $this->assertNotNull($clinic->trial_expired_at);
+        $this->assertFalse(\App\Support\ClinicSuspension::isStoppedByAdmin($clinic));
+
+        // Subscription screen remains accessible after trial expiry so doctor can pay
+        $this->actingAs($doctor, 'staff')
+            ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
+            ->get('/mobile/doctor-admin/subscription')
+            ->assertOk();
+    }
+
+    private function buildWebhookPayload(ClinicBilling $billing, int $amountCents): array
+    {
+        $object = [
+            'amount_cents' => $amountCents,
+            'created_at' => now()->toIso8601String(),
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => 'TRIAL-PLATFORM-TXN-'.$billing->id,
+            'integration_id' => self::INTEGRATION_ID,
+            'is_3d_secure' => 'true',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'true',
+            'is_voided' => 'false',
+            'order' => [
+                'id' => (string) (910000 + $billing->id),
+                'merchant_order_id' => "billing:{$billing->clinic_id}:{$billing->id}",
+            ],
+            'owner' => 1,
+            'pending' => 'false',
+            'source_data_pan' => '1111',
+            'source_data_sub_type' => 'Visa',
+            'source_data_type' => 'card',
+            'success' => 'true',
+        ];
+
+        $this->providerTransactions[$object['id']] = $object;
+
+        return ['obj' => $object, 'hmac' => $this->computeHmac($object)];
+    }
+
+    private function sendPlatformWebhook(array $payload)
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'inquiry-auth']),
+            'https://accept.paymob.com/api/acceptance/transactions/*' => fn () => Http::response($this->providerTransactions[$payload['obj']['id']]),
+        ]);
+
+        $signature = $payload['hmac'];
+        unset($payload['hmac']);
+
+        return $this->postJson('/api/v1/billing/paymob/webhook', $payload + ['hmac' => $signature]);
+    }
+
+    private function computeHmac(array $data): string
+    {
+        $fields = [
+            'amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction',
+            'id', 'integration_id', 'is_3d_secure', 'is_auth', 'is_capture', 'is_refunded',
+            'is_standalone_payment', 'is_voided',
+        ];
+        $canonical = '';
+        foreach ($fields as $field) {
+            $canonical .= (string) ($data[$field] ?? '');
+        }
+        $canonical .= (string) ($data['order']['id'] ?? '');
+        foreach (['owner', 'pending', 'source_data_pan', 'source_data_sub_type', 'source_data_type', 'success'] as $field) {
+            $canonical .= (string) ($data[$field] ?? '');
+        }
+
+        return hash_hmac('sha512', $canonical, self::HMAC_SECRET);
+    }
+}

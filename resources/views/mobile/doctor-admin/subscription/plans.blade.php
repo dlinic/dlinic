@@ -6,6 +6,9 @@
         $defaultMethod = $paymentMethods[0]['id'] ?? 'card';
         $afterCurrentStart = $data['suggested_renewal_start'] ?? now()->format('Y-m-d');
         $extraMonthlySum = (float) ($data['extra_monthly_sum'] ?? 0);
+        $isTrial = (bool) ($data['is_trial'] ?? false);
+        $isAwaitingKyc = (bool) ($data['is_awaiting_kyc'] ?? false);
+        $bundleableFeatures = collect($data['features'] ?? [])->filter(fn ($f) => ! empty($f['bundleable']))->values()->all();
     @endphp
 
     <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
@@ -124,10 +127,17 @@
 
             <!-- 🧩 القسم الثاني: المميزات الإضافية المستقلة (Add-ons) -->
             <section id="section-features" class="space-y-3 hidden">
-                <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-start gap-2 text-clinic-primary text-[10.5px] font-bold">
-                    <span class="material-symbols-outlined text-[17px] shrink-0 mt-0.5">info</span>
-                    <span>{{ __('يمكنك إضافة أي ميزة إضافية مباشرة على باقتك الحالية، وتُفعّل تلقائياً فور إتمام الدفع عبر Paymob.') }}</span>
-                </div>
+                @if ($isTrial || $isAwaitingKyc)
+                    <div class="bg-amber-500/10 rounded-2xl p-3 border border-amber-500/30 flex items-start gap-2 text-amber-700 dark:text-amber-300 text-[10.5px] font-bold">
+                        <span class="material-symbols-outlined text-[17px] shrink-0 mt-0.5">info</span>
+                        <span>{{ __('في الحساب التجريبي لا يمكن شراء ميزة إضافية لوحدها بدون باقة. اختر باقة من تبويب «الباقات المتاحة» ويمكنك تحديد أي ميزات إضافية معها في نفس الفاتورة.') }}</span>
+                    </div>
+                @else
+                    <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-start gap-2 text-clinic-primary text-[10.5px] font-bold">
+                        <span class="material-symbols-outlined text-[17px] shrink-0 mt-0.5">info</span>
+                        <span>{{ __('يمكنك إضافة أي ميزة إضافية مباشرة على باقتك الحالية، وتُفعّل تلقائياً فور إتمام الدفع عبر Paymob.') }}</span>
+                    </div>
+                @endif
 
                 @foreach ($data['features'] as $feat)
                     <div class="bg-clinic-card rounded-3xl p-4 border {{ $feat['is_enabled'] ? 'border-emerald-500/30' : 'border-clinic-border' }} shadow-2xs space-y-3">
@@ -214,7 +224,39 @@
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-clinic-text" />
                         </div>
 
+                        <!-- ميزات إضافية اختيارية مع الباقة (للحساب التجريبي أو الترقية) -->
+                        @if (count($bundleableFeatures) > 0)
+                            <div id="pkg-addons-wrapper" class="space-y-1.5">
+                                <label class="text-[10.5px] font-black text-clinic-text block">{{ __('مميزات إضافية مع الباقة (اختياري)') }}</label>
+                                <div class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                                    @foreach ($bundleableFeatures as $bf)
+                                        <label class="pkg-addon-item flex items-center justify-between gap-2 p-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer"
+                                               data-feature-id="{{ $bf['id'] }}">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <input type="checkbox" name="addon_feature_ids[]" value="{{ $bf['id'] }}"
+                                                       data-addon-price="{{ $bf['price'] }}"
+                                                       data-addon-one-time="{{ $bf['is_one_time'] ? '1' : '0' }}"
+                                                       data-on-change="recalculatePackageModal()"
+                                                       class="pkg-addon-checkbox w-4 h-4 accent-clinic-primary rounded shrink-0" />
+                                                <span class="text-[11px] font-bold text-clinic-text truncate">{{ $bf['name'] }}</span>
+                                            </div>
+                                            <span class="text-[10px] font-black font-mono text-clinic-primary shrink-0">
+                                                +{{ number_format($bf['price'], 0) }} {{ $bf['is_one_time'] ? __('ج.م مرة') : __('ج.م/ش') }}
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
                         <!-- توقيت التفعيل -->
+                        @if ($isTrial)
+                            <input type="hidden" name="activation_mode" value="immediate">
+                            <div class="bg-sky-500/10 border border-sky-500/25 rounded-2xl p-3 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 leading-relaxed flex items-start gap-2">
+                                <span class="material-symbols-outlined text-[17px] shrink-0 mt-0.5">verified_user</span>
+                                <span>{{ __('بعد إتمام الدفع وموافقة الإدارة على أوراق النقابة، يتحول حسابك فوراً لحساب فعلي (Live) وتبدأ مدة اشتراكك المدفوعة بالكامل من يوم الموافقة.') }}</span>
+                            </div>
+                        @else
                         <div class="space-y-2">
                             <label class="text-[10.5px] font-black text-clinic-text block">{{ __('توقيت تفعيل الباقة الجديدة') }}</label>
 
@@ -247,6 +289,7 @@
                                 </label>
                             </div>
                         </div>
+                        @endif
 
                         <!-- وسيلة الدفع -->
                         <div class="space-y-1.5">
@@ -366,8 +409,28 @@
                 document.getElementById('pkg-modal-title').textContent = {{ \Illuminate\Support\Js::from(__('الاشتراك في: ')) }} + (pkg.name || '');
                 document.getElementById('pkg-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('السعر الأساسي: ')) }} + currentPackagePrice.toFixed(2) + {{ \Illuminate\Support\Js::from(__(' ج.م / شهر')) }};
                 document.getElementById('pkg-months-input').value = 1;
-                document.querySelector('input[name="activation_mode"][value="after_current"]').checked = true;
-                document.getElementById('pkg-ack-checkbox').checked = false;
+
+                // Hide optional add-ons that are already included inside the chosen package
+                const includedIds = (pkg.features || []).map(function (f) { return parseInt(f.id, 10); });
+                let visibleAddons = 0;
+                document.querySelectorAll('.pkg-addon-item').forEach(function (item) {
+                    const fid = parseInt(item.getAttribute('data-feature-id') || '0', 10);
+                    const cb = item.querySelector('.pkg-addon-checkbox');
+                    if (cb) cb.checked = false;
+                    if (includedIds.indexOf(fid) !== -1) {
+                        item.classList.add('hidden');
+                    } else {
+                        item.classList.remove('hidden');
+                        visibleAddons++;
+                    }
+                });
+                const addonsWrap = document.getElementById('pkg-addons-wrapper');
+                if (addonsWrap) addonsWrap.classList.toggle('hidden', visibleAddons === 0);
+
+                const afterRadio = document.querySelector('input[name="activation_mode"][value="after_current"]');
+                if (afterRadio) afterRadio.checked = true;
+                const ackEl = document.getElementById('pkg-ack-checkbox');
+                if (ackEl) ackEl.checked = false;
                 toggleImmediateWarning();
                 recalculatePackageModal();
                 document.getElementById('package-checkout-modal').classList.remove('hidden');
@@ -394,14 +457,28 @@
                         : 'pkg-month-chip py-1.5 rounded-xl border text-[10.5px] font-black cursor-pointer bg-clinic-bg-subtle text-clinic-text border-clinic-border';
                 });
 
-                const total = ((currentPackagePrice + currentPackageExtraMonthly) * m).toFixed(2);
+                let bundledMonthly = 0;
+                let bundledOneTime = 0;
+                document.querySelectorAll('.pkg-addon-checkbox:checked').forEach(function (cb) {
+                    const price = parseFloat(cb.getAttribute('data-addon-price') || '0');
+                    const isOneTime = cb.getAttribute('data-addon-one-time') === '1';
+                    if (isOneTime) bundledOneTime += price;
+                    else bundledMonthly += price;
+                });
+
+                const total = (((currentPackagePrice + currentPackageExtraMonthly + bundledMonthly) * m) + bundledOneTime).toFixed(2);
                 document.getElementById('pkg-modal-total').textContent = total + {{ \Illuminate\Support\Js::from(__(' ج.م')) }};
             };
 
             window.toggleImmediateWarning = function () {
-                const isImmediate = document.getElementById('pkg-mode-immediate').checked;
+                const immediateEl = document.getElementById('pkg-mode-immediate');
                 const warnBox = document.getElementById('pkg-immediate-warning');
                 const ackBox = document.getElementById('pkg-ack-checkbox');
+                if (!immediateEl || !warnBox || !ackBox) {
+                    updatePackageSubmitState();
+                    return;
+                }
+                const isImmediate = immediateEl.checked;
                 if (isImmediate) {
                     warnBox.classList.remove('hidden');
                     ackBox.required = true;
@@ -414,9 +491,13 @@
             };
 
             window.updatePackageSubmitState = function () {
-                const isImmediate = document.getElementById('pkg-mode-immediate').checked;
-                const ackChecked = document.getElementById('pkg-ack-checkbox').checked;
-                document.getElementById('pkg-submit-btn').disabled = isImmediate && !ackChecked;
+                const immediateEl = document.getElementById('pkg-mode-immediate');
+                const ackEl = document.getElementById('pkg-ack-checkbox');
+                const submitBtn = document.getElementById('pkg-submit-btn');
+                if (!submitBtn) return;
+                const isImmediate = immediateEl ? immediateEl.checked : false;
+                const ackChecked = ackEl ? ackEl.checked : true;
+                submitBtn.disabled = isImmediate && !ackChecked;
             };
 
             window.openFeatureCheckoutModal = function (btn) {

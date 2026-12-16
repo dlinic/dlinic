@@ -188,10 +188,25 @@
 
                         <!-- Section 3: Package & Subscription Dates -->
                         <h4 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscription_info') }}</h4>
+                        <div class="row mb-3">
+                            <div class="col-md-6 form-group">
+                                <label for="account_type" class="control-label"><strong>{{ __('نوع الحساب بالمنصة') }} <span class="text-danger">*</span></strong></label>
+                                <select class="form-control @error('account_type') is-invalid @enderror" id="account_type" name="account_type">
+                                    <option value="live" {{ old('account_type', 'live') === 'live' ? 'selected' : '' }}>{{ __('حساب فعلي (Live — باقة وعقد)') }}</option>
+                                    <option value="trial" {{ old('account_type') === 'trial' ? 'selected' : '' }}>{{ __('حساب تجريبي مجاني (7 أيام — بدون فاتورة وبدون أوراق نقابة مبدئياً)') }}</option>
+                                </select>
+                                <small class="text-muted" id="trial-account-note" style="display: {{ old('account_type') === 'trial' ? 'block' : 'none' }};">
+                                    {{ __('في وضع التجربة: المدة 7 أيام تلقائياً، كل الميزات ظاهرة للعرض فقط، مخفية عن المرضى، ويُفعّل الحساب الفعلي بعد الدفع واعتماد الأوراق.') }}
+                                </small>
+                                @error('account_type')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                        </div>
                         <div class="row">
-                            <div class="col-md-3 form-group">
-                                <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger">*</span></strong></label>
-                                <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" required>
+                            <div class="col-md-3 form-group" id="package_id_wrapper">
+                                <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger" id="package_required_star">*</span></strong></label>
+                                <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" {{ old('account_type') === 'trial' ? '' : 'required' }}>
                                     <option value="">{{ __('clinics.select_package') }}</option>
                                     @foreach($packages as $package)
                                     <option value="{{ $package->id }}" {{ old('package_id') == $package->id ? 'selected' : '' }}>
@@ -224,8 +239,8 @@
                             </div>
 
                             <div class="col-md-2 form-group">
-                                <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}" required>
+                                <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger" id="ends_at_required_star">*</span></strong></label>
+                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}" {{ old('account_type') === 'trial' ? 'readonly' : 'required' }}>
                                 <small class="text-muted">{{ __('clinics.contract_end_note') }}</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -243,6 +258,59 @@
                                 @enderror
                             </div>
                         </div>
+
+                        <script nonce="{{ $cspNonce ?? '' }}">
+                            (function () {
+                                var accountType = document.getElementById('account_type');
+                                var packageEl = document.getElementById('package_id');
+                                var packageWrap = document.getElementById('package_id_wrapper');
+                                var packageStar = document.getElementById('package_required_star');
+                                var startsEl = document.getElementById('starts_at');
+                                var endsEl = document.getElementById('ends_at');
+                                var endsStar = document.getElementById('ends_at_required_star');
+                                var trialNote = document.getElementById('trial-account-note');
+                                if (!accountType) return;
+
+                                function addDays(dateStr, days) {
+                                    var parts = (dateStr || '').split('-');
+                                    if (parts.length !== 3) return '';
+                                    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                                    if (isNaN(d.getTime())) return '';
+                                    d.setDate(d.getDate() + days);
+                                    var y = d.getFullYear();
+                                    var m = String(d.getMonth() + 1).padStart(2, '0');
+                                    var day = String(d.getDate()).padStart(2, '0');
+                                    return y + '-' + m + '-' + day;
+                                }
+
+                                function syncTrialUi() {
+                                    var isTrial = accountType.value === 'trial';
+                                    if (trialNote) trialNote.style.display = isTrial ? 'block' : 'none';
+                                    if (packageEl) {
+                                        packageEl.required = !isTrial;
+                                        if (isTrial) packageEl.value = '';
+                                    }
+                                    if (packageWrap) packageWrap.style.opacity = isTrial ? '0.55' : '1';
+                                    if (packageStar) packageStar.style.display = isTrial ? 'none' : 'inline';
+                                    if (endsEl) {
+                                        endsEl.required = !isTrial;
+                                        endsEl.readOnly = isTrial;
+                                        if (isTrial && startsEl && startsEl.value) {
+                                            endsEl.value = addDays(startsEl.value, 7);
+                                        }
+                                    }
+                                    if (endsStar) endsStar.style.display = isTrial ? 'none' : 'inline';
+                                }
+
+                                accountType.addEventListener('change', syncTrialUi);
+                                if (startsEl) {
+                                    startsEl.addEventListener('change', function () {
+                                        if (accountType.value === 'trial') syncTrialUi();
+                                    });
+                                }
+                                syncTrialUi();
+                            })();
+                        </script>
 
                         <div class="tile-footer mt-4">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('clinics.save') }}</button>

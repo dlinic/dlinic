@@ -31,6 +31,16 @@ Route::post('/landing/contact', [\App\Http\Controllers\LandingController::class,
     ->middleware('throttle:3,5')
     ->name('landing.contact');
 
+// Self-service 7-day free trial clinic signup ("انضم لنا") with phone OTP verification
+Route::get('/join', [\App\Http\Controllers\LandingTrialSignupController::class, 'show'])
+    ->name('landing.join');
+Route::post('/join/send-otp', [\App\Http\Controllers\LandingTrialSignupController::class, 'sendOtp'])
+    ->middleware('throttle:20,15')
+    ->name('landing.join.send-otp');
+Route::post('/join', [\App\Http\Controllers\LandingTrialSignupController::class, 'store'])
+    ->middleware('throttle:20,15')
+    ->name('landing.join.store');
+
 // The platform's public legal pages (the store listings link here).
 // Browsers post Content-Security-Policy violations here (see SecurityHeaders).
 Route::post('/csp-report', \App\Http\Controllers\CspReportController::class)

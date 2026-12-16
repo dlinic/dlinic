@@ -153,7 +153,7 @@ class EnsureMobilePatientAccess
             $clinicId = is_numeric($requestedClinicId) ? (int) $requestedClinicId : 1;
 
             $devClinic = Clinic::find($clinicId);
-            if ($devClinic && $devClinic->status !== 'active') {
+            if ($devClinic && ($devClinic->status !== 'active' || $devClinic->isHiddenFromPatients())) {
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
                         'success' => false,
@@ -239,7 +239,7 @@ class EnsureMobilePatientAccess
         $clinicId = (int) $requestedClinicId;
 
         $targetClinic = Clinic::find($clinicId);
-        if ($targetClinic && $targetClinic->status !== 'active') {
+        if ($targetClinic && ($targetClinic->status !== 'active' || $targetClinic->isHiddenFromPatients())) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,

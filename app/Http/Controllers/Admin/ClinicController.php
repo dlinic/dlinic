@@ -38,6 +38,7 @@ class ClinicController extends Controller
         $clinics = $this->clinicService->getPaginated([
             'search'        => $request->search,
             'status'        => $request->status,
+            'account_type'  => $request->account_type,
             'specialty_id'  => $request->specialty_id,
             'package_id'    => $request->package_id,
             'app_type'      => $request->app_type,

@@ -22,11 +22,15 @@ class CheckExpiringSubscriptionsJob implements ShouldQueue
     public function handle(BillingService $billingService): void
     {
         $lifecycle = app(\Modules\Payment\Services\SubscriptionLifecycleService::class);
+        $trialLifecycle = app(\Modules\Payment\Services\TrialLifecycleService::class);
         // Package switches paid to start today take effect first.
         app(\Modules\Payment\Services\PlatformBillingActivationService::class)->applyDueScheduledSwitches();
-        // Paid since it was stopped: back on before anything else.
+        // Paid since it was stopped: back on before anything else (respecting awaiting_kyc_activation guard).
         $lifecycle->reactivateRenewed();
-        // Daily reminders while the subscription is ending (and the notice on its last day)...
+        // Daily trial reminders (Day 3 through Day 7) and auto-suspension of ended trials.
+        $trialLifecycle->suspendEndedTrials();
+        $trialLifecycle->sendDailyReminders();
+        // Daily reminders while the paid subscription is ending (and the notice on its last day)...
         $billingService->checkExpiringSubscriptions();
         // ...then the clinic stops on the day its paid subscription ends.
         $lifecycle->suspendExpired();

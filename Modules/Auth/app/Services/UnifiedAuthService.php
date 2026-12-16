@@ -599,7 +599,11 @@ class UnifiedAuthService
         }
 
         $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
+        $isSelfServiceRecoverable = $clinic
+            && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+
+        if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -635,7 +639,9 @@ class UnifiedAuthService
             );
         }
 
-        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved'
+            && ! $clinic->isTrial()
+            && ! $clinic->isAwaitingKycActivation()) {
             return $this->errorResponse('DOCTOR_KYC_REQUIRED', __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'), 'Doctor license verification is required.', 403);
         }
 
@@ -1367,7 +1373,11 @@ class UnifiedAuthService
             return $phoneError;
         }
         $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
+        $isSelfServiceRecoverable = $clinic
+            && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+
+        if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -1460,7 +1470,11 @@ class UnifiedAuthService
         }
         $otpCode = trim($otpCode);
         $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
+        $isSelfServiceRecoverable = $clinic
+            && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+
+        if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -1640,7 +1654,11 @@ class UnifiedAuthService
         }
         $otpCode = $otpCode ? trim($otpCode) : null;
         $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
+        $isSelfServiceRecoverable = $clinic
+            && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+
+        if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -1960,6 +1978,15 @@ class UnifiedAuthService
             );
         }
 
+        if ($clinic->isHiddenFromPatients()) {
+            return $this->errorResponse(
+                'CLINIC_UNAVAILABLE',
+                'هذه العيادة غير متاحة حالياً للمرضى.',
+                'This clinic is currently unavailable for patients.',
+                403
+            );
+        }
+
         $globalProfile = $isGlobal ? $user : PatientGlobalProfile::find($user->global_profile_id);
         if (! $globalProfile) {
             return $this->errorResponse(
@@ -2253,7 +2280,13 @@ class UnifiedAuthService
             );
         }
 
-        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+        $clinic = Clinic::find($staff->clinic_id);
+        $isSelfServiceRecoverable = $clinic
+            && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+
+        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved'
+            && (! $clinic || (! $clinic->isTrial() && ! $clinic->isAwaitingKycActivation()))) {
             return $this->errorResponse(
                 'DOCTOR_KYC_REQUIRED',
                 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.',
@@ -2262,8 +2295,7 @@ class UnifiedAuthService
             );
         }
 
-        $clinic = Clinic::find($staff->clinic_id);
-        if (! $clinic || $clinic->status !== 'active') {
+        if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -2462,7 +2494,7 @@ class UnifiedAuthService
         }
 
         $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
+        if (! $clinic || $clinic->status !== 'active' || $clinic->isHiddenFromPatients()) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -2590,7 +2622,7 @@ class UnifiedAuthService
     public function legacyVerifyOtp(string $phone, string $otpCode, int $clinicId): array
     {
         $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
+        if (! $clinic || $clinic->status !== 'active' || $clinic->isHiddenFromPatients()) {
             return $this->errorResponse(
                 'CLINIC_INACTIVE',
                 'العيادة المحددة غير موجودة أو معطلة حالياً.',

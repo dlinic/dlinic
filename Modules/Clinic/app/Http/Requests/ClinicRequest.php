@@ -34,7 +34,12 @@ class ClinicRequest extends FormRequest
         $clinic = $this->route('clinic');
         $clinicId = $clinic ? $clinic->id : null;
 
+        $isTrial = $this->isMethod('post')
+            && ($this->input('account_type') === 'trial' || $this->boolean('is_trial'));
+
         $rules = [
+            'account_type'    => ['nullable', 'string', 'in:live,trial'],
+            'is_trial'        => ['nullable', 'boolean'],
             'doctor_name'     => ['required', 'string', 'max:255'],
             'doctor_name_en'  => ['nullable', 'string', 'max:255'],
             'doctor_phone'    => ['required', 'string', 'max:20', Rule::unique(Clinic::class, 'doctor_phone')->ignore($clinicId)],
@@ -47,9 +52,9 @@ class ClinicRequest extends FormRequest
             'logo'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=100,min_height=100,max_width=3000,max_height=3000'],
             'primary_color'   => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
-            'status'          => ['required', 'in:active,suspended'],
+            'status'          => [$isTrial ? 'nullable' : 'required', 'in:active,suspended'],
             'starts_at'       => ['required', 'date'],
-            'ends_at'         => ['required', 'date', 'after_or_equal:starts_at'],
+            'ends_at'         => [$isTrial ? 'nullable' : 'required', 'date', 'after_or_equal:starts_at'],
             'medical_syndicate_number' => ['nullable', 'string', 'max:100'],
             'medical_license_number'   => ['nullable', 'string', 'max:100'],
             'syndicate_card'           => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
@@ -60,7 +65,7 @@ class ClinicRequest extends FormRequest
 
         if ($this->isMethod('post')) {
             $rules['app_type'] = ['required', 'string', 'in:white_label,workspace'];
-            $rules['package_id'] = ['required', Rule::exists(Package::class, 'id')];
+            $rules['package_id'] = [$isTrial ? 'nullable' : 'required', Rule::exists(Package::class, 'id')];
         }
 
         return $rules;

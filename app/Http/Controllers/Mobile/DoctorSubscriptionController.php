@@ -107,12 +107,20 @@ class DoctorSubscriptionController extends Controller
 
         try {
             if ($baseValidated['checkout_type'] === 'package') {
-                $packageValidated = $request->validate([
+                $isTrialClinic = $clinic->isTrial();
+                $packageRules = [
                     'package_id' => ['required', 'integer', 'min:1'],
                     'months_count' => ['required', 'integer', 'min:1', 'max:120'],
-                    'activation_mode' => ['required', 'in:after_current,immediate'],
-                    'acknowledge_no_refund' => ['required_if:activation_mode,immediate', 'accepted'],
-                ], [
+                    'addon_feature_ids' => ['nullable', 'array'],
+                    'addon_feature_ids.*' => ['integer', 'min:1'],
+                    'activation_mode' => [$isTrialClinic ? 'nullable' : 'required', 'in:after_current,immediate'],
+                ];
+
+                if (! $isTrialClinic) {
+                    $packageRules['acknowledge_no_refund'] = ['required_if:activation_mode,immediate', 'accepted'];
+                }
+
+                $packageValidated = $request->validate($packageRules, [
                     'package_id.required' => __('يرجى اختيار الباقة المطلوبة.'),
                     'months_count.required' => __('يرجى تحديد مدة الاشتراك بالشهور.'),
                     'months_count.min' => __('أقل مدة للاشتراك هي شهر واحد.'),
@@ -121,6 +129,10 @@ class DoctorSubscriptionController extends Controller
                     'acknowledge_no_refund.required_if' => __('يجب تأكيد إقرار عدم مسؤولية المنصة عن فرق السعر عند التفعيل الفوري.'),
                     'acknowledge_no_refund.accepted' => __('يجب تأكيد إقرار عدم مسؤولية المنصة عن فرق السعر عند التفعيل الفوري.'),
                 ]);
+
+                if ($isTrialClinic) {
+                    $packageValidated['activation_mode'] = 'immediate';
+                }
 
                 $result = $this->subscriptionService->initiatePackageSwitchCheckout(
                     $clinic,
@@ -152,6 +164,42 @@ class DoctorSubscriptionController extends Controller
         }
 
         return redirect()->away($result['redirect_url']);
+    }
+
+    /**
+     * Upload or re-upload doctor practice license & syndicate KYC documents from the subscription screen.
+     */
+    public function submitKyc(Request $request): RedirectResponse
+    {
+        [$clinic, $actor] = $this->resolveClinicAndActor($request);
+
+        $validated = $request->validate([
+            'medical_syndicate_number' => ['required', 'string', 'max:100'],
+            'medical_license_number' => ['required', 'string', 'max:100'],
+            'syndicate_card' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
+            'medical_license' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
+            'facility_license' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
+        ], [
+            'medical_syndicate_number.required' => __('يرجى إدخال رقم قيد النقابة.'),
+            'medical_license_number.required' => __('يرجى إدخال رقم ترخيص مزاولة المهنة.'),
+            'syndicate_card.mimes' => __('صيغة كارنيه النقابة يجب أن تكون صورة أو PDF.'),
+            'medical_license.mimes' => __('صيغة ترخيص مزاولة المهنة يجب أن تكون صورة أو PDF.'),
+            'facility_license.mimes' => __('صيغة ترخيص المنشأة يجب أن تكون صورة أو PDF.'),
+        ]);
+
+        try {
+            $this->subscriptionService->submitDoctorKyc($clinic, $validated, [
+                'syndicate_card' => $request->file('syndicate_card'),
+                'medical_license' => $request->file('medical_license'),
+                'facility_license' => $request->file('facility_license'),
+            ], $actor);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        }
+
+        return redirect()
+            ->route('mobile.doctor-admin.subscription')
+            ->with('success', __('تم رفع أوراق النقابة بنجاح وجارٍ مراجعتها من الإدارة. ستبدأ مدة اشتراكك المدفوعة من يوم الموافقة.'));
     }
 
     /**

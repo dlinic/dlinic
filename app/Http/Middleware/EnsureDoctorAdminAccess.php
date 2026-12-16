@@ -80,7 +80,15 @@ class EnsureDoctorAdminAccess
             }
 
             if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
-                abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+                $staffClinic = Clinic::find($targetClinicId);
+                $allowTrialOrPendingKycAccess = $staffClinic && (
+                    ($staffClinic->isTrial() && ! $staffClinic->isAwaitingKycActivation())
+                    || ($isSubscriptionRoute && ($staffClinic->isTrial() || $staffClinic->isAwaitingKycActivation()))
+                );
+
+                if (! $allowTrialOrPendingKycAccess) {
+                    abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+                }
             }
 
             $tokenAbilities = is_array($staff->currentAccessToken()?->abilities ?? null)
@@ -443,7 +451,15 @@ class EnsureDoctorAdminAccess
                             abort(403, __('تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.'));
                         }
                         if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
-                            abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+                            $staffClinic = Clinic::find((int) $staff->clinic_id);
+                            $allowTrialOrPendingKycAccess = $staffClinic && (
+                                ($staffClinic->isTrial() && ! $staffClinic->isAwaitingKycActivation())
+                                || ($isSubscriptionRoute && ($staffClinic->isTrial() || $staffClinic->isAwaitingKycActivation()))
+                            );
+
+                            if (! $allowTrialOrPendingKycAccess) {
+                                abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
+                            }
                         }
                         if ((bool) $staff->must_change_password) {
                             return redirect()->route('mobile.force-change-password', ['clinic_id' => $staff->clinic_id]);

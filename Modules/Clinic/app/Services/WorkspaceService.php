@@ -123,9 +123,9 @@ class WorkspaceService
             ]);
         }
 
-        if ($clinic->status !== 'active') {
+        if ($clinic->status !== 'active' || $clinic->isHiddenFromPatients()) {
             throw ValidationException::withMessages([
-                'token' => __('هذه العيادة متوقفة حاليًا ولا يمكن إضافتها كـ Workspace.'),
+                'token' => __('هذه العيادة غير متاحة حالياً للانضمام.'),
             ]);
         }
 
@@ -158,7 +158,12 @@ class WorkspaceService
 
         $clinics = Clinic::whereIn('id', $clinicIds)
             ->where('app_type', 'workspace')
-            ->where('status', 'active')
+            ->where(function ($q): void {
+                $q->where('status', 'active')
+                    ->orWhere('is_trial', true)
+                    ->orWhere('awaiting_kyc_activation', true);
+            })
+            ->whereNull('archived_at')
             ->select('id', 'name', 'name_en', 'logo', 'primary_color')
             ->get()
             ->keyBy('id');
@@ -217,6 +222,7 @@ class WorkspaceService
         if ($patient instanceof Patient && empty($patient->global_profile_id)) {
             $clinic = Clinic::whereKey($patient->clinic_id)
                 ->where('status', 'active')
+                ->visibleToPatients()
                 ->select('id', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
                 ->with(['specialty:id,name,name_en', 'branches:id,clinic_id,name,name_en,address,address_en,phone'])
                 ->first();
@@ -255,6 +261,7 @@ class WorkspaceService
         $clinics = Clinic::whereIn('id', $clinicIds)
             ->where('app_type', 'workspace')
             ->where('status', 'active')
+            ->visibleToPatients()
             ->select('id', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
             ->with(['specialty:id,name,name_en', 'branches:id,clinic_id,name,name_en,address,address_en,phone'])
             ->get()

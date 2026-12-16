@@ -209,10 +209,11 @@ class LandingPageService
 
             $clinicsPublic = collect();
             try {
-                if (Schema::connection((new \App\Models\Clinic())->getConnectionName())->hasTable('clinics')) {
-                    // STRICT WHITELIST: Only public clinic & doctor names. No emails, phones, IDs, or sensitive data.
+                if (\App\Support\TableCheck::exists('clinics', (new \App\Models\Clinic())->getConnectionName())) {
+                    // STRICT WHITELIST: Only public, patient-visible clinic & doctor names. No trial/awaiting-KYC clinics.
                     $clinicsPublic = \App\Models\Clinic::query()
                         ->where('status', 'active')
+                        ->visibleToPatients()
                         ->orderBy('name')
                         ->take(20)
                         ->get(['name', 'name_en', 'doctor_name', 'doctor_name_en']);
@@ -223,7 +224,7 @@ class LandingPageService
 
             $specialtiesPublic = collect();
             try {
-                if (Schema::connection((new \App\Models\Specialty())->getConnectionName())->hasTable('specialties')) {
+                if (\App\Support\TableCheck::exists('specialties', (new \App\Models\Specialty())->getConnectionName())) {
                     $specialtiesPublic = \App\Models\Specialty::query()
                         ->where('is_active', true)
                         ->orderBy('name')

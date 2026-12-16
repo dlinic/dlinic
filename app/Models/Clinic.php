@@ -52,7 +52,92 @@ class Clinic extends Model
         'subscription_suspended_at' => 'datetime',
         'write_frozen_at' => 'datetime',
         'deletion_manifest' => 'array',
+        'is_trial' => 'boolean',
+        'trial_started_at' => 'datetime',
+        'trial_ends_at' => 'datetime',
+        'trial_expired_at' => 'datetime',
+        'trial_converted_at' => 'datetime',
+        'awaiting_kyc_activation' => 'boolean',
+        'awaiting_kyc_billing_id' => 'integer',
     ];
+
+    public function isTrial(): bool
+    {
+        return (bool) ($this->is_trial ?? false);
+    }
+
+    public function isAwaitingKycActivation(): bool
+    {
+        return (bool) ($this->awaiting_kyc_activation ?? false);
+    }
+
+    public function isExpiredTrial(): bool
+    {
+        if (! $this->isTrial()) {
+            return false;
+        }
+
+        if ($this->trial_expired_at !== null) {
+            return true;
+        }
+
+        if ($this->trial_ends_at === null) {
+            return false;
+        }
+
+        return $this->trial_ends_at->copy()->startOfDay()->lte(now()->startOfDay());
+    }
+
+    public function isActiveTrial(): bool
+    {
+        return $this->isTrial()
+            && ! $this->isAwaitingKycActivation()
+            && $this->status === 'active'
+            && ! $this->isExpiredTrial();
+    }
+
+    public function trialDayNumber(): ?int
+    {
+        if (! $this->isTrial() || $this->trial_started_at === null) {
+            return null;
+        }
+
+        $start = $this->trial_started_at->copy()->startOfDay();
+        $today = now()->startOfDay();
+
+        return max(1, (int) $start->diffInDays($today, false) + 1);
+    }
+
+    public function trialDaysRemaining(): ?int
+    {
+        if (! $this->isTrial() || $this->trial_ends_at === null) {
+            return null;
+        }
+
+        $today = now()->startOfDay();
+        $end = $this->trial_ends_at->copy()->startOfDay();
+
+        return max(0, (int) $today->diffInDays($end, false));
+    }
+
+    /**
+     * Trial clinics and clinics awaiting KYC activation after payment are strictly hidden from patients.
+     */
+    public function isHiddenFromPatients(): bool
+    {
+        return $this->isTrial() || $this->isAwaitingKycActivation();
+    }
+
+    public function scopeVisibleToPatients($query)
+    {
+        return $query
+            ->where(function ($q): void {
+                $q->where('is_trial', false)->orWhereNull('is_trial');
+            })
+            ->where(function ($q): void {
+                $q->where('awaiting_kyc_activation', false)->orWhereNull('awaiting_kyc_activation');
+            });
+    }
 
     public function isArchived(): bool
     {
@@ -365,6 +450,11 @@ class Clinic extends Model
             return false;
         }
 
+        // Trial preview: show all active platform features without writing rows to clinic_features.
+        if ($this->isTrial() && ! $this->isAwaitingKycActivation()) {
+            return (bool) ($feature->is_active ?? true);
+        }
+
         $query = $this->clinicFeatures()
             ->where('feature_id', $feature->id)
             ->where('is_enabled', true);
@@ -395,6 +485,10 @@ class Clinic extends Model
     public function hasVideoConsultationsEnabled(): bool
     {
         try {
+            if ($this->isTrial() && ! $this->isAwaitingKycActivation()) {
+                return $this->hasFeature('video-consultations');
+            }
+
             // Models route to their own database (video settings and clinic features
             // live in the tenant one, the feature catalogue in the central one), so this
             // gives the same answer whether or not a clinic is set for the request.

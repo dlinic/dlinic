@@ -383,6 +383,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/subscription/renew/pay', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'initiateRenewalPay'])->name('doctor-admin.subscription.renew.pay');
         Route::get('/doctor-admin/subscription/plans', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'plans'])->name('doctor-admin.subscription.plans');
         Route::post('/doctor-admin/subscription/plans/checkout', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'initiatePlanOrFeaturePay'])->name('doctor-admin.subscription.plans.checkout');
+        Route::post('/doctor-admin/subscription/kyc', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'submitKyc'])->name('doctor-admin.subscription.kyc');
         Route::get('/doctor-admin/subscription/payment-return', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'paymentReturn'])->name('doctor-admin.subscription.payment-return');
         Route::get('/doctor-admin/subscription/invoices/{billing}', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'showInvoice'])->whereNumber('billing')->name('doctor-admin.subscription.invoice');
         Route::get('/doctor-admin/subscription/invoices/{billing}/pdf', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'invoicePdf'])->whereNumber('billing')->middleware('throttle:20,1')->name('doctor-admin.subscription.invoice.pdf');

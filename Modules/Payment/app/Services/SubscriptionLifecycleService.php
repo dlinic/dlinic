@@ -25,16 +25,34 @@ class SubscriptionLifecycleService
         private ActivityLogService $activityLogService,
     ) {}
 
-    /** The end date of the clinic's latest paid subscription, or null when it has none. */
+    /** The end date of the clinic's latest paid subscription (respecting effective_ends_at), or null when it has none. */
     public function latestPaidEnd(Clinic $clinic): ?Carbon
     {
-        $max = $this->tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => ClinicBilling::withoutGlobalScopes()
+        return $this->latestCoveredEnd($clinic, ['paid']);
+    }
+
+    /**
+     * Resolve the latest effective end date across subscription invoices matching the given statuses.
+     *
+     * @param  array<int, string>  $statuses
+     */
+    private function latestCoveredEnd(Clinic $clinic, array $statuses): ?Carbon
+    {
+        $billings = $this->tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => ClinicBilling::withoutGlobalScopes()
             ->subscriptions()
             ->where('clinic_id', $clinic->id)
-            ->where('payment_status', 'paid')
-            ->max('ends_at'));
+            ->whereIn('payment_status', $statuses)
+            ->get(['id', 'ends_at', 'activation_metadata']));
 
-        return $max ? Carbon::parse($max)->startOfDay() : null;
+        $latest = null;
+        foreach ($billings as $billing) {
+            $end = $billing->effectiveEndsAt();
+            if ($end && ($latest === null || $end->gt($latest))) {
+                $latest = $end;
+            }
+        }
+
+        return $latest;
     }
 
     /** Stop every active clinic whose latest paid subscription ends today or earlier. Returns how many. */
@@ -43,7 +61,13 @@ class SubscriptionLifecycleService
         $today = now()->startOfDay();
         $count = 0;
 
-        Clinic::query()->where('status', 'active')->whereNull('archived_at')->orderBy('id')
+        Clinic::query()
+            ->where('status', 'active')
+            ->whereNull('archived_at')
+            ->where(function ($q): void {
+                $q->where('is_trial', false)->orWhereNull('is_trial');
+            })
+            ->orderBy('id')
             ->chunkById(100, function ($clinics) use ($today, &$count): void {
                 foreach ($clinics as $clinic) {
                     try {
@@ -79,6 +103,21 @@ class SubscriptionLifecycleService
                 return false;
             }
 
+            // Item 1: Never auto-reactivate a clinic awaiting KYC approval (even via ClinicBilling::booted fallback).
+            if ($clinic->isAwaitingKycActivation()) {
+                return false;
+            }
+
+            if ($clinic->isTrial()) {
+                $doctorOwner = $this->tenantManager->runInDatabase(
+                    $clinic->getDatabaseName(),
+                    fn () => $clinic->doctorOwner()
+                );
+                if ($doctorOwner && $doctorOwner->kyc_status !== 'approved') {
+                    return false;
+                }
+            }
+
             $end = $this->latestPaidEnd($clinic);
             if ($end === null || $end->lte(now()->startOfDay())) {
                 return false;
@@ -110,20 +149,31 @@ class SubscriptionLifecycleService
 
         try {
             $clinic = Clinic::find($clinicId);
-            if (! $clinic || $clinic->status !== 'active' || $clinic->archived_at) {
+            if (! $clinic || $clinic->archived_at) {
                 return false;
             }
 
-            $coveredUntil = $this->tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => ClinicBilling::withoutGlobalScopes()
-                ->subscriptions()
-                ->where('clinic_id', $clinic->id)
-                ->whereIn('payment_status', ['paid', 'partially_refunded'])
-                ->max('ends_at'));
-            if ($coveredUntil && Carbon::parse($coveredUntil)->startOfDay()->gt(now()->startOfDay())) {
+            $coveredUntil = $this->latestCoveredEnd($clinic, ['paid', 'partially_refunded']);
+            if ($coveredUntil && $coveredUntil->gt(now()->startOfDay())) {
                 return false;
             }
 
-            $clinic->update(['status' => 'suspended', 'subscription_suspended_at' => now()]);
+            $updates = [];
+            if ($clinic->isAwaitingKycActivation()) {
+                $updates['awaiting_kyc_activation'] = false;
+                $updates['awaiting_kyc_billing_id'] = null;
+            }
+
+            if ($clinic->status === 'active') {
+                $updates['status'] = 'suspended';
+                $updates['subscription_suspended_at'] = now();
+            }
+
+            if ($updates === []) {
+                return false;
+            }
+
+            $clinic->update($updates);
             ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
             $this->log($clinic, 'subscription_refunded_suspension',
                 "تم إيقاف العيادة '{$clinic->name}' تلقائياً بعد استرداد قيمة اشتراكها بالكامل.");

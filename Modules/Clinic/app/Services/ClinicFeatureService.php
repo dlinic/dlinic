@@ -48,7 +48,7 @@ class ClinicFeatureService
 
         return (bool) Cache::remember($cacheKey, 600, function () use ($clinic): bool {
             return (bool) app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): bool {
-                if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_settings')) {
+                if (! \App\Support\TableCheck::exists('clinic_settings')) {
                     return false;
                 }
 
@@ -447,6 +447,21 @@ class ClinicFeatureService
 
                 try {
                     $activeFeatureIds = Feature::where('is_active', true)->pluck('id', 'id');
+                    // Item 6: Trial clinics preview all active platform features without rows in clinic_features.
+                    if ($clinic->isTrial() && ! $clinic->isAwaitingKycActivation()) {
+                        $configMap = [];
+                        foreach (Feature::where('is_active', true)->where('key', '!=', 'clinic-store')->get() as $feat) {
+                            $configMap[$feat->key] = [
+                                'enabled' => true,
+                                'name' => $feat->name,
+                                'name_en' => $feat->name_en,
+                                'price_type' => $feat->price_type,
+                            ];
+                        }
+
+                        return $configMap;
+                    }
+
                     $clinicFeatures = ClinicFeature::withoutGlobalScopes()
                         ->where('clinic_id', $clinic->id)
                         ->where('is_enabled', true)
@@ -576,11 +591,11 @@ class ClinicFeatureService
     }
 
     /**
-     * Finds an active clinic by ID or slug.
+     * Finds an active, patient-visible clinic by ID or slug.
      */
     public function findActiveClinic(?int $clinicId, ?string $slug = null): ?Clinic
     {
-        $query = Clinic::query()->where('status', 'active');
+        $query = Clinic::query()->where('status', 'active')->visibleToPatients();
 
         $clinic = null;
         if ($clinicId !== null) {
@@ -612,6 +627,7 @@ class ClinicFeatureService
         return Clinic::with('specialty')
             ->where('id', $clinicId)
             ->where('status', 'active')
+            ->visibleToPatients()
             ->first();
     }
 }

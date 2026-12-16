@@ -225,6 +225,14 @@ class DoctorKycService
 
             self::forgetStatsCache();
 
+            // If this doctor's clinic already paid while in trial and was waiting for KYC approval,
+            // activate the clinic to Live starting today (without mutating the paid invoice dates).
+            $clinic = $doctor->clinic_id ? Clinic::query()->find((int) $doctor->clinic_id) : null;
+            if ($clinic && $clinic->isAwaitingKycActivation()) {
+                app(\Modules\Payment\Services\PlatformBillingActivationService::class)
+                    ->activateAwaitingKycClinic($clinic, $adminId);
+            }
+
             return $doctor;
         });
     }
@@ -242,12 +250,15 @@ class DoctorKycService
                 'is_active' => (bool) $doctor->is_active,
             ];
 
+            $clinic = $doctor->clinic_id ? Clinic::query()->find((int) $doctor->clinic_id) : null;
+            $keepDoctorSignInForReupload = $clinic && ($clinic->isAwaitingKycActivation() || $clinic->isTrial());
+
             $doctor->update([
                 'kyc_status' => 'rejected',
                 'kyc_notes' => $reason,
                 'kyc_verified_at' => now(),
                 'kyc_verified_by' => $adminId,
-                'is_active' => false,
+                'is_active' => $keepDoctorSignInForReupload,
             ]);
 
             $this->activityLog()->log(
@@ -266,11 +277,28 @@ class DoctorKycService
                 oldValues: $oldValues,
                 newValues: [
                     'kyc_status' => 'rejected',
-                    'is_active' => false,
+                    'is_active' => $keepDoctorSignInForReupload,
                 ]
             );
 
             self::forgetStatsCache();
+
+            if ($clinic && $clinic->isAwaitingKycActivation()) {
+                try {
+                    app(\Modules\Payment\Services\DoctorSubscriptionNotificationService::class)->dispatchDoctorChannels(
+                        clinic: $clinic,
+                        doctorOwner: $doctor,
+                        notificationType: 'trial_kyc_rejected',
+                        title: __('يلزم إعادة رفع أوراق النقابة لتفعيل عيادتك'),
+                        message: __('لم يتم اعتماد أوراق النقابة لسبب: :reason. يرجى مراجعة السبب وإعادة رفع الأوراق من شاشة باقتي والاشتراك بالمنصة.', ['reason' => $reason]),
+                        actionUrl: '/mobile/doctor-admin/subscription',
+                        actionLabel: __('إعادة رفع الأوراق'),
+                        icon: 'gpp_bad',
+                        color: 'rose'
+                    );
+                } catch (\Throwable) {
+                }
+            }
 
             return $doctor;
         });

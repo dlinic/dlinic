@@ -41,7 +41,157 @@
                 </div>
             @endif
 
-            <!-- 🌟 1. كارت الباقة الحالية والزرارين الأساسيين -->
+            <!-- 🌟 1. كارت الباقة الحالية / وضع التجربة / انتظار اعتماد الأوراق -->
+            @php
+                $isTrial = (bool) ($data['is_trial'] ?? false);
+                $isAwaitingKyc = (bool) ($data['is_awaiting_kyc'] ?? false);
+                $isExpiredTrial = (bool) ($data['is_expired_trial'] ?? false);
+                $trialDaysRemaining = $data['trial_days_remaining'] ?? 0;
+                $doctorKycStatus = $data['doctor_kyc_status'] ?? 'pending';
+            @endphp
+
+            @if ($isAwaitingKyc)
+                <section class="bg-gradient-to-br from-amber-500/10 via-clinic-card to-clinic-card rounded-3xl p-4 border border-amber-500/35 shadow-xs space-y-4">
+                    <div class="flex items-start justify-between gap-2.5 border-b border-clinic-border/60 pb-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0">
+                                <span class="material-symbols-outlined text-[24px]">verified_user</span>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="text-[10px] text-amber-700 dark:text-amber-300 font-black block">{{ __('تم استلام الدفع بنجاح') }}</span>
+                                <h2 class="text-sm font-black text-clinic-text">{{ __('بانتظار مراجعة واعتماد أوراق النقابة') }}</h2>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-black shrink-0">
+                            {{ $doctorKycStatus === 'rejected' ? __('مطلوب إعادة رفع') : __('قيد المراجعة') }}
+                        </span>
+                    </div>
+
+                    <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-3 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold leading-relaxed flex items-start gap-2">
+                        <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">event_available</span>
+                        <span>{{ __('اطمئن: مدة اشتراكك المدفوعة بالكامل ستبدأ من يوم موافقة الإدارة على أوراق النقابة ولن تخسر أي يوم أثناء المراجعة.') }}</span>
+                    </div>
+
+                    @if ($doctorKycStatus === 'rejected' && ! empty($data['doctor_kyc_notes']))
+                        <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-700 dark:text-rose-300 text-[11px] font-bold leading-relaxed flex items-start gap-2">
+                            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">error</span>
+                            <div>
+                                <span class="block font-black">{{ __('سبب رفض الأوراق السابقة:') }}</span>
+                                <span>{{ $data['doctor_kyc_notes'] }}</span>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if ($errors->any())
+                        <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1">
+                            @foreach ($errors->all() as $err)
+                                <div class="flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined text-[15px]">error</span>
+                                    <span>{{ $err }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <!-- فورم رفع أوراق النقابة (KYC) -->
+                    <form action="{{ route('mobile.doctor-admin.subscription.kyc') }}" method="POST" enctype="multipart/form-data" class="space-y-3 pt-1">
+                        @csrf
+                        <h3 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px] text-clinic-primary">upload_file</span>
+                            <span>{{ __('رفع / تحديث أوراق النقابة والترخيص') }}</span>
+                        </h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="space-y-1">
+                                <label class="text-[10.5px] font-black text-clinic-muted block">{{ __('رقم قيد النقابة *') }}</label>
+                                <input type="text" name="medical_syndicate_number" required
+                                       value="{{ old('medical_syndicate_number', $data['doctor_syndicate_number'] ?? '') }}"
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text" />
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10.5px] font-black text-clinic-muted block">{{ __('رقم ترخيص مزاولة المهنة *') }}</label>
+                                <input type="text" name="medical_license_number" required
+                                       value="{{ old('medical_license_number', $data['doctor_license_number'] ?? '') }}"
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text" />
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="space-y-1">
+                                <label class="text-[10.5px] font-black text-clinic-muted block">
+                                    {{ __('صورة كارنيه النقابة') }} {{ ($data['has_syndicate_card'] ?? false) ? __('(مرفق حالياً — يمكنك تحديثه)') : '*' }}
+                                </label>
+                                <input type="file" name="syndicate_card" accept="image/*,.pdf" {{ ($data['has_syndicate_card'] ?? false) ? '' : 'required' }}
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-[11px] text-clinic-text" />
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10.5px] font-black text-clinic-muted block">
+                                    {{ __('صورة ترخيص مزاولة المهنة') }} {{ ($data['has_medical_license'] ?? false) ? __('(مرفق حالياً — يمكنك تحديثه)') : '*' }}
+                                </label>
+                                <input type="file" name="medical_license" accept="image/*,.pdf" {{ ($data['has_medical_license'] ?? false) ? '' : 'required' }}
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-[11px] text-clinic-text" />
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10.5px] font-black text-clinic-muted block">
+                                    {{ __('صورة ترخيص المنشأة (اختياري)') }} {{ ($data['has_facility_license'] ?? false) ? __('(مرفق حالياً)') : '' }}
+                                </label>
+                                <input type="file" name="facility_license" accept="image/*,.pdf"
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-[11px] text-clinic-text" />
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                            <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+                            <span>{{ __('إرسال الأوراق للمراجعة والاعتماد') }}</span>
+                        </button>
+                    </form>
+                </section>
+            @elseif ($isTrial)
+                <section class="bg-gradient-to-br from-sky-500/10 via-clinic-card to-clinic-primary/5 rounded-3xl p-4 border border-sky-500/30 shadow-xs space-y-4">
+                    <div class="flex items-start justify-between gap-2.5 border-b border-clinic-border/60 pb-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/25 shrink-0">
+                                <span class="material-symbols-outlined text-[24px]">science</span>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="text-[10px] text-clinic-muted font-bold block">{{ __('حالة حسابك بالمنصة') }}</span>
+                                <h2 class="text-sm font-black text-clinic-text">{{ __('حساب تجريبي مجاني (7 أيام)') }}</h2>
+                            </div>
+                        </div>
+                        @if ($isExpiredTrial)
+                            <span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[10px] font-black shrink-0">
+                                {{ __('انتهت التجربة') }}
+                            </span>
+                        @else
+                            <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-[10px] font-black shrink-0">
+                                {{ __('متبقي :days يوم', ['days' => $trialDaysRemaining]) }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <p class="text-[11.5px] font-semibold text-clinic-muted leading-relaxed">
+                        {{ __('أثناء فترة التجربة يمكنك استعراض كل شاشات ومميزات المنصة وتجهيز فرعك ومواعيدك وخدماتك. لتفعيل الحجوزات والدفع والعمل الفعلي (Live)، اختر باقتك الآن (ويمكنك إضافة مميزات إضافية معها).') }}
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/70">
+                            <span class="text-[9.5px] text-clinic-muted font-bold block">{{ __('بداية التجربة') }}</span>
+                            <span class="text-xs font-black font-mono text-clinic-text">{{ $data['starts_at'] ? $data['starts_at']->format('Y-m-d') : '-' }}</span>
+                        </div>
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/70">
+                            <span class="text-[9.5px] text-clinic-muted font-bold block">{{ __('نهاية التجربة') }}</span>
+                            <span class="text-xs font-black font-mono {{ $isExpiredTrial ? 'text-rose-500' : 'text-sky-600 dark:text-sky-400' }}">{{ $data['ends_at'] ? $data['ends_at']->format('Y-m-d') : '-' }}</span>
+                        </div>
+                    </div>
+
+                    <a href="{{ route('mobile.doctor-admin.subscription.plans') }}"
+                       class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-sm hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">workspace_premium</span>
+                        <span>{{ __('اختر باقتك واشترك الآن') }}</span>
+                    </a>
+                </section>
+            @else
             <section class="bg-gradient-to-br from-clinic-card via-clinic-card to-clinic-primary/5 rounded-3xl p-4 border border-clinic-border shadow-xs space-y-4 relative overflow-hidden">
                 @php
                     $daysRemaining = $data['days_remaining'];
@@ -160,6 +310,7 @@
                     </a>
                 </div>
             </section>
+            @endif
 
             <!-- 📋 2. سجل فواتير اشتراك العيادة -->
             <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">

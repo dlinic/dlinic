@@ -100,10 +100,12 @@ class EnsureClinicIsActive
             return true;
         }
 
-        // Signing in and out, and the platform billing return page, stay open so the clinic
+        // Signing in and out, device tokens, and the platform billing return page stay open so the clinic
         // can be reached and its subscription renewed.
         if ($request->is('api/v1/auth/*') || $request->is('api/staff/*') || $request->is('api/patient/*')
-            || $request->is('api/v1/billing/*') || $request->is('api/health')) {
+            || $request->is('api/v1/billing/*') || $request->is('api/health')
+            || $request->is('api/v1/notifications/device-token*')
+            || $request->is('mobile/device-token*')) {
             return true;
         }
 

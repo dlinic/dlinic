@@ -33,7 +33,13 @@ class PlatformBillingActivationService
             $billing = ClinicBilling::withoutGlobalScopes()->whereKey($event->clinic_billing_id)->where('clinic_id', $clinicId)->first();
             $central = (new Clinic)->getConnectionName();
 
-            $applied = DB::connection($central)->transaction(function () use ($event, $clinicId, $billing): bool {
+            $clinicSnapshot = Clinic::query()->whereKey($clinicId)->first();
+            $doctorOwner = $clinicSnapshot ? $clinicSnapshot->doctorOwner() : null;
+            $isDoctorKycApproved = $doctorOwner ? ($doctorOwner->kyc_status === 'approved') : true;
+
+            $awaitingKycApproval = false;
+
+            $applied = DB::connection($central)->transaction(function () use ($event, $clinicId, $billing, $isDoctorKycApproved, &$awaitingKycApproval): bool {
                 $clinic = Clinic::query()->whereKey($clinicId)->lockForUpdate()->firstOrFail();
                 $receipt = PlatformBillingActivationReceipt::where('clinic_id', $clinicId)
                     ->where('clinic_billing_id', $event->clinic_billing_id)->first();
@@ -57,21 +63,55 @@ class PlatformBillingActivationService
                     if (! $billing->isAddon() && ! $billing->feature_id && $billing->ends_at) {
                         $metadata = is_array($billing->activation_metadata ?? null) ? $billing->activation_metadata : [];
                         $reasonText = (string) ($billing->collection_reason ?? '');
-                        $isImmediate = ($billing->activation_mode === 'immediate')
-                            || (($metadata['activation_mode'] ?? null) === 'immediate')
-                            || str_contains($reasonText, 'mode:immediate');
+                        $isTrialConversion = $clinic->isTrial()
+                            || $clinic->isAwaitingKycActivation()
+                            || (bool) ($metadata['trial_conversion'] ?? false);
 
-                        $endsAt = $isImmediate
-                            ? $event->activation_ends_at
-                            : ($clinic->ends_at && $clinic->ends_at->gt($event->activation_ends_at)
-                                ? $clinic->ends_at
-                                : $event->activation_ends_at);
-                        // A paid renewal brings the clinic back, except one the admin stopped by hand.
-                        $clinic->update(\App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
-                            ? ['ends_at' => $endsAt]
-                            : ['ends_at' => $endsAt, 'status' => 'active', 'subscription_suspended_at' => null]);
+                        // Item 1 & 2: A trial clinic whose doctor KYC is not yet approved stays suspended
+                        // with awaiting_kyc_activation = true (never activated until Super Admin approves KYC).
+                        if ($isTrialConversion && ! $isDoctorKycApproved) {
+                            $awaitingKycApproval = true;
+                            $clinic->update([
+                                'status' => 'suspended',
+                                'subscription_suspended_at' => $clinic->subscription_suspended_at ?? now(),
+                                'awaiting_kyc_activation' => true,
+                                'awaiting_kyc_billing_id' => $billing->id,
+                            ]);
+                            $outcome = 'awaiting_kyc';
+                        } else {
+                            $isImmediate = $isTrialConversion
+                                || ($billing->activation_mode === 'immediate')
+                                || (($metadata['activation_mode'] ?? null) === 'immediate')
+                                || str_contains($reasonText, 'mode:immediate');
+
+                            $endsAt = $isImmediate
+                                ? $event->activation_ends_at
+                                : ($clinic->ends_at && $clinic->ends_at->gt($event->activation_ends_at)
+                                    ? $clinic->ends_at
+                                    : $event->activation_ends_at);
+
+                            $updateData = \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
+                                ? ['ends_at' => $endsAt]
+                                : ['ends_at' => $endsAt, 'status' => 'active', 'subscription_suspended_at' => null];
+
+                            if ($isTrialConversion) {
+                                $updateData['is_trial'] = false;
+                                $updateData['trial_converted_at'] = $clinic->trial_converted_at ?? now();
+                                $updateData['trial_expired_at'] = null;
+                                $updateData['awaiting_kyc_activation'] = false;
+                                $updateData['awaiting_kyc_billing_id'] = null;
+                                if ($billing->starts_at) {
+                                    $updateData['starts_at'] = $billing->starts_at->toDateString();
+                                }
+                            }
+
+                            // A paid renewal brings the clinic back, except one the admin stopped by hand.
+                            $clinic->update($updateData);
+                            $outcome = 'activated';
+                        }
+                    } else {
+                        $outcome = 'activated';
                     }
-                    $outcome = 'activated';
                 }
 
                 PlatformBillingActivationReceipt::create([
@@ -85,7 +125,11 @@ class PlatformBillingActivationService
             if ($applied) {
                 $clinic = Clinic::query()->whereKey($clinicId)->first();
                 if ($clinic && $billing && $billing->payment_status !== 'refunded' && ! $clinic->isArchived()) {
-                    $this->applyTenantEntitlements($clinic, $billing);
+                    if ($awaitingKycApproval || $clinic->isAwaitingKycActivation()) {
+                        $this->markBillingAwaitingKyc($clinic, $billing);
+                    } else {
+                        $this->applyTenantEntitlements($clinic, $billing);
+                    }
                 }
 
                 // If this acknowledgment fails, the central receipt prevents replay
@@ -94,7 +138,12 @@ class PlatformBillingActivationService
 
                 if ($clinic && $billing && $billing->payment_status !== 'refunded') {
                     try {
-                        app(DoctorSubscriptionNotificationService::class)->notifyPaymentSuccess($clinic, $billing);
+                        $notifier = app(DoctorSubscriptionNotificationService::class);
+                        if ($awaitingKycApproval || $clinic->isAwaitingKycActivation()) {
+                            $notifier->notifyPaymentAwaitingKyc($clinic, $billing);
+                        } else {
+                            $notifier->notifyPaymentSuccess($clinic, $billing);
+                        }
                     } catch (\Throwable $e) {
                         Log::warning('[PlatformBillingActivation] Notification dispatch failed after payment settlement.', [
                             'clinic_id' => $clinicId,
@@ -168,7 +217,13 @@ class PlatformBillingActivationService
                         $billing
                     );
                 } elseif ($package) {
-                    $this->switchToPackageFeatures($clinic, $package);
+                    $bundledAddonIds = array_values(array_filter(array_map(
+                        static fn ($id): int => (int) $id,
+                        is_array($billing->activation_metadata['addon_feature_ids'] ?? null)
+                            ? $billing->activation_metadata['addon_feature_ids']
+                            : []
+                    )));
+                    $this->switchToPackageFeatures($clinic, $package, $bundledAddonIds);
                     $activated = true;
                 }
 
@@ -215,12 +270,166 @@ class PlatformBillingActivationService
         }
     }
 
+    /**
+     * Record that a trial conversion invoice was paid and is now waiting for Super Admin KYC approval.
+     * Invoice dates remain untouched; clinic features remain preview-only until KYC approval.
+     */
+    private function markBillingAwaitingKyc(Clinic $clinic, ClinicBilling $billing): void
+    {
+        $tenantConn = (new ClinicFeature)->getConnectionName();
+        DB::connection($tenantConn)->transaction(function () use ($clinic, $billing): void {
+            $meta = is_array($billing->activation_metadata) ? $billing->activation_metadata : [];
+            $meta['awaiting_kyc_approval'] = true;
+
+            $updates = ['activation_metadata' => $meta];
+            if (! $billing->collected_at) {
+                $updates['collected_at'] = now();
+            }
+            $billing->update($updates);
+
+            app(ActivityLogService::class)->log(
+                $clinic->id,
+                'self_service_paid_awaiting_kyc',
+                "تم سداد الفاتورة #{$billing->id} بنجاح، والعيادة في انتظار مراجعة واعتماد أوراق النقابة لتفعيل الاشتراك الفعلي.",
+                $billing
+            );
+        });
+
+        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+    }
+
+    /**
+     * Activate a clinic that already paid while in trial and has now passed Super Admin KYC approval.
+     *
+     * Item 3: Invoice starts_at/ends_at are NOT mutated; instead, the clinic starts today for the full
+     * paid months_count, and activated_on + effective_ends_at are stamped into activation_metadata.
+     */
+    public function activateAwaitingKycClinic(Clinic $clinic, ?int $approvedByAdminId = null): ?ClinicBilling
+    {
+        $freshClinic = Clinic::query()->whereKey($clinic->id)->first();
+        if (! $freshClinic || ! $freshClinic->isAwaitingKycActivation() || $freshClinic->isArchived()) {
+            return null;
+        }
+
+        return $this->tenantManager->runForRequiredClinic((int) $freshClinic->id, function () use ($freshClinic, $approvedByAdminId): ?ClinicBilling {
+            $billingQuery = ClinicBilling::withoutGlobalScopes()
+                ->subscriptions()
+                ->where('clinic_id', $freshClinic->id)
+                ->where('payment_status', 'paid');
+
+            $billing = $freshClinic->awaiting_kyc_billing_id
+                ? (clone $billingQuery)->whereKey($freshClinic->awaiting_kyc_billing_id)->first()
+                : null;
+
+            if (! $billing) {
+                $billing = $billingQuery->orderByDesc('id')->first();
+            }
+
+            if (! $billing) {
+                return null;
+            }
+
+            $monthsCount = max(1, (int) ($billing->months_count ?: 1));
+            $activatedOn = now()->startOfDay();
+            $effectiveEndsAt = $activatedOn->copy()->addMonths($monthsCount);
+
+            $meta = is_array($billing->activation_metadata) ? $billing->activation_metadata : [];
+            $bundledAddonIds = array_values(array_filter(array_map(
+                static fn ($id): int => (int) $id,
+                is_array($meta['addon_feature_ids'] ?? null) ? $meta['addon_feature_ids'] : []
+            )));
+
+            $package = $billing->package_id
+                ? Package::with('features:id,name,price')->find($billing->package_id)
+                : null;
+
+            $tenantConn = (new ClinicFeature)->getConnectionName();
+            DB::connection($tenantConn)->transaction(function () use (
+                $freshClinic,
+                $billing,
+                $package,
+                $bundledAddonIds,
+                $meta,
+                $activatedOn,
+                $effectiveEndsAt,
+                $approvedByAdminId
+            ): void {
+                if ($package) {
+                    $this->switchToPackageFeatures($freshClinic, $package, $bundledAddonIds);
+                }
+
+                unset($meta['awaiting_kyc_approval'], $meta['package_switch_pending']);
+                $meta['activated_on'] = $activatedOn->toDateString();
+                $meta['effective_ends_at'] = $effectiveEndsAt->toDateString();
+                $meta['kyc_approved_at'] = now()->toIso8601String();
+                if ($approvedByAdminId) {
+                    $meta['kyc_approved_by'] = $approvedByAdminId;
+                }
+
+                // Keep billing starts_at & ends_at immutable; only record effective dates in metadata.
+                $updates = ['activation_metadata' => $meta];
+                if (! $billing->collected_at) {
+                    $updates['collected_at'] = now();
+                }
+                $billing->update($updates);
+
+                app(ActivityLogService::class)->log(
+                    $freshClinic->id,
+                    'trial_kyc_approved_activated',
+                    "تم اعتماد أوراق النقابة وتحويل العيادة '{$freshClinic->name}' إلى حساب فعلي (Live) من {$activatedOn->toDateString()} حتى {$effectiveEndsAt->toDateString()} (الفاتورة #{$billing->id}).",
+                    $billing
+                );
+            });
+
+            $central = (new Clinic)->getConnectionName();
+            DB::connection($central)->transaction(function () use ($freshClinic, $activatedOn, $effectiveEndsAt): void {
+                $lockedClinic = Clinic::query()->whereKey($freshClinic->id)->lockForUpdate()->firstOrFail();
+                $lockedClinic->update([
+                    'is_trial' => false,
+                    'trial_converted_at' => $lockedClinic->trial_converted_at ?? now(),
+                    'trial_expired_at' => null,
+                    'awaiting_kyc_activation' => false,
+                    'awaiting_kyc_billing_id' => null,
+                    'starts_at' => $activatedOn->toDateString(),
+                    'ends_at' => $effectiveEndsAt->toDateString(),
+                    'status' => 'active',
+                    'subscription_suspended_at' => null,
+                ]);
+            });
+
+            ClinicFeatureService::forgetClinicCaches((int) $freshClinic->id, $freshClinic->slug);
+            \Modules\Clinic\Services\ClinicService::forgetDropdownCaches();
+
+            $updatedClinic = Clinic::query()->whereKey($freshClinic->id)->first();
+            if ($updatedClinic) {
+                try {
+                    app(DoctorSubscriptionNotificationService::class)->notifyKycApprovedAndActivated(
+                        $updatedClinic,
+                        $billing->fresh() ?? $billing,
+                        $activatedOn,
+                        $effectiveEndsAt
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('[PlatformBillingActivation] Failed sending post-KYC activation notice.', [
+                        'clinic_id' => $freshClinic->id,
+                        'billing_id' => $billing->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            return $billing->fresh();
+        });
+    }
+
     /** Retry pending events independently; one clinic/event cannot suppress the rest. */
     /**
      * The clinic's features follow its package: the package's features are on, and any other
      * feature stops, unless the clinic still pays for it separately as an add-on.
+     *
+     * @param  array<int, int>  $bundledAddonFeatureIds
      */
-    private function switchToPackageFeatures(Clinic $clinic, Package $package): void
+    private function switchToPackageFeatures(Clinic $clinic, Package $package, array $bundledAddonFeatureIds = []): void
     {
         $now = now();
         $packageFeatureIds = [];
@@ -238,6 +447,27 @@ class PlatformBillingActivationService
             $cf->save();
         }
 
+        $bundledAddonFeatureIds = array_values(array_unique(array_filter(array_map('intval', $bundledAddonFeatureIds))));
+        if ($bundledAddonFeatureIds !== []) {
+            $bundledFeatures = Feature::query()
+                ->whereIn('id', $bundledAddonFeatureIds)
+                ->where('is_active', true)
+                ->get(['id', 'price']);
+
+            foreach ($bundledFeatures as $addonFeature) {
+                $cf = ClinicFeature::withoutGlobalScopes()->firstOrNew([
+                    'clinic_id' => $clinic->id,
+                    'feature_id' => $addonFeature->id,
+                ]);
+                $cf->is_enabled = true;
+                $cf->is_active = true;
+                $cf->price = $addonFeature->price;
+                $cf->enabled_at = $cf->enabled_at ?? $now;
+                $cf->disabled_at = null;
+                $cf->save();
+            }
+        }
+
         $paidAddonFeatureIds = ClinicBilling::withoutGlobalScopes()
             ->where('clinic_id', $clinic->id)
             ->whereNotNull('feature_id')
@@ -245,10 +475,12 @@ class PlatformBillingActivationService
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhereDate('ends_at', '>', $now->toDateString()))
             ->pluck('feature_id')->map(fn ($id) => (int) $id)->all();
 
+        $allowedIds = array_values(array_unique(array_merge($packageFeatureIds, $bundledAddonFeatureIds, $paidAddonFeatureIds)));
+
         ClinicFeature::withoutGlobalScopes()
             ->where('clinic_id', $clinic->id)
             ->where('is_enabled', true)
-            ->whereNotIn('feature_id', array_merge($packageFeatureIds, $paidAddonFeatureIds))
+            ->whereNotIn('feature_id', $allowedIds ?: [0])
             ->get()
             ->each(function (ClinicFeature $cf) use ($now): void {
                 $cf->is_enabled = false;

@@ -19,7 +19,17 @@
 
         <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
             <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border shadow-xs text-center space-y-4">
-                @if ($isPaid)
+                @if ($isPaid && $clinic->isAwaitingKycActivation())
+                    <div class="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-500 border border-amber-500/25 flex items-center justify-center mx-auto">
+                        <span class="material-symbols-outlined text-[36px]">verified_user</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h2 class="text-base font-black text-clinic-text">{{ __('تم استلام الدفع وبانتظار اعتماد أوراق النقابة') }}</h2>
+                        <p class="text-xs text-clinic-muted font-medium leading-relaxed">
+                            {{ __('تم سداد الفاتورة') }} <strong class="font-mono text-clinic-primary">{{ $invNumber }}</strong> {{ __('بنجاح. يرجى التأكد من رفع أوراق النقابة من شاشة الاشتراك، وستبدأ مدة اشتراكك بالكامل من يوم موافقة الإدارة.') }}
+                        </p>
+                    </div>
+                @elseif ($isPaid)
                     <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center justify-center mx-auto">
                         <span class="material-symbols-outlined text-[36px]">check_circle</span>
                     </div>

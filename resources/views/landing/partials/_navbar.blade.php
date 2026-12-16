@@ -52,6 +52,12 @@
                 <span>{{ $isAr ? 'EN' : 'عربي' }}</span>
             </a>
 
+            <a href="{{ route('landing.join') }}"
+               class="hidden sm:inline-flex items-center gap-1.5 px-4 h-10 rounded-xl lp-card border border-[var(--lp-primary)]/40 text-sm font-extrabold lp-text-primary hover:border-[var(--lp-primary)] transition">
+                <span class="material-symbols-outlined text-[18px]">person_add</span>
+                <span>{{ $isAr ? 'انضم لنا' : 'Join Us' }}</span>
+            </a>
+
             <a href="#download"
                class="hidden sm:inline-flex items-center gap-2 px-5 h-10 rounded-xl lp-btn-primary text-sm font-bold shadow-sm transition">
                 <span class="material-symbols-outlined text-[18px]">download</span>
@@ -75,6 +81,7 @@
         <a @click="mobileMenu = false" href="#packages" class="block py-1.5 font-semibold">{{ $isAr ? 'الباقات' : 'Plans' }}</a>
         <a @click="mobileMenu = false" href="#faq" class="block py-1.5 font-semibold">{{ $isAr ? 'الأسئلة الشائعة' : 'FAQ' }}</a>
         <a @click="mobileMenu = false" href="#contact" class="block py-1.5 font-semibold">{{ $isAr ? 'تواصل معنا' : 'Contact' }}</a>
+        <a @click="mobileMenu = false" href="{{ route('landing.join') }}" class="block text-center py-2.5 rounded-xl lp-card border border-[var(--lp-primary)]/40 lp-text-primary font-extrabold">{{ $isAr ? 'انضم لنا — تجربة مجانية 7 أيام' : 'Join Us — 7-Day Free Trial' }}</a>
         <a @click="mobileMenu = false" href="#download" class="block text-center py-2.5 rounded-xl lp-btn-primary font-bold">{{ $txt('landing_hero_primary_cta') }}</a>
     </div>
 </header>

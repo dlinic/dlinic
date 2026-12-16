@@ -769,6 +769,7 @@
 
         <!-- Main Scrollable Viewport -->
         <main id="mobile-main-viewport" class="flex-1 w-full overflow-y-auto hide-scrollbar relative">
+            <x-mobile.trial-banner-and-modal :clinic="$activeClinicForBranding" />
             {{ $slot }}
         </main>
 
@@ -824,6 +825,7 @@
 
         <!-- Main Scrollable Viewport -->
         <main id="mobile-main-viewport" class="flex-1 w-full overflow-y-auto hide-scrollbar relative">
+            <x-mobile.trial-banner-and-modal :clinic="$activeClinicForBranding" />
             {{ $slot }}
         </main>
 

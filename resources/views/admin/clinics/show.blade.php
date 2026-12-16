@@ -18,13 +18,29 @@
     </div>
 
     <!-- Header Actions -->
-    <div class="mb-3 d-flex justify-content-between align-items-center">
-        <div>
+    <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
+        <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
             <span class="badge {{ $clinic->status === 'active' ? 'badge-success' : 'badge-danger' }} p-2" style="font-size: 14px;">
                 <i class="fa fa-circle"></i> {{ $clinic->status === 'active' ? __('clinics.active') : __('clinics.suspended') }}
             </span>
+            @if($clinic->isAwaitingKycActivation())
+                <span class="badge badge-warning text-dark p-2" style="font-size: 13px;">
+                    <i class="fa fa-id-card"></i> {{ __('دفع وبانتظار اعتماد أوراق النقابة') }}
+                </span>
+            @elseif($clinic->isExpiredTrial())
+                <span class="badge badge-danger p-2" style="font-size: 13px;">
+                    <i class="fa fa-clock-o"></i> {{ __('التجربة انتهت') }}
+                </span>
+            @elseif($clinic->isTrial())
+                <span class="badge badge-info p-2" style="font-size: 13px;">
+                    <i class="fa fa-flask"></i> {{ __('حساب تجريبي • متبقي :days يوم', ['days' => $clinic->trialDaysRemaining() ?? 0]) }}
+                </span>
+            @endif
         </div>
         <div>
+            @if($clinic->isAwaitingKycActivation() || $clinic->isTrial())
+                @adminRoute('admin.doctor-kyc.index')<a href="{{ route('admin.doctor-kyc.index', ['clinic_id' => $clinic->id]) }}" class="btn btn-warning btn-sm font-weight-bold"><i class="fa fa-id-card"></i> {{ __('مراجعة أوراق الطبيب (KYC)') }}</a>@endadminRoute
+            @endif
             @adminRoute('admin.clinics.edit')<a href="{{ route('admin.clinics.edit', $clinic) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('clinics.edit') }}</a>@endadminRoute
             @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('clinics.cancel') }}</a>@endadminRoute
         </div>

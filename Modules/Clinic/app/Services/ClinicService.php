@@ -216,6 +216,8 @@ class ClinicService
             ->select([
                 'id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'doctor_phone',
                 'logo', 'primary_color', 'app_type', 'database_name', 'status',
+                'is_trial', 'trial_source', 'trial_started_at', 'trial_ends_at', 'trial_expired_at', 'trial_converted_at',
+                'awaiting_kyc_activation', 'awaiting_kyc_billing_id',
                 'starts_at', 'ends_at', 'specialty_id', 'user_id',
                 'created_at', 'updated_at',
             ])
@@ -247,6 +249,17 @@ class ClinicService
 
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['account_type'])) {
+            match ($filters['account_type']) {
+                'trial' => $query->where('is_trial', true)->where(fn ($q) => $q->where('awaiting_kyc_activation', false)->orWhereNull('awaiting_kyc_activation')),
+                'awaiting_kyc' => $query->where('awaiting_kyc_activation', true),
+                'trial_expired' => $query->where('is_trial', true)->whereNotNull('trial_expired_at'),
+                'live' => $query->where(fn ($q) => $q->where('is_trial', false)->orWhereNull('is_trial'))
+                    ->where(fn ($q) => $q->where('awaiting_kyc_activation', false)->orWhereNull('awaiting_kyc_activation')),
+                default => null,
+            };
         }
 
         if (!empty($filters['specialty_id'])) {
@@ -367,23 +380,45 @@ class ClinicService
         $temporaryPassword = $this->generateTemporaryPassword();
         $tenantManager = app(TenantManager::class);
 
+        $isTrial = (($data['account_type'] ?? null) === 'trial') || ! empty($data['is_trial']);
+        unset($data['account_type']);
+
         if ($logoFile) {
             $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', null, 96);
         }
 
-        $package = Package::with('features')->find($data['package_id']);
+        $package = ! $isTrial && ! empty($data['package_id'])
+            ? Package::with('features')->find($data['package_id'])
+            : null;
+        unset($data['package_id']);
 
-        $startsAt = ! empty($data['starts_at']) ? Carbon::parse($data['starts_at']) : now();
+        $startsAt = ! empty($data['starts_at']) ? Carbon::parse($data['starts_at'])->startOfDay() : now()->startOfDay();
         $billingCycle = $package ? ($package->billing_cycle ?? 'monthly') : 'monthly';
 
-        if (! empty($data['ends_at'])) {
-            $endsAt = Carbon::parse($data['ends_at']);
+        if ($isTrial) {
+            $trialEndsAt = $startsAt->copy()->addDays(7);
+            $endsAt = $trialEndsAt->copy();
+            $data['is_trial'] = true;
+            $data['trial_source'] = $data['trial_source'] ?? 'admin';
+            $data['trial_started_at'] = $startsAt;
+            $data['trial_ends_at'] = $trialEndsAt;
+            $data['trial_expired_at'] = null;
+            $data['trial_converted_at'] = null;
+            $data['awaiting_kyc_activation'] = false;
+            $data['awaiting_kyc_billing_id'] = null;
+            $data['status'] = 'active';
         } else {
-            $endsAt = $billingCycle === 'yearly' ? (clone $startsAt)->addYear() : (clone $startsAt)->addMonth();
+            $data['is_trial'] = false;
+            $data['awaiting_kyc_activation'] = false;
+            if (! empty($data['ends_at'])) {
+                $endsAt = Carbon::parse($data['ends_at']);
+            } else {
+                $endsAt = $billingCycle === 'yearly' ? (clone $startsAt)->addYear() : (clone $startsAt)->addMonth();
+            }
+            $data['status'] = $data['status'] ?? 'active';
         }
 
         $data['user_id'] = auth()->id();
-        $data['status'] = $data['status'] ?? 'active';
         $data['starts_at'] = $startsAt->toDateString();
         $data['ends_at'] = $endsAt->toDateString();
 
@@ -397,12 +432,12 @@ class ClinicService
                 $tenantManager->provisionTenantDatabase($clinic);
             }
 
-            $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
+            $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles, $package, $isTrial, $temporaryPassword, &$stagedKycPaths): void {
                 $tenantConn = (new ClinicStaff())->getConnectionName();
 
-                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths, $tenantConn): void {
-                    // Fetch Package (used ONLY as a preset template to activate initial feature flags)
-                    if ($package && $package->features && $package->features->isNotEmpty()) {
+                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $isTrial, $temporaryPassword, &$stagedKycPaths, $tenantConn): void {
+                    // Item 6: Trial clinics must NOT insert any rows into clinic_features; preview features are granted dynamically.
+                    if (! $isTrial && $package && $package->features && $package->features->isNotEmpty()) {
                         $now = now();
                         $featureRows = $package->features->map(static fn ($feature): array => [
                             'clinic_id'  => $clinic->id,
@@ -459,7 +494,8 @@ class ClinicService
                     }
 
                     $kycStatus = $data['kyc_status'] ?? 'pending';
-                    $isDoctorActive = $kycStatus === 'approved';
+                    // Trial doctors can sign in immediately during the 7-day trial even before KYC approval.
+                    $isDoctorActive = $isTrial || ($kycStatus === 'approved');
 
                     // Create Doctor Owner ClinicStaff with a unique one-time temporary password
                     ClinicStaff::create([
@@ -486,8 +522,10 @@ class ClinicService
                     // Log Activity inside the clinic's active tenant database
                     $this->activityLogService->log(
                         $clinic->id,
-                        'create_clinic',
-                        "تم إنشاء العيادة '{$clinic->name}' وحساب الطبيب المالك '{$clinic->doctor_name}' بنجاح مع تفعيل ميزات الباقة الأولى.",
+                        $isTrial ? 'create_trial_clinic' : 'create_clinic',
+                        $isTrial
+                            ? "تم إنشاء عيادة تجريبية لمدة 7 أيام '{$clinic->name}' وحساب الطبيب '{$clinic->doctor_name}'."
+                            : "تم إنشاء العيادة '{$clinic->name}' وحساب الطبيب المالك '{$clinic->doctor_name}' بنجاح مع تفعيل ميزات الباقة الأولى.",
                         $clinic
                     );
                 });
@@ -503,6 +541,8 @@ class ClinicService
 
             throw $e;
         }
+
+        self::forgetDropdownCaches();
 
         // Notify Admins
         try {
@@ -527,6 +567,135 @@ class ClinicService
         }
 
         return $clinic;
+    }
+
+    /**
+     * Create a self-service 7-day trial workspace clinic from the public Landing Page (/join)
+     * after phone OTP verification.
+     *
+     * @param  array{doctor_name: string, doctor_phone: string, doctor_email: string, password: string, name: string, specialty_id: int}  $data
+     * @return array{clinic: Clinic, doctor: ClinicStaff}
+     */
+    public function createSelfServiceTrialClinic(array $data): array
+    {
+        $tenantManager = app(TenantManager::class);
+        $startsAt = now()->startOfDay();
+        $trialEndsAt = $startsAt->copy()->addDays(7);
+
+        $clinic = Clinic::create([
+            'name' => $data['name'],
+            'doctor_name' => $data['doctor_name'],
+            'doctor_phone' => $data['doctor_phone'],
+            'doctor_email' => $data['doctor_email'],
+            'specialty_id' => (int) $data['specialty_id'],
+            'primary_color' => '#0875D1',
+            'secondary_color' => '#DBEAFE',
+            'app_type' => 'workspace',
+            'status' => 'active',
+            'is_trial' => true,
+            'trial_source' => 'landing',
+            'trial_started_at' => $startsAt,
+            'trial_ends_at' => $trialEndsAt,
+            'trial_expired_at' => null,
+            'trial_converted_at' => null,
+            'awaiting_kyc_activation' => false,
+            'awaiting_kyc_billing_id' => null,
+            'starts_at' => $startsAt->toDateString(),
+            'ends_at' => $trialEndsAt->toDateString(),
+        ]);
+
+        try {
+            $doctor = $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data): ClinicStaff {
+                $tenantConn = (new ClinicStaff())->getConnectionName();
+
+                return DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $tenantConn): ClinicStaff {
+                    // Item 6: Zero rows inserted into clinic_features for trial clinics.
+                    ClinicApp::withoutEvents(static function () use ($clinic): void {
+                        ClinicApp::create([
+                            'clinic_id' => $clinic->id,
+                            'app_name' => $clinic->name,
+                            'primary_color' => $clinic->primary_color,
+                            'secondary_color' => $clinic->secondary_color,
+                            'status' => 'draft',
+                        ]);
+                    });
+
+                    DB::connection($tenantConn)->afterCommit(static function () use ($clinic): void {
+                        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                    });
+
+                    $role = Role::create([
+                        'clinic_id' => $clinic->id,
+                        'name' => 'طبيب معالج رئيسي (Owner)',
+                        'is_default' => true,
+                    ]);
+
+                    $allPermissionIds = Permission::where('is_active', true)->pluck('id')->toArray();
+                    $role->permissions()->sync($allPermissionIds);
+
+                    $doctor = ClinicStaff::create([
+                        'clinic_id' => $clinic->id,
+                        'role_id' => $role->id,
+                        'staff_type' => 'doctor',
+                        'name' => $clinic->doctor_name,
+                        'phone' => $clinic->doctor_phone,
+                        'email' => $clinic->doctor_email,
+                        'password' => Hash::make($data['password']),
+                        'must_change_password' => false,
+                        'password_changed_at' => now(),
+                        'is_active' => true,
+                        'kyc_status' => 'pending',
+                    ]);
+
+                    $this->activityLogService->log(
+                        $clinic->id,
+                        'create_trial_clinic_landing',
+                        "تم إنشاء عيادة تجريبية لمدة 7 أيام عبر صفحة الهبوط '{$clinic->name}' للطبيب '{$clinic->doctor_name}'.",
+                        $clinic
+                    );
+
+                    return $doctor;
+                });
+            });
+        } catch (\Throwable $e) {
+            $clinic->delete();
+
+            throw $e;
+        }
+
+        self::forgetDropdownCaches();
+
+        try {
+            app(\Modules\Notification\Services\AdminNotificationService::class)->notifyClinicCreated($clinic);
+        } catch (\Throwable $e) {
+            Log::warning('[AdminNotification] Failed to notify landing trial clinic created: '.$e->getMessage());
+        }
+
+        try {
+            app(\Modules\Payment\Services\DoctorSubscriptionNotificationService::class)->dispatchDoctorChannels(
+                clinic: $clinic,
+                doctorOwner: $doctor,
+                notificationType: 'trial_welcome',
+                title: __('أهلاً بك في التجربة المجانية لمنصة Dlinic (7 أيام)'),
+                message: __('تم إنشاء عيادتك التجريبية (:clinic) بنجاح لمدة 7 أيام حتى :date. يمكنك استكشاف كل المميزات وتجهيز فرعك ومواعيدك وخدماتك، وعند الاستعداد اضغط للاشتراك.', [
+                    'clinic' => $clinic->name,
+                    'date' => $trialEndsAt->toDateString(),
+                ]),
+                actionUrl: '/mobile/doctor-admin/subscription',
+                actionLabel: __('باقتي والاشتراك بالمنصة'),
+                icon: 'workspace_premium',
+                color: 'emerald',
+                emailExtraNote: __('كود العيادة: :code • البداية: :start • نهاية التجربة: :end', [
+                    'code' => $clinic->workspace_short_code ?? '-',
+                    'start' => $startsAt->toDateString(),
+                    'end' => $trialEndsAt->toDateString(),
+                ])
+            );
+        } catch (\Throwable $e) {
+            Log::warning('[LandingTrialSignup] Failed sending welcome notification: '.$e->getMessage());
+        }
+
+        return ['clinic' => $clinic, 'doctor' => $doctor];
     }
 
     /**

@@ -64,7 +64,13 @@
                 </div>
 
                 {{-- Secondary CTA & Official Email --}}
-                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-3 text-sm">
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-3 text-sm">
+                    <a href="{{ route('landing.join') }}"
+                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl lp-btn-primary font-extrabold shadow-md hover:shadow-lg transition">
+                        <span class="material-symbols-outlined text-[19px]">rocket_launch</span>
+                        <span>{{ $isAr ? 'انضم لنا • جرّب مجاناً 7 أيام' : 'Join Us • 7-Day Free Trial' }}</span>
+                    </a>
+
                     <a href="#features" class="inline-flex items-center gap-1.5 font-extrabold lp-text-primary hover:underline">
                         <span>{{ $txt('landing_hero_secondary_cta', $isAr ? 'استكشف المميزات' : 'Explore Features') }}</span>
                         <span class="material-symbols-outlined text-[18px]">{{ $isAr ? 'arrow_back' : 'arrow_forward' }}</span>
