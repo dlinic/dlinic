@@ -47,7 +47,7 @@
             @adminRoute('admin.clinics.index')<form method="GET" action="{{ route('admin.clinics.index') }}">
                 <div class="row">
                     <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
-                        <label><strong>{{ __('clinics.search') }}</strong></label>
+                        <label><strong>{{ __('بحث') }}</strong></label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('clinics.search') }}" value="{{ request('search') }}">
                     </div>
                     <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">

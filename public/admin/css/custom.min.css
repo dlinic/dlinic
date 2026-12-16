@@ -113,3 +113,70 @@
     padding-bottom: 0 !important;
     line-height: 38px !important;
 }
+
+/* ============================================================
+ * Admin forms (2026-12): fields in one row line up
+ * ============================================================ */
+
+/* A field label stays on one line, so every input in a row starts at the same
+   height; a label too long for its column ends with "…" and shows in full on
+   hover (admin layout script). Labels that hold a checkbox keep wrapping. */
+.app-content .form-group > label:not(:has(input)),
+.app-content .form-group > .control-label:not(:has(input)) {
+    display: block !important;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Hints under a field: small, quiet and close to it */
+.app-content .form-group > small,
+.app-content .form-group > .form-text,
+.app-content .form-group > .help-block {
+    display: block;
+    margin-top: 5px !important;
+    font-size: 11.5px !important;
+    line-height: 1.55 !important;
+    color: #94a3b8 !important;
+}
+
+/* Every single-line field the same height, width and corners */
+.app-content input.form-control:not([type="file"]):not(.form-control-sm),
+.app-content select.form-control:not(.form-control-sm) {
+    width: 100% !important;
+    min-width: 0;
+    height: 40px !important;
+    border-radius: 10px !important;
+}
+.app-content input.form-control[type="date"],
+.app-content input.form-control[type="datetime-local"],
+.app-content input.form-control[type="time"],
+.app-content input.form-control[type="month"] {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: 38px !important;
+    font-variant-numeric: tabular-nums;
+}
+.app-content input.form-control[readonly]:not([type="file"]) {
+    background-color: #f1f5f9 !important;
+    color: #64748b !important;
+    cursor: not-allowed;
+}
+
+/* Color pickers: a rounded swatch that fills the field */
+.app-content input.form-control[type="color"] {
+    padding: 4px !important;
+    cursor: pointer;
+}
+.app-content input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.app-content input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 7px;
+}
+.app-content input[type="color"]::-moz-color-swatch {
+    border: 0;
+    border-radius: 7px;
+}

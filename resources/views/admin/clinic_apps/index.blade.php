@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="col-md-3 form-group">
-                        <label><strong>{{ __('apps.search') }}</strong></label>
+                        <label><strong>{{ __('بحث') }}</strong></label>
                         <input type="text" name="search" class="form-control" placeholder="{{ __('apps.search_placeholder') }}" value="{{ $filters['search'] ?? '' }}">
                     </div>
 

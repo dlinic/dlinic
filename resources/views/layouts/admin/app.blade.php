@@ -303,6 +303,20 @@
         }, true);
     </script>
 
+<script nonce="{{ $cspNonce ?? '' }}">
+    // A field label cut short with "…" (one line per label, see custom.css) shows its full text on hover.
+    (function () {
+        var mark = function () {
+            document.querySelectorAll('.app-content .form-group > label, .app-content .form-group > .control-label').forEach(function (label) {
+                if (label.scrollWidth > label.clientWidth + 1) {
+                    if (!label.title) label.title = label.textContent.replace(/\s+/g, ' ').trim();
+                }
+            });
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark); else mark();
+        window.addEventListener('resize', function () { clearTimeout(window.__dlinicLabelT); window.__dlinicLabelT = setTimeout(mark, 200); });
+    })();
+</script>
 </body>
 
 </html>
