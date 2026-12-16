@@ -74,6 +74,38 @@ class ChatChannelAuthorizationTest extends TestCase
         $this->assertTrue((bool) $this->authorize($base));
     }
 
+    public function test_patient_token_gets_through_the_real_auth_request(): void
+    {
+        config([
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb.key' => 'test-key',
+            'broadcasting.connections.reverb.secret' => 'test-secret',
+            'broadcasting.connections.reverb.app_id' => '1',
+        ]);
+        \Illuminate\Support\Facades\Broadcast::purge();
+        require base_path('routes/channels.php');
+
+        $token = $this->patient->createToken('t')->plainTextToken;
+
+        $this->withHeaders([
+            'Authorization' => 'Bearer '.$token,
+            'X-Clinic-ID' => (string) $this->clinic->id,
+        ])->postJson('/broadcasting/auth', [
+            'socket_id' => '123.456',
+            'channel_name' => "private-clinic.{$this->clinic->id}.chat.{$this->conversation->id}",
+        ])->assertOk()->assertJsonStructure(['auth']);
+    }
+
+    public function test_channel_rules_are_loaded_outside_the_routes_block(): void
+    {
+        // With cached routes (every deploy) the routes "then" block never runs: rules required
+        // there were missing on the server and every private channel was refused.
+        $bootstrap = file_get_contents(base_path('bootstrap/app.php'));
+
+        $this->assertStringContainsString("->withBroadcasting(__DIR__.'/../routes/channels.php'", $bootstrap);
+        $this->assertStringNotContainsString("require __DIR__.'/../routes/channels.php'", $bootstrap);
+    }
+
     public function test_another_patient_is_refused(): void
     {
         $other = Patient::create([

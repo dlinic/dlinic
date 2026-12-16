@@ -31,8 +31,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            \Illuminate\Support\Facades\Broadcast::routes(['middleware' => ['web', 'auth:sanctum']]);
-            require __DIR__.'/../routes/channels.php';
             // Mobile JS translations as one cacheable script: no session, cookies or auth needed.
             // Uptime monitor: no session or cookies, so a check every minute writes nothing.
             Route::get('/health', \App\Http\Controllers\HealthCheckController::class)
@@ -48,6 +46,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         }
     )
+    // Live channels (chat, inbox, video calls, admin alerts). Loaded on boot, not inside the
+    // routes "then" above: with cached routes that block never runs, every channel rule went
+    // missing and each private channel was refused (403).
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth:sanctum']])
     ->withCommands([
         __DIR__.'/../app/Console/Commands',
         \App\Console\Commands\ReconcilePendingPaymentsCommand::class,
