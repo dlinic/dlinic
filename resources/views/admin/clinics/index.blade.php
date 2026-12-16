@@ -134,13 +134,18 @@
                                     <td><strong>{{ $clinic->doctor_name }}</strong></td>
                                     <td>
                                         <div class="d-flex align-items-center" style="gap: 10px; white-space: nowrap;">
-                                            @if($clinic->logo)
-                                                <img src="{{ $clinic->logo_thumbnail_url }}" data-fallback-src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}" width="32" height="32" loading="lazy" decoding="async" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover;">
-                                            @else
-                                                <span class="badge badge-secondary flex-shrink-0" style="background-color: {{ $clinic->primary_color }}; color: #fff; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;">
-                                                    <i class="fa fa-hospital-o"></i>
-                                                </span>
-                                            @endif
+                                            @php
+                                                $fallbackAdminLogo = asset('images/dlinic/Dlinic_Symbol_Transparent.webp');
+                                                $rawClinicLogo = ltrim((string) ($clinic->logo ?? ''), '/');
+                                                $hasClinicLogo = $rawClinicLogo !== '' && (
+                                                    str_starts_with($rawClinicLogo, 'http://') ||
+                                                    str_starts_with($rawClinicLogo, 'https://') ||
+                                                    file_exists(public_path('storage/' . $rawClinicLogo)) ||
+                                                    file_exists(public_path($rawClinicLogo))
+                                                );
+                                                $clinicThumb = $hasClinicLogo ? ($clinic->logo_thumbnail_url ?: $clinic->logo_url) : $fallbackAdminLogo;
+                                            @endphp
+                                            <img src="{{ $clinicThumb }}" data-fallback-src="{{ $fallbackAdminLogo }}" alt="{{ $clinic->name }}" width="32" height="32" loading="lazy" decoding="async" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover; background: #fff; border: 1px solid #e2e8f0; padding: 2px;">
                                             <strong class="text-dark">{{ $clinic->name }}</strong>
                                         </div>
                                     </td>

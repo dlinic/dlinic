@@ -20,6 +20,8 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
+require __DIR__.'/clinic_web.php';
+
 Route::get('/', [\App\Http\Controllers\LandingController::class, 'index'])
     ->name('landing.home');
 Route::get('/landing', [\App\Http\Controllers\LandingController::class, 'preview'])
@@ -65,7 +67,7 @@ require __DIR__.'/auth.php';
 // --- Localized Admin Routes ---
 Route::group([
     'prefix' => LaravelLocalization::setLocale(),
-    'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
+    'middleware' => ['central.only', 'localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
 ], function () {
 
     Route::prefix('admin')

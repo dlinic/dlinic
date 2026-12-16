@@ -19,10 +19,12 @@ class DoctorAdminAccess
 {
     private const PREFIX = 'mobile.doctor-admin.';
 
+    private const PREFIXES = ['mobile.doctor-admin.', 'clinic.'];
+
     private const CLINIC_SETTINGS = 'manage_clinic_settings';
 
     /**
-     * Route-name patterns (after "mobile.doctor-admin.") => permission keys.
+     * Route-name patterns (after "mobile.doctor-admin." or "clinic.") => permission keys.
      * An empty list means any active staff member of the clinic.
      *
      * @var array<string, list<string>>
@@ -31,6 +33,9 @@ class DoctorAdminAccess
         // Open to every staff member.
         'dashboard*' => [],
         'notifications*' => [],
+        'password.force*' => [],
+        'locale*' => [],
+        'logout*' => [],
 
         // Same rules the middleware already enforces.
         'staff*' => ['manage_staff', self::CLINIC_SETTINGS],
@@ -75,6 +80,7 @@ class DoctorAdminAccess
         'stories*' => ['manage_media', self::CLINIC_SETTINGS],
         'videos-upload*' => ['manage_media', self::CLINIC_SETTINGS],
         'video-categories*' => ['manage_media', self::CLINIC_SETTINGS],
+        'media-likers*' => ['manage_media', self::CLINIC_SETTINGS],
         'lab-reports*' => [\App\Support\MedicalRecordsPermission::KEY],
     ];
 
@@ -86,11 +92,22 @@ class DoctorAdminAccess
      */
     public static function permissionsFor(?string $routeName): ?array
     {
-        if (! $routeName || ! str_starts_with($routeName, self::PREFIX)) {
+        if (! $routeName) {
             return null;
         }
 
-        $name = substr($routeName, strlen(self::PREFIX));
+        $name = null;
+        foreach (self::PREFIXES as $prefix) {
+            if (str_starts_with($routeName, $prefix)) {
+                $name = substr($routeName, strlen($prefix));
+                break;
+            }
+        }
+
+        if ($name === null) {
+            return null;
+        }
+
         foreach (self::MAP as $pattern => $permissions) {
             if (Str::is($pattern, $name)) {
                 return $permissions;
@@ -132,7 +149,7 @@ class DoctorAdminAccess
      */
     public static function canWriteDietInstructions(mixed $staff = null): bool
     {
-        $staff ??= auth('staff')->user();
+        $staff ??= auth('staff')->user() ?? auth('clinic_web')->user();
 
         return $staff instanceof ClinicStaff && $staff->is_active && $staff->staff_type === 'doctor';
     }
@@ -147,5 +164,16 @@ class DoctorAdminAccess
         }
 
         return self::allows(auth('staff')->user(), $routeName);
+    }
+
+    /**
+     * For clinic web portal views: can the signed-in staff member open this web screen?
+     */
+    public static function canOpenWeb(string $screen): bool
+    {
+        $routeName = str_starts_with($screen, 'clinic.') ? $screen : 'clinic.'.$screen;
+        $staff = auth('clinic_web')->user() ?? auth('staff')->user();
+
+        return self::allows($staff, $routeName);
     }
 }

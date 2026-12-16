@@ -112,4 +112,4 @@
     padding-top: 0 !important;
     padding-bottom: 0 !important;
     line-height: 38px !important;
-}
+}.fl-wrapper,#toast-container{z-index:99999!important}.fl-wrapper[data-position^=top-]{top:14px!important}

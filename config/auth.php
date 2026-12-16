@@ -48,6 +48,10 @@ return [
             'driver' => 'sanctum',
             'provider' => 'staff',
         ],
+        'clinic_web' => [
+            'driver' => 'session',
+            'provider' => 'staff',
+        ],
         'patient' => [
             'driver' => 'sanctum',
             'provider' => 'patients',
