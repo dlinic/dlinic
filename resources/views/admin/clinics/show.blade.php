@@ -89,42 +89,90 @@
                 <!-- Tab 1: Overview -->
                 <div class="tab-pane fade show active" id="overview" role="tabpanel">
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-6 mb-3">
                             <h5 class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-user-md"></i> {{ __('clinics.doctor_owner_info') }}</h5>
-                            <table class="table table-striped table-bordered">
-                                <tr><th>{{ __('clinics.doctor_name') }}:</th><td><strong>{{ $clinic->doctor_name }}</strong></td></tr>
-                                <tr><th>{{ __('clinics.doctor_phone') }}:</th><td><dir dir="ltr" class="text-right">{{ $clinic->doctor_phone }}</dir></td></tr>
-                                <tr><th>{{ __('clinics.doctor_email') }}:</th><td>{{ $clinic->doctor_email ?: '-' }}</td></tr>
+                            <div class="table-responsive">
+                            <table class="table table-striped table-bordered mb-0" style="table-layout: fixed; width: 100%;">
+                                <colgroup>
+                                    <col style="width: 35%;">
+                                    <col style="width: 65%;">
+                                </colgroup>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.doctor_name') }}:</th><td style="white-space: normal !important; word-break: break-word;"><strong>{{ $clinic->doctor_name }}</strong></td></tr>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.doctor_phone') }}:</th><td style="white-space: normal !important;"><span dir="ltr" class="d-inline-block">{{ $clinic->doctor_phone }}</span></td></tr>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.doctor_email') }}:</th><td style="white-space: normal !important; word-break: break-word;">{{ $clinic->doctor_email ?: '-' }}</td></tr>
                             </table>
+                            </div>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6 mb-3">
                             <h5 class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-building"></i> {{ __('clinics.clinic_info') }}</h5>
-                            <table class="table table-striped table-bordered">
-                                <tr><th>{{ __('clinics.name') }}:</th><td><strong>{{ $clinic->name }}</strong></td></tr>
-                                <tr><th>{{ __('clinics.specialty') }}:</th><td><span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></td></tr>
-                                <tr><th>{{ __('clinics.visual_identity') }}</th>
-                                    <td>
-                                        <span class="badge p-2 text-white" style="background-color: {{ $clinic->primary_color }};">{{ __('clinics.primary_color_label') }} ({{ $clinic->primary_color }})</span>
+                            <div class="table-responsive">
+                            <table class="table table-striped table-bordered mb-0" style="table-layout: fixed; width: 100%;">
+                                <colgroup>
+                                    <col style="width: 35%;">
+                                    <col style="width: 65%;">
+                                </colgroup>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.name') }}:</th><td style="white-space: normal !important; word-break: break-word;"><strong>{{ $clinic->name }}</strong></td></tr>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.specialty') }}:</th><td style="white-space: normal !important;"><span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></td></tr>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.visual_identity') }}</th>
+                                    <td style="white-space: normal !important;">
+                                        <span class="badge p-2 text-white mb-1" style="background-color: {{ $clinic->primary_color }};">{{ __('clinics.primary_color_label') }} ({{ $clinic->primary_color }})</span>
                                         @if($clinic->secondary_color)
-                                            <span class="badge p-2 text-dark border" style="background-color: {{ $clinic->secondary_color }};">{{ __('clinics.secondary_color_label') }} ({{ $clinic->secondary_color }})</span>
+                                            <span class="badge p-2 text-dark border mb-1" style="background-color: {{ $clinic->secondary_color }};">{{ __('clinics.secondary_color_label') }} ({{ $clinic->secondary_color }})</span>
                                         @endif
                                     </td>
                                 </tr>
-                                <tr><th>{{ __('clinics.app_type') }}:</th>
-                                    <td>
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.app_type') }}:</th>
+                                    <td style="white-space: normal !important; word-break: break-word;">
                                         <span class="badge {{ $clinic->app_type === 'workspace' ? 'badge-secondary' : 'badge-primary' }}">
                                             {{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}
                                         </span>
                                         @if($clinic->app_type === 'workspace' && $clinic->workspace_qr_token)
-                                            <div class="mt-1 small text-muted">
-                                                <i class="fa fa-qrcode"></i> {{ __('clinics.qr_token') }}<code>{{ $clinic->workspace_qr_token }}</code>
+                                            @php
+                                                $qrToken = (string) $clinic->workspace_qr_token;
+                                                $maskedQrToken = mb_strlen($qrToken) > 8
+                                                    ? mb_substr($qrToken, 0, 8) . '••••••••'
+                                                    : str_repeat('•', max(4, mb_strlen($qrToken)));
+                                            @endphp
+                                            <div class="mt-2 small text-muted d-flex align-items-center" style="flex-wrap: wrap !important; gap: 6px;">
+                                                <span><i class="fa fa-qrcode"></i> {{ __('clinics.qr_token') }}</span>
+                                                <code class="mb-0" dir="ltr">{{ $maskedQrToken }}</code>
+                                                <input type="hidden" id="workspace-qr-token-copy" value="{{ $clinic->workspace_qr_token }}">
+                                                <button class="btn btn-sm btn-outline-primary py-0 px-2" style="margin: 0 !important;" type="button" data-on-click="dlCopyText(this, '#workspace-qr-token-copy', @js(app()->getLocale() === 'ar' ? 'تم نسخ توكن الـ QR بنجاح' : 'QR token copied successfully'))">
+                                                    <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
+                                                </button>
                                             </div>
                                         @endif
                                     </td>
                                 </tr>
-                                <tr><th>{{ __('clinics.created_at') }}:</th><td>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d H:i') : '-' }}</td></tr>
+                                @if($clinic->hasFeature('clinic-web-dashboard'))
+                                    @php
+                                        $portalDomain = config('tenancy.web_portal_domain', 'localhost');
+                                        $portalScheme = request()->getScheme();
+                                        $portalPort = request()->getPort();
+                                        $portSuffix = ($portalPort && ! in_array((int) $portalPort, [80, 443], true)) ? ':' . $portalPort : '';
+                                        $clinicPortalUrl = $portalScheme . '://' . $clinic->slug . '.' . $portalDomain . $portSuffix . '/login';
+                                    @endphp
+                                    <tr>
+                                        <th style="white-space: normal !important;">{{ app()->getLocale() === 'ar' ? 'لوحة تحكم العيادة للويب' : 'Clinic Web Dashboard' }}:</th>
+                                        <td style="white-space: normal !important;">
+                                            <div class="input-group input-group-sm" style="width: 100%; min-width: 0; max-width: 100%;">
+                                                <input type="text" id="clinic-web-portal-url" class="form-control form-control-sm text-left font-mono" style="min-width: 0; width: 1%; flex: 1 1 auto;" readonly value="{{ $clinicPortalUrl }}" dir="ltr">
+                                                <div class="input-group-append" style="flex-shrink: 0;">
+                                                    <button class="btn btn-sm btn-outline-primary" style="margin: 0 !important;" type="button" data-on-click="dlCopyText(this, '#clinic-web-portal-url', @js(app()->getLocale() === 'ar' ? 'تم نسخ رابط لوحة العيادة' : 'Clinic dashboard URL copied'))">
+                                                        <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
+                                                    </button>
+                                                    <a href="{{ $clinicPortalUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" style="margin: 0 !important;" title="{{ app()->getLocale() === 'ar' ? 'فتح لوحة العيادة' : 'Open Clinic Dashboard' }}">
+                                                        <i class="fa fa-external-link"></i>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endif
+                                <tr><th style="white-space: normal !important;">{{ __('clinics.created_at') }}:</th><td style="white-space: normal !important;">{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d H:i') : '-' }}</td></tr>
                             </table>
+                            </div>
                         </div>
 
                         <div class="col-md-12 mt-3">
@@ -165,7 +213,7 @@
                                 <tr>
                                     <td>{{ $branchList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($branchList->currentPage() - 1) * $branchList->perPage() : $loop->iteration }}</td>
                                     <td><strong>{{ $branch->name }}</strong></td>
-                                    <td><dir dir="ltr" class="text-right d-inline-block">{{ $branch->phone ?: '-' }}</dir></td>
+                                    <td><span dir="ltr" class="d-inline-block">{{ $branch->phone ?: '-' }}</span></td>
                                     <td>{{ $branch->address ?: '-' }}</td>
                                     <td>
                                         <span class="badge {{ $branch->status === 'active' ? 'badge-success' : 'badge-danger' }}">
@@ -204,6 +252,7 @@
                 @can('admin.clinics.staff')<div class="tab-pane fade" id="staff" role="tabpanel">
                     @include('admin.clinics.partials.doctor_credentials_alert')
                     <h5 class="text-primary mb-3"><i class="fa fa-users"></i> {{ __('clinics.staff_list') }}</h5>
+                    <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -257,6 +306,7 @@
                         </tbody>
                         <x-admin.table-skeleton :rows="6" :cols="8" />
                     </table>
+                    </div>
                     @if(($staffMembers ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
                             {{ $staffMembers->fragment('staff')->links() }}
@@ -267,6 +317,7 @@
                 <!-- Tab 4: Patients -->
                 @can('admin.clinics.patients')<div class="tab-pane fade" id="patients" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-user-plus"></i> {{ __('clinics.patients_list') }}</h5>
+                    <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -295,6 +346,7 @@
                         </tbody>
                         <x-admin.table-skeleton :rows="6" :cols="5" />
                     </table>
+                    </div>
                     @if(($patients ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
                             {{ $patients->fragment('patients')->links() }}
@@ -305,6 +357,7 @@
                 <!-- Tab 5: Appointments -->
                 @can('admin.clinics.appointments')<div class="tab-pane fade" id="appointments" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-calendar"></i> {{ __('clinics.appointments_history') }}</h5>
+                    <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -335,6 +388,7 @@
                         </tbody>
                         <x-admin.table-skeleton :rows="6" :cols="6" />
                     </table>
+                    </div>
                     @if(($appointments ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
                             {{ $appointments->fragment('appointments')->links() }}
@@ -346,6 +400,7 @@
                 @can('admin.clinic-features.view')<div class="tab-pane fade" id="features" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-cubes"></i> {{ __('clinics.manage_feature_flags') }}</h5>
                     <p class="text-muted">{{ __('clinics.feature_flags_desc') }}</p>
+                    <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -385,6 +440,7 @@
                             @endforeach
                         </tbody>
                     </table>
+                    </div>
                 </div>@endcan
 
                 <!-- Tab 7: Subscription & Billing -->
@@ -411,6 +467,7 @@
                     @if(($refundableSubscription ?? null) && empty($refundableSubscription->paymob_transaction_id))
                         <div class="alert alert-light border small mb-3"><i class="fa fa-info-circle"></i> {{ __('clinics.refund_cash_hint') }}</div>
                     @endif
+                    <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -455,6 +512,7 @@
                         </tbody>
                         <x-admin.table-skeleton :rows="6" :cols="7" />
                     </table>
+                    </div>
                     @if(($billings ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
                             {{ $billings->fragment('subscription')->links() }}
@@ -639,12 +697,14 @@
                         @if($clinic->app)
                         <div class="row">
                             <div class="col-md-6">
+                                <div class="table-responsive">
                                 <table class="table table-bordered">
                                     <tr><th>{{ __('clinics.app_name') }}</th><td><strong>{{ $clinic->app->app_name }}</strong></td></tr>
                                     <tr><th>{{ __('clinics.build_status') }}</th><td><span class="badge badge-warning">{{ $clinic->app->status }}</span></td></tr>
                                     <tr><th>{{ __('clinics.android_package') }}</th><td><code>{{ $clinic->app->android_package_name ?: __('clinics.under_prep') }}</code></td></tr>
                                     <tr><th>iOS Bundle ID:</th><td><code>{{ $clinic->app->ios_bundle_id ?: __('clinics.under_prep') }}</code></td></tr>
                                 </table>
+                                </div>
                             </div>
                         </div>
                         @else
@@ -703,6 +763,7 @@
                 <!-- Tab 9: Activity Log -->
                 @can('admin.clinics.activity')<div class="tab-pane fade" id="activity" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-history"></i> {{ __('clinics.sensitive_actions') }}</h5>
+                    <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -731,6 +792,7 @@
                         </tbody>
                         <x-admin.table-skeleton :rows="6" :cols="5" />
                     </table>
+                    </div>
                     @if(($activityLogs ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
                             {{ $activityLogs->fragment('activity')->links() }}

@@ -244,3 +244,5 @@
 .app-content .custom-switch .custom-control-label {
     padding-inline-start: 8px;
 }
+
+.fl-wrapper,#toast-container{z-index:99999!important}.fl-wrapper[data-position^="top-"]{top:14px!important}

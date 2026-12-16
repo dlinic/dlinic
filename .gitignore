@@ -103,3 +103,4 @@ specs/033-e2e-acceptance-testing/contracts/*
 /.kilo/
 /.opencode/*
 !/.opencode/skills/
+/.specify

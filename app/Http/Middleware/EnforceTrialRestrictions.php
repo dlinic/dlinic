@@ -52,7 +52,8 @@ class EnforceTrialRestrictions
         }
 
         $daysRemaining = $clinic->trialDaysRemaining();
-        $subscriptionUrl = route('mobile.doctor-admin.subscription');
+        $onClinicWeb = $request->routeIs('clinic.*');
+        $subscriptionUrl = route($onClinicWeb ? 'clinic.subscription' : 'mobile.doctor-admin.subscription');
         $message = $daysRemaining !== null && $daysRemaining > 0
             ? __('أنت في وضع التجربة المجانية (متبقي :days يوم). يمكنك استعراض المنصة وتجهيز بيانات العيادة فقط؛ لتفعيل الحجوزات والدفع وكافة العمليات يرجى الاشتراك في باقة الآن.', ['days' => $daysRemaining])
             : __('هذا الإجراء غير متاح في الحساب التجريبي. اشترك في إحدى باقات المنصة لتفعيل عيادتك بالكامل.');
@@ -65,6 +66,13 @@ class EnforceTrialRestrictions
                 'subscription_url' => $subscriptionUrl,
                 'trial_days_remaining' => $daysRemaining,
             ], 403);
+        }
+
+        if ($onClinicWeb) {
+            // The web dashboard shows flash errors as an alert, not the app's trial modal.
+            return redirect()
+                ->back(fallback: route('clinic.dashboard'))
+                ->with('error', $message);
         }
 
         return redirect()

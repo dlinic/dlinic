@@ -2733,6 +2733,15 @@ html[dir="ltr"] .notification-dropdown-item.is-unread { border-left: 3.5px solid
     pointer-events: none;
 }
 
+.fl-wrapper,
+#toast-container {
+    z-index: 99999 !important;
+}
+
+.fl-wrapper[data-position^="top-"] {
+    top: 14px !important;
+}
+
 html[dir="rtl"] .admin-toast-container { left: 20px; }
 html[dir="ltr"] .admin-toast-container { right: 20px; }
 

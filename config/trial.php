@@ -66,6 +66,23 @@ return [
         'api.v1.doctor.branches.store',
         'api.v1.branches.schedules.update',
         'api.v1.doctor.branches.schedules.update',
+
+        // 7. The same allowances on the clinic web dashboard ({slug} subdomain)
+        'clinic.login.submit',
+        'clinic.logout',
+        'clinic.password.force*',
+        'clinic.notifications.read',
+        'clinic.notifications.read-all',
+        'clinic.subscription*',
+        'clinic.clinic-profile*',
+        'clinic.branding*',
+        'clinic.settings*',
+        'clinic.schedules*',
+        'clinic.services-pricing*',
+        'clinic.services.*',
+        'clinic.service-categories.*',
+        'clinic.doctor-certificates*',
+        'clinic.doctor-awards*',
     ],
 
     /*
