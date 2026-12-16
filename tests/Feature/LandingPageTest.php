@@ -59,6 +59,7 @@ class LandingPageTest extends TestCase
         $response->assertSee('Google Play');
         $response->assertSee('App Store');
         $response->assertSee('support@dlinic.com');
+        $response->assertSee('/refund-policy', false);
         $response->assertSee('الباقة الاحترافية');
         // No loading curtain: the page shows its content straight away (faster first paint, better for Google).
         $response->assertDontSee('lp-preloader');

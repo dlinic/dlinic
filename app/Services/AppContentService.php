@@ -42,9 +42,10 @@ class AppContentService
         'clinic_default_vacation' => ['clinic', 'text', 'رسالة الإجازة', 'Vacation message'],
         'clinic_default_preparation' => ['clinic', 'lines', 'تعليمات التحضير للكشف (تعليمة في كل سطر)', 'Visit preparation (one instruction per line)'],
 
-        // The platform's own pages, /privacy-policy and /terms (store listings link here).
+        // The platform's own pages, /privacy-policy, /terms and /refund-policy (store listings & landing footer link here).
         'platform_privacy' => ['platform', 'text', 'سياسة خصوصية المنصة', 'Platform privacy policy'],
         'platform_terms' => ['platform', 'text', 'شروط وأحكام المنصة', 'Platform terms and conditions'],
+        'platform_refund' => ['platform', 'text', 'سياسة الاسترداد للمنصة', 'Platform refund policy'],
     ];
 
     /** The tabs of the admin screen. */
@@ -62,7 +63,12 @@ class AppContentService
      */
     public static function platformText(string $key, string $locale, string $email): string
     {
-        $text = self::text($key, $locale) ?? (string) __('legal.'.($key === 'platform_terms' ? 'terms_body' : 'privacy_body'), [], $locale);
+        $bodyKey = match ($key) {
+            'platform_terms' => 'terms_body',
+            'platform_refund' => 'refund_body',
+            default => 'privacy_body',
+        };
+        $text = self::text($key, $locale) ?? (string) __('legal.'.$bodyKey, [], $locale);
 
         return strtr($text, ['{email}' => $email]);
     }
@@ -164,6 +170,7 @@ class AppContentService
             }
             $texts['platform_privacy'][$locale] = (string) __('legal.privacy_body', [], $locale);
             $texts['platform_terms'][$locale] = (string) __('legal.terms_body', [], $locale);
+            $texts['platform_refund'][$locale] = (string) __('legal.refund_body', [], $locale);
             $texts['clinic_default_vacation'][$locale] = (string) __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.', [], $locale);
             $texts['clinic_default_preparation'][$locale] = $locale === 'ar'
                 ? implode("\n", ClinicAppointmentSetting::defaultPreparationInstructions(false)['items'])

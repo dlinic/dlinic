@@ -111,6 +111,10 @@
                                 <label>{{ $isAr ? 'رابط الشروط والأحكام' : 'Terms URL' }}</label>
                                 <input type="text" name="landing_terms_url" class="form-control" dir="ltr" value="{{ $settings['landing_terms_url'] }}">
                             </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{ $isAr ? 'رابط سياسة الاسترداد' : 'Refund Policy URL' }}</label>
+                                <input type="text" name="landing_refund_url" class="form-control" dir="ltr" value="{{ $settings['landing_refund_url'] }}">
+                            </div>
                         </div>
                     </div>
                 </div>

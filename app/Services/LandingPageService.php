@@ -152,6 +152,7 @@ class LandingPageService
             'landing_footer_copyright_en' => 'All rights reserved © Dlinic',
             'landing_privacy_url' => '/privacy-policy',
             'landing_terms_url' => '/terms',
+            'landing_refund_url' => '/refund-policy',
 
             // Interactive Chatbot (100% Free Rule-Based for Doctors/Clinics)
             'landing_chatbot_enabled' => '1',

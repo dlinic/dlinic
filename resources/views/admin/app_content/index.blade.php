@@ -80,10 +80,10 @@
                             <div>
                                 <label class="ac-lang" for="f-{{ $key }}-{{ $locale }}">{{ $localeLabel }}</label>
                                 @if ($type === 'line')
-                                    <input type="text" id="f-{{ $key }}-{{ $locale }}" name="{{ $name }}" value="{{ $value }}" maxlength="5000"
+                                    <input type="text" id="f-{{ $key }}-{{ $locale }}" name="{{ $name }}" value="{{ $value }}" maxlength="{{ \App\Services\AppContentService::maxLength($key) }}"
                                            class="form-control" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" placeholder="{{ $placeholder }}">
                                 @else
-                                    <textarea id="f-{{ $key }}-{{ $locale }}" name="{{ $name }}" rows="{{ $rows }}" maxlength="5000"
+                                    <textarea id="f-{{ $key }}-{{ $locale }}" name="{{ $name }}" rows="{{ $rows }}" maxlength="{{ \App\Services\AppContentService::maxLength($key) }}"
                                               class="form-control" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" placeholder="{{ $placeholder }}">{{ $value }}</textarea>
                                 @endif
                             </div>

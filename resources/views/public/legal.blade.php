@@ -11,9 +11,9 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--bg); color: var(--text); font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif; line-height: 1.85; }
         header { background: #fff; border-bottom: 1px solid var(--border); }
-        .bar { max-width: 820px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .bar { max-width: 820px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
         .bar img { height: 34px; width: auto; display: block; }
-        .bar nav { display: flex; gap: 14px; font-size: 14px; font-weight: 700; }
+        .bar nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; font-weight: 700; }
         a { color: var(--brand); text-decoration: none; }
         a:hover { text-decoration: underline; }
         main { max-width: 820px; margin: 0 auto; padding: 32px 20px 56px; }
@@ -35,6 +35,7 @@
             <nav>
                 <a href="{{ route('legal.privacy', ['lang' => $locale]) }}">{{ __('legal.privacy_title') }}</a>
                 <a href="{{ route('legal.terms', ['lang' => $locale]) }}">{{ __('legal.terms_title') }}</a>
+                <a href="{{ route('legal.refund', ['lang' => $locale]) }}">{{ __('legal.refund_title') }}</a>
                 <a href="{{ request()->url() }}?lang={{ $otherLang }}" hreflang="{{ $otherLang }}">{{ $otherLang === 'en' ? 'English' : 'العربية' }}</a>
             </nav>
         </div>

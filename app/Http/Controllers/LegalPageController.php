@@ -25,6 +25,11 @@ class LegalPageController extends Controller
         return $this->page($request, 'platform_terms', 'legal.terms_title');
     }
 
+    public function refund(Request $request): View
+    {
+        return $this->page($request, 'platform_refund', 'legal.refund_title');
+    }
+
     /**
      * How to delete an account: the public link the app stores ask for. It explains the
      * in-app way and the email way; nothing is deleted from this page itself.

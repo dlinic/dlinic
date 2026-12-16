@@ -38,6 +38,12 @@ class AppContentAdminTest extends TestCase
         $this->actingAs($admin, 'web')->get(route('admin.app-content.index', ['group' => 'clinic']))
             ->assertOk()
             ->assertSee('content[clinic_default_terms][ar]', false);
+
+        $this->actingAs($admin, 'web')->get(route('admin.app-content.index', ['group' => 'platform']))
+            ->assertOk()
+            ->assertSee('content[platform_privacy][ar]', false)
+            ->assertSee('content[platform_terms][ar]', false)
+            ->assertSee('content[platform_refund][ar]', false);
     }
 
     public function test_built_in_texts_apply_until_the_admin_writes_one(): void

@@ -1,11 +1,12 @@
 <?php
 
-// The platform's own privacy policy and terms (public pages /privacy-policy and /terms).
-// The super admin can replace either text from "App texts"; {email} becomes the contact email.
+// The platform's own privacy policy, terms and refund policy (public pages /privacy-policy, /terms and /refund-policy).
+// The super admin can replace any text from "App texts"; {email} becomes the contact email.
 // A line starting with "## " is a heading.
 return [
     'privacy_title' => 'Privacy policy',
     'terms_title' => 'Terms and conditions',
+    'refund_title' => 'Refund policy',
     'back_home' => 'Back to home',
 
     'privacy_body' => <<<'TXT'
@@ -75,5 +76,26 @@ These terms are governed by the laws of the Arab Republic of Egypt.
 
 ## Contact us
 Write to us at: {email}
+TXT,
+
+    'refund_body' => <<<'TXT'
+This policy explains how cancellations and refunds work on the Dlinic platform, covering both clinic subscriptions to Dlinic and patient appointment payments made through clinic apps.
+
+## Clinic platform subscriptions
+- Clinics may request a billing review or refund under the terms of their plan when a charge was made in error or before the paid period is used.
+- Once approved, refunds for online payments are returned to the original payment method within 5 to 14 business days, depending on the card issuer or payment provider.
+- When a subscription or add-on invoice is fully refunded, the subscription period is adjusted and any features enabled solely by that invoice are deactivated.
+
+## Patient bookings and clinic payments
+- Each clinic sets its own cancellation notice window and refund terms, which are shown to the patient before confirming a booking.
+- Approved online payment refunds go back to the same card or e-wallet through the payment provider within 5 to 14 business days.
+- Cash payments made at the clinic are refunded directly at the clinic reception with the payment receipt or booking reference.
+- If a clinic cancels an appointment or closes for an emergency, the patient is entitled to a full refund of the online payment or an alternative slot at no extra fee.
+
+## Non-refundable cases
+- Completed consultations or cancellations submitted after the clinic's stated notice period, unless the clinic approves an exception.
+
+## Contact us
+For any refund question or request, write to us at: {email}
 TXT,
 ];

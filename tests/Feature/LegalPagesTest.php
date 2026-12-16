@@ -16,8 +16,10 @@ class LegalPagesTest extends TestCase
     {
         $this->get('/privacy-policy')->assertOk()->assertSee('سياسة الخصوصية')->assertSee('مين المسؤول عن بياناتك');
         $this->get('/terms')->assertOk()->assertSee('الشروط والأحكام');
+        $this->get('/refund-policy')->assertOk()->assertSee('سياسة الاسترداد')->assertSee('اشتراكات العيادات في المنصة');
         $this->get('/privacy-policy?lang=en')->assertOk()->assertSee('Who is responsible for your data');
         $this->get('/terms?lang=en')->assertOk()->assertSee('Governing law');
+        $this->get('/refund-policy?lang=en')->assertOk()->assertSee('Refund policy')->assertSee('Clinic platform subscriptions');
     }
 
     public function test_the_admin_text_replaces_the_built_in_one(): void
@@ -28,12 +30,21 @@ class LegalPagesTest extends TestCase
         $this->get('/terms')->assertOk()
             ->assertSee('بند خاص')
             ->assertSee('نص &lt;b&gt;مخصص&lt;/b&gt; للمنصة', false);
+
+        PlatformSetting::set(AppContentService::storageKey('platform_refund', 'ar'), "## استرداد خاص\nنص استرداد مخصص");
+        PlatformSetting::forgetCache();
+
+        $this->get('/refund-policy')->assertOk()
+            ->assertSee('استرداد خاص')
+            ->assertSee('نص استرداد مخصص');
     }
 
     public function test_the_sitemap_lists_the_public_pages(): void
     {
         $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml')
-            ->assertSee('/account-deletion', false)->assertSee('/privacy-policy', false);
+            ->assertSee('/account-deletion', false)
+            ->assertSee('/privacy-policy', false)
+            ->assertSee('/refund-policy', false);
     }
 
     public function test_the_account_deletion_page_is_public(): void

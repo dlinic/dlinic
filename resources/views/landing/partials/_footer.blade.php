@@ -17,6 +17,9 @@
                     @if(!empty($settings['landing_terms_url']))
                         <a href="{{ $settings['landing_terms_url'] }}" class="hover:text-white transition">{{ $isAr ? 'الشروط والأحكام' : 'Terms & Conditions' }}</a>
                     @endif
+                    @if(!empty($settings['landing_refund_url']))
+                        <a href="{{ $settings['landing_refund_url'] }}" class="hover:text-white transition">{{ $isAr ? 'سياسة الاسترداد' : 'Refund Policy' }}</a>
+                    @endif
                     <a href="{{ route('admin.login') }}" class="hover:text-white transition">{{ $isAr ? 'بوابة الإدارة' : 'Admin Portal' }}</a>
                 </div>
             </div>

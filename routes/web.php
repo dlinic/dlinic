@@ -47,6 +47,7 @@ Route::get('/join-workspace', function (\Illuminate\Http\Request $request) {
 
 Route::get('/privacy-policy', [\App\Http\Controllers\LegalPageController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms', [\App\Http\Controllers\LegalPageController::class, 'terms'])->name('legal.terms');
+Route::get('/refund-policy', [\App\Http\Controllers\LegalPageController::class, 'refund'])->name('legal.refund');
 Route::get('/account-deletion', [\App\Http\Controllers\LegalPageController::class, 'accountDeletion'])->name('legal.account-deletion');
 
 Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
@@ -367,6 +368,7 @@ Route::get('/sitemap.xml', function () {
         ['url' => route('landing.home'), 'priority' => '1.0'],
         ['url' => route('legal.privacy'), 'priority' => '0.3'],
         ['url' => route('legal.terms'), 'priority' => '0.3'],
+        ['url' => route('legal.refund'), 'priority' => '0.3'],
         ['url' => route('legal.account-deletion'), 'priority' => '0.3'],
     ];
     $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';

@@ -48,6 +48,7 @@ class LandingPageController extends Controller
             'landing_direct_apk_url' => ['nullable', 'url', 'max:500'],
             'landing_privacy_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
             'landing_terms_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
+            'landing_refund_url' => ['nullable', 'string', 'max:500', self::safeLinkRule()],
             'landing_color_primary' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'landing_color_primary_hover' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'landing_color_accent' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
