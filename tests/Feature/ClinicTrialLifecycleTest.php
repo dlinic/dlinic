@@ -766,6 +766,48 @@ class ClinicTrialLifecycleTest extends TestCase
         $this->assertSame($clinic->id, (int) $doctor->fresh()->clinic_id);
     }
 
+    public function test_trial_doctor_signs_in_to_the_app_from_a_phone_that_remembers_another_clinic(): void
+    {
+        ['clinic' => $otherClinic] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. عيادة سابقة',
+            'doctor_phone' => '01044443333',
+            'doctor_email' => 'previous.clinic@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'العيادة السابقة',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. دخول التطبيق',
+            'doctor_phone' => '01044442222',
+            'doctor_email' => 'app.signin@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة دخول التطبيق',
+            'specialty_id' => $this->specialty->id,
+        ]);
+
+        $login = $this->withHeader('X-Clinic-ID', (string) $otherClinic->id)
+            ->postJson('/api/v1/auth/staff-login', [
+                'phone' => $doctor->phone,
+                'password' => 'Secret1234!',
+                'clinic_id' => $otherClinic->id,
+            ])
+            ->assertOk();
+        $token = $login->json('data.token') ?? $login->json('token');
+        $this->assertNotEmpty($token);
+
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
+        // The app then opens its own session for the clinic the sign-in answered with.
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $clinic->id)
+            ->postJson('/mobile/auth/session', [
+                'clinic_id' => $clinic->id,
+                'user_type' => 'staff',
+            ])
+            ->assertOk();
+    }
+
     private function fakePaymobCheckout(int $orderId): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory);
