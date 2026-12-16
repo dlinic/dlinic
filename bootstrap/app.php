@@ -39,9 +39,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             Route::get('/mobile-i18n/{locale}', [\App\Http\Controllers\Mobile\MobileTranslationsController::class, 'show'])
                 ->where('locale', '[a-z]{2}')
                 ->name('mobile.i18n');
-            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class])
+            Route::middleware(['web', 'central.only', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class])
                 ->group(base_path('routes/mobile.php'));
-            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class])
+            Route::middleware(['web', 'central.only', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class, \App\Http\Middleware\EnforceTrialRestrictions::class])
                 ->group(base_path('routes/dlinic.php'));
 
         }

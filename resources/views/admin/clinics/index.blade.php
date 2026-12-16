@@ -147,12 +147,8 @@
                                             @php
                                                 $fallbackAdminLogo = asset('images/dlinic/Dlinic_Symbol_Transparent.webp');
                                                 $rawClinicLogo = ltrim((string) ($clinic->logo ?? ''), '/');
-                                                $hasClinicLogo = $rawClinicLogo !== '' && (
-                                                    str_starts_with($rawClinicLogo, 'http://') ||
-                                                    str_starts_with($rawClinicLogo, 'https://') ||
-                                                    file_exists(public_path('storage/' . $rawClinicLogo)) ||
-                                                    file_exists(public_path($rawClinicLogo))
-                                                );
+                                                // Logos may live on R2, so never check the local disk; a broken image falls back on load.
+                                                $hasClinicLogo = $rawClinicLogo !== '';
                                                 $clinicThumb = $hasClinicLogo ? ($clinic->logo_thumbnail_url ?: $clinic->logo_url) : $fallbackAdminLogo;
                                             @endphp
                                             <img src="{{ $clinicThumb }}" data-fallback-src="{{ $fallbackAdminLogo }}" alt="{{ $clinic->name }}" width="32" height="32" loading="lazy" decoding="async" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover; background: #fff; border: 1px solid #e2e8f0; padding: 2px;">

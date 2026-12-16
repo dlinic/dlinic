@@ -306,7 +306,7 @@ class ClinicSeeder extends Seeder
                             [
                                 'title' => 'فحص حديثي الولادة والمبتسرين',
                                 'price' => 500.00,
-                                'estimated_duration' => 30,
+                                'estimated_duration' => 35,
                                 'description' => 'فحص دقيق للرضع حديثي الولادة، قياس نسبة الصفراء بالجلد دون وخز، وتقييم الرضاعة الطبيعية.',
                                 'instructions' => 'يرجى الحضور قبل الموعد بـ 10 دقائق لتهيئة الرضيع للفحص.',
                             ],
@@ -463,7 +463,7 @@ class ClinicSeeder extends Seeder
                             [
                                 'title' => 'حشو ضوئي تجميلي بالليزر (سن واحد)',
                                 'price' => 750.00,
-                                'estimated_duration' => 30,
+                                'estimated_duration' => 40,
                                 'description' => 'إزالة التسوس بدقة وحشو نانوي ليزري تجميلي مطابق تماماً للون ومظهر السن الطبيعي.',
                                 'instructions' => 'تجنب تناول المشروبات الساخنة جداً أو المثلجة لمدة ساعتين بعد الجلسة.',
                             ],
@@ -477,7 +477,7 @@ class ClinicSeeder extends Seeder
                             [
                                 'title' => 'جلسة تبييض الأسنان بالليزر (Zoom 4)',
                                 'price' => 2800.00,
-                                'estimated_duration' => 30,
+                                'estimated_duration' => 60,
                                 'description' => 'أحدث أجهزة التبييض البارد لتفتيح لون الأسنان حتى 8 درجات في جلسة واحدة بأمان تام.',
                                 'instructions' => 'الالتزام بنظام غذائي أبيض (تجنب الأطعمة الملونة) لمدة 48 ساعة بعد التبييض.',
                             ],
@@ -489,7 +489,7 @@ class ClinicSeeder extends Seeder
                             [
                                 'title' => 'زراعة سن ألماني فوري (شامل التاج الزركوني)',
                                 'price' => 11500.00,
-                                'estimated_duration' => 30,
+                                'estimated_duration' => 60,
                                 'description' => 'غرسة تيتانيوم ألمانية معتمدة بنسبة نجاح 99% مع تركيب تاج زركوني فائق الجودة وضمان موثق.',
                                 'instructions' => 'إجراء أشعة مقطعية ثلاثية الأبعاد (CBCT) قبل موعد الجلسة لتحديد القياسات بدقة.',
                             ],

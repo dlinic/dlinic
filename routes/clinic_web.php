@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\Route;
 Route::domain('{clinic_slug}.'.config('tenancy.web_portal_domain', 'localhost'))
     ->where(['clinic_slug' => '[A-Za-z0-9_-]+'])
     ->name('clinic.')
-    ->middleware(['clinic.subdomain'])
+    // Trial clinics may look around the web dashboard but change only what config/trial.php allows,
+    // the same rule as in the app.
+    ->middleware(['clinic.subdomain', \App\Http\Middleware\EnforceTrialRestrictions::class])
     ->group(function () {
         // Public clinic subdomain entry & auth
         Route::get('/', [AuthController::class, 'index'])->name('index');

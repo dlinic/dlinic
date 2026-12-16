@@ -4,12 +4,8 @@
     $clinicPrimary = preg_match('/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/', $rawPrimary) ? $rawPrimary : '#1E6BFF';
     $fallbackLogo = asset('images/dlinic/Dlinic_Logo_Transparent.webp');
     $rawLogoPath = ltrim((string) ($clinicModel?->logo ?? ''), '/');
-    $hasLocalLogo = $rawLogoPath !== '' && (
-        str_starts_with($rawLogoPath, 'http://') ||
-        str_starts_with($rawLogoPath, 'https://') ||
-        file_exists(public_path('storage/' . $rawLogoPath)) ||
-        file_exists(public_path($rawLogoPath))
-    );
+    // Logos may live on R2, so never check the local disk; a broken image falls back on load.
+    $hasLocalLogo = $rawLogoPath !== '';
     $clinicLogo = ($hasLocalLogo && $clinicModel?->logo_url) ? $clinicModel->logo_url : $fallbackLogo;
     $clinicName = app()->getLocale() === 'en' && ! empty($clinicModel?->name_en)
         ? $clinicModel->name_en
@@ -32,6 +28,16 @@
         .login-submit-btn { background-color: var(--clinic-primary) !important; border-color: var(--clinic-primary) !important; }
     </style>
     @vite('resources/js/csp-actions.js')
+    <script nonce="{{ $cspNonce ?? '' }}">
+        // Listen from the head so a logo that fails before the page ends still falls back.
+        document.addEventListener('error', function (e) {
+            var img = e.target;
+            if (img && img.tagName === 'IMG' && img.dataset.fallbackSrc && !img.dataset.fallbackApplied) {
+                img.dataset.fallbackApplied = '1';
+                img.src = img.dataset.fallbackSrc;
+            }
+        }, true);
+    </script>
 </head>
 <body>
     <section class="material-half-bg"><div class="cover"></div></section>

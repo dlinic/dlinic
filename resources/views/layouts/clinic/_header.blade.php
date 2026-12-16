@@ -6,12 +6,8 @@
         : ($clinicModel?->name ?? __('العيادة'));
     $fallbackLogo = asset('images/dlinic/Dlinic_Symbol_Transparent.webp');
     $rawLogoPath = ltrim((string) ($clinicModel?->logo ?? ''), '/');
-    $hasLocalLogo = $rawLogoPath !== '' && (
-        str_starts_with($rawLogoPath, 'http://') ||
-        str_starts_with($rawLogoPath, 'https://') ||
-        file_exists(public_path('storage/' . $rawLogoPath)) ||
-        file_exists(public_path($rawLogoPath))
-    );
+    // Logos may live on R2, so never check the local disk; a broken image falls back on load.
+    $hasLocalLogo = $rawLogoPath !== '';
     $clinicLogo = ($hasLocalLogo && $clinicModel?->logo_url) ? $clinicModel->logo_url : $fallbackLogo;
     $unreadCount = 0;
     try {

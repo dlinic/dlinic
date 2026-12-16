@@ -42,6 +42,7 @@ class EnsureClinicWebAccess
         }
 
         if ((int) $staff->clinic_id !== (int) $clinic->id) {
+            \App\Support\ClinicWebApiToken::revoke($request);
             auth('clinic_web')->logout();
             if ($request->hasSession()) {
                 $request->session()->invalidate();
@@ -59,16 +60,19 @@ class EnsureClinicWebAccess
         }
 
         if (! $staff->is_active) {
+            \App\Support\ClinicWebApiToken::revoke($request);
             auth('clinic_web')->logout();
             abort(403, __('حساب الموظف غير نشط.'));
         }
 
         if (BlockedPhone::isBlocked((string) $staff->phone)) {
+            \App\Support\ClinicWebApiToken::revoke($request);
             auth('clinic_web')->logout();
             abort(403, __('تعذر استخدام النظام بهذا الرقم. يرجى التواصل مع الدعم.'));
         }
 
         if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+            \App\Support\ClinicWebApiToken::revoke($request);
             auth('clinic_web')->logout();
             abort(403, __('لا يمكن للطبيب استخدام لوحة العيادة قبل اعتماد ترخيص مزاولة المهنة.'));
         }

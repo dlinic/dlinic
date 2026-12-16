@@ -9,6 +9,7 @@ use App\Models\BlockedPhone;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Services\Tenancy\TenantManager;
+use App\Support\ClinicWebApiToken;
 use App\Support\PhoneNormalizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -96,6 +97,8 @@ class AuthController extends Controller
                 ->withInput($request->only('login'));
         }
 
+        // Signing in again on the same browser replaces the old session token instead of piling up.
+        ClinicWebApiToken::revoke($request);
         auth('clinic_web')->login($staff, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -133,6 +136,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        ClinicWebApiToken::revoke($request);
         auth('clinic_web')->logout();
         if ($request->hasSession()) {
             $request->session()->forget([

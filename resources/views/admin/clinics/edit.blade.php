@@ -197,12 +197,8 @@
                                 @php
                                     $fallbackEditLogo = asset('images/dlinic/Dlinic_Logo_Transparent.webp');
                                     $rawEditLogo = ltrim((string) ($clinic->logo ?? ''), '/');
-                                    $hasEditLogo = $rawEditLogo !== '' && (
-                                        str_starts_with($rawEditLogo, 'http://') ||
-                                        str_starts_with($rawEditLogo, 'https://') ||
-                                        file_exists(public_path('storage/' . $rawEditLogo)) ||
-                                        file_exists(public_path($rawEditLogo))
-                                    );
+                                    // Logos may live on R2, so never check the local disk; a broken image falls back on load.
+                                    $hasEditLogo = $rawEditLogo !== '';
                                     $editPreviewLogo = $hasEditLogo ? ($clinic->logo_thumbnail_url ?: $clinic->logo_url) : $fallbackEditLogo;
                                 @endphp
                                 <div class="mt-2">
