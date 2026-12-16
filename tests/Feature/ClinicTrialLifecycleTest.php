@@ -72,6 +72,9 @@ class ClinicTrialLifecycleTest extends TestCase
             'is_active' => true,
         ]);
 
+        // The migrations seed the platform features; replace these four with known prices.
+        Feature::query()->whereIn('key', ['online-booking', 'smart-queue', 'video-consultations', 'clinic-stories-video'])->delete();
+
         $this->includedFeature = Feature::create([
             'name' => 'الحجز الإلكتروني',
             'name_en' => 'Online Booking',
@@ -615,6 +618,129 @@ class ClinicTrialLifecycleTest extends TestCase
             ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
             ->get('/mobile/doctor-admin/subscription')
             ->assertOk();
+    }
+
+    public function test_paid_trial_clinic_after_kyc_keeps_session_real_end_date_and_bundled_addons(): void
+    {
+        Storage::fake('local');
+        Storage::fake('private');
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00'));
+
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. مراجعة',
+            'doctor_phone' => '01077776666',
+            'doctor_email' => 'review.fixes@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة المراجعة',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        $subService = app(DoctorSubscriptionService::class);
+
+        $this->fakePaymobCheckout(555001);
+        $billing = $subService->initiatePackageSwitchCheckout($clinic, [
+            'package_id' => $this->basicPackage->id,
+            'months_count' => 1,
+            'addon_feature_ids' => [$this->monthlyAddonFeature->id],
+            'payment_method' => 'card',
+        ], $doctor)['billing'];
+        $this->sendPlatformWebhook($this->buildWebhookPayload($billing, 65000))->assertOk();
+        $this->assertTrue($clinic->fresh()->isAwaitingKycActivation());
+
+        // 1. Paid and waiting for the papers: registering the push token keeps the session.
+        $token = $doctor->createToken('review_fix', ['clinic:'.$clinic->id, 'role:doctor'], now()->addDay());
+        $this->withHeaders(['Authorization' => 'Bearer '.$token->plainTextToken, 'X-Clinic-ID' => (string) $clinic->id])
+            ->postJson('/api/v1/auth/device-token', ['token' => str_repeat('a', 64), 'platform' => 'android']);
+        $this->assertNotNull(\App\Models\PersonalAccessToken::find($token->accessToken->getKey()));
+
+        // Approved four days later: the paid month runs 2026-12-20 -> 2027-01-20.
+        Carbon::setTestNow(Carbon::parse('2026-12-20 12:00:00'));
+        app(DoctorKycService::class)->approve($doctor->id, User::factory()->create(['is_super_admin' => true])->id, $clinic->id);
+        $clinic->refresh();
+        $this->assertSame('2027-01-20', $clinic->ends_at->toDateString());
+
+        // 5. Approved papers cannot be swapped from the subscription screen.
+        $syndicatePath = $doctor->fresh()->syndicate_card_path;
+        $this->actingAs($doctor->fresh(), 'staff')
+            ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
+            ->post('/mobile/doctor-admin/subscription/kyc', [
+                'medical_syndicate_number' => 'SYN-OTHER',
+                'medical_license_number' => 'LIC-OTHER',
+                'syndicate_card' => UploadedFile::fake()->image('other.jpg'),
+            ])
+            ->assertSessionHasErrors('kyc');
+        $this->assertSame('approved', $doctor->fresh()->kyc_status);
+        $this->assertSame($syndicatePath, $doctor->fresh()->syndicate_card_path);
+
+        // 2. Renewal starts from the real end (not the invoice's 2027-01-16), and no
+        //    "subscription ending" reminder goes out a week before the invoice date.
+        $this->assertSame('2027-01-20', $subService->getOverviewData($clinic)['suggested_renewal_start']);
+        Carbon::setTestNow(Carbon::parse('2027-01-10 09:00:00'));
+        $expiring = collect(app(\Modules\Payment\Services\BillingService::class)->checkExpiringSubscriptions())
+            ->pluck('clinic.id')->all();
+        $this->assertNotContains($clinic->id, $expiring);
+
+        // 3. A later package switch charges the add-on bought with the trial package and keeps it on;
+        //    a live clinic cannot add new add-ons inside the package invoice.
+        $biggerPackage = Package::create(['name' => 'الباقة الأكبر', 'name_en' => 'Bigger Plan', 'price' => 800.00, 'billing_cycle' => 'monthly', 'is_active' => true]);
+        $biggerPackage->features()->sync([$this->includedFeature->id]);
+        $this->fakePaymobCheckout(555002);
+        $switch = $subService->initiatePackageSwitchCheckout($clinic->fresh(), [
+            'package_id' => $biggerPackage->id,
+            'months_count' => 1,
+            'activation_mode' => 'immediate',
+            'acknowledge_no_refund' => true,
+            'addon_feature_ids' => [$this->unpurchasedFeature->id],
+            'payment_method' => 'card',
+        ], $doctor->fresh())['billing'];
+        $this->assertEquals(950.00, (float) $switch->net_amount);
+        $this->assertSame([$this->monthlyAddonFeature->id], $switch->activation_metadata['addon_feature_ids']);
+
+        $this->sendPlatformWebhook($this->buildWebhookPayload($switch, 95000))->assertOk();
+        $clinic = $clinic->fresh();
+        $this->assertTrue($clinic->hasFeature('smart-queue'));
+        $this->assertFalse($clinic->hasFeature('clinic-stories-video'));
+    }
+
+    public function test_only_the_doctor_signs_in_to_a_clinic_stopped_for_its_subscription(): void
+    {
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. موقوف',
+            'doctor_phone' => '01055554444',
+            'doctor_email' => 'stopped.clinic@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة موقوفة',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        $doctor->update(['kyc_status' => 'approved']);
+        $secretary = ClinicStaff::create([
+            'clinic_id' => $clinic->id,
+            'role_id' => $doctor->role_id,
+            'staff_type' => 'secretary',
+            'name' => 'سكرتيرة',
+            'phone' => '01055553333',
+            'password' => \Illuminate\Support\Facades\Hash::make('Secret1234!'),
+            'is_active' => true,
+        ]);
+        // A live clinic stopped because its subscription ended (not by the admin).
+        $clinic->update(['is_trial' => false, 'status' => 'suspended', 'subscription_suspended_at' => now()]);
+
+        $auth = app(UnifiedAuthService::class);
+        $this->assertTrue($auth->staffLogin($doctor->phone, 'Secret1234!', $clinic->id)['success']);
+
+        $secretaryLogin = $auth->staffLogin($secretary->phone, 'Secret1234!', $clinic->id);
+        $this->assertFalse($secretaryLogin['success']);
+        $this->assertSame('CLINIC_INACTIVE', $secretaryLogin['code'] ?? $secretaryLogin['error_code'] ?? null);
+        $this->assertFalse($auth->forgotPassword($secretary->phone, $clinic->id)['success']);
+    }
+
+    private function fakePaymobCheckout(int $orderId): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'paymob-auth-token']),
+            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => $orderId]),
+            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'paymob-pay-key']),
+        ]);
     }
 
     private function buildWebhookPayload(ClinicBilling $billing, int $amountCents): array

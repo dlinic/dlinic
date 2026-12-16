@@ -224,8 +224,8 @@
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-clinic-text" />
                         </div>
 
-                        <!-- ميزات إضافية اختيارية مع الباقة (للحساب التجريبي أو الترقية) -->
-                        @if (count($bundleableFeatures) > 0)
+                        <!-- ميزات إضافية اختيارية مع الباقة (للحساب التجريبي فقط؛ العيادة الفعلية تشتري الإضافات منفردة) -->
+                        @if ($isTrial && count($bundleableFeatures) > 0)
                             <div id="pkg-addons-wrapper" class="space-y-1.5">
                                 <label class="text-[10.5px] font-black text-clinic-text block">{{ __('مميزات إضافية مع الباقة (اختياري)') }}</label>
                                 <div class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">

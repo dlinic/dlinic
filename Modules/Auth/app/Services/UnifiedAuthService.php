@@ -601,7 +601,9 @@ class UnifiedAuthService
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
-            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null)
+            // Only a doctor gets into a stopped clinic (to renew it); every other account stays out.
+            && ($clinic->status === 'active' || $this->isClinicDoctorPhone($clinic, $phone));
 
         if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
@@ -1366,6 +1368,17 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
+    /** True when the phone belongs to an active doctor of this clinic. */
+    private function isClinicDoctorPhone(Clinic $clinic, string $phone): bool
+    {
+        return ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('clinic_id', $clinic->id)
+            ->where('phone', $phone)
+            ->where('staff_type', 'doctor')
+            ->where('is_active', true)
+            ->exists();
+    }
+
     public function forgotPassword(string $phone, int $clinicId): array
     {
         $phone = self::normalizePhone($phone);
@@ -1375,7 +1388,9 @@ class UnifiedAuthService
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
-            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null)
+            // Only a doctor gets into a stopped clinic (to renew it); every other account stays out.
+            && ($clinic->status === 'active' || $this->isClinicDoctorPhone($clinic, $phone));
 
         if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
@@ -1472,7 +1487,9 @@ class UnifiedAuthService
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
-            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null)
+            // Only a doctor gets into a stopped clinic (to renew it); every other account stays out.
+            && ($clinic->status === 'active' || $this->isClinicDoctorPhone($clinic, $phone));
 
         if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
@@ -1656,7 +1673,9 @@ class UnifiedAuthService
         $clinic = Clinic::find($clinicId);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
-            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null)
+            // Only a doctor gets into a stopped clinic (to renew it); every other account stays out.
+            && ($clinic->status === 'active' || $this->isClinicDoctorPhone($clinic, $phone));
 
         if (! $clinic || ($clinic->status !== 'active' && ! $isSelfServiceRecoverable)) {
             return $this->errorResponse(
@@ -2283,7 +2302,9 @@ class UnifiedAuthService
         $clinic = Clinic::find($staff->clinic_id);
         $isSelfServiceRecoverable = $clinic
             && ! \App\Support\ClinicSuspension::isStoppedByAdmin($clinic)
-            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null);
+            && ($clinic->isTrial() || $clinic->isAwaitingKycActivation() || $clinic->subscription_suspended_at !== null)
+            // Only a doctor gets into a stopped clinic (to renew it); every other account stays out.
+            && $staff->staff_type === 'doctor';
 
         if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved'
             && (! $clinic || (! $clinic->isTrial() && ! $clinic->isAwaitingKycActivation()))) {

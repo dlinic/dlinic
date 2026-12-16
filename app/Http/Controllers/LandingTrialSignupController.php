@@ -265,6 +265,8 @@ class LandingTrialSignupController extends Controller
             ['clinic:'.$clinic->id, 'role:doctor'],
             now()->addDays(7)
         );
+        // New session id for the signed-in doctor (no session fixation from the signup page).
+        $request->session()->regenerate();
         auth('staff')->setUser($doctor);
         session([
             'active_clinic_id' => $clinic->id,

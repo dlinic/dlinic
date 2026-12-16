@@ -306,6 +306,14 @@ class PlatformBillingActivationService
      */
     public function activateAwaitingKycClinic(Clinic $clinic, ?int $approvedByAdminId = null): ?ClinicBilling
     {
+        // Two approvals at the same moment activate once: the second waits, then finds the
+        // clinic no longer awaiting KYC and does nothing.
+        return \Illuminate\Support\Facades\Cache::lock('trial-kyc-activation:'.$clinic->id, 60)
+            ->block(15, fn (): ?ClinicBilling => $this->activateAwaitingKycClinicOnce($clinic, $approvedByAdminId));
+    }
+
+    private function activateAwaitingKycClinicOnce(Clinic $clinic, ?int $approvedByAdminId): ?ClinicBilling
+    {
         $freshClinic = Clinic::query()->whereKey($clinic->id)->first();
         if (! $freshClinic || ! $freshClinic->isAwaitingKycActivation() || $freshClinic->isArchived()) {
             return null;

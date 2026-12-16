@@ -310,9 +310,10 @@ class DoctorSubscriptionService
                 ]);
             }
 
-            if ($paidSubscription && $paidSubscription->ends_at && $startsAt->lt(Carbon::parse($paidSubscription->ends_at)->startOfDay()) && Carbon::parse($paidSubscription->ends_at)->startOfDay()->gt(now()->startOfDay())) {
+            $paidEnd = $paidSubscription?->effectiveEndsAt();
+            if ($paidEnd && $startsAt->lt($paidEnd) && $paidEnd->gt(now()->startOfDay())) {
                 throw ValidationException::withMessages([
-                    'starts_at' => "تاريخ بداية التجديد يجب أن يبدأ من نهاية الاشتراك الحالي ({$paidSubscription->ends_at->format('Y-m-d')}) أو بعده لتجنب التداخل.",
+                    'starts_at' => "تاريخ بداية التجديد يجب أن يبدأ من نهاية الاشتراك الحالي ({$paidEnd->format('Y-m-d')}) أو بعده لتجنب التداخل.",
                 ]);
             }
 
@@ -395,10 +396,14 @@ class DoctorSubscriptionService
             ]);
         }
 
-        $requestedAddonIds = array_values(array_unique(array_filter(array_map(
-            'intval',
-            is_array($data['addon_feature_ids'] ?? null) ? $data['addon_feature_ids'] : []
-        ))));
+        // Add-ons in the same invoice as the package are for the trial conversion only; a live
+        // clinic keeps buying add-ons on their own invoices, as before.
+        $requestedAddonIds = $isTrialConversion
+            ? array_values(array_unique(array_filter(array_map(
+                'intval',
+                is_array($data['addon_feature_ids'] ?? null) ? $data['addon_feature_ids'] : []
+            ))))
+            : [];
 
         $billing = $this->runClinicTransaction($clinic, function (Clinic $lockedClinic) use ($package, $monthsCount, $activationMode, $paymentMethod, $actor, $isTrialConversion, $requestedAddonIds): ClinicBilling {
             $paidSubscription = $this->resolveLatestPaidSubscription($lockedClinic);
@@ -447,6 +452,12 @@ class DoctorSubscriptionService
 
                         return (float) $cf->price;
                     });
+
+            // An add-on first bought with the trial package has no invoice of its own. It is
+            // charged above with the other extras, so it stays on after this switch.
+            if (! $isTrialConversion) {
+                $bundledAddonIds = $this->carriedBundledAddonIds($lockedClinic->id, $excludeFeatureIds);
+            }
 
             $monthlyPrice = round((float) $package->price + $extraMonthlySum + $bundledMonthlyAddonsSum, 2);
             $grossAmount = round(($monthlyPrice * $monthsCount) + $bundledOneTimeAddonsSum, 2);
@@ -586,6 +597,14 @@ class DoctorSubscriptionService
                 ]);
             }
 
+            // Approved papers are changed only by the admin; the doctor uploads here only while
+            // the papers are not approved yet (pending or rejected).
+            if ($doctor->kyc_status === 'approved') {
+                throw ValidationException::withMessages([
+                    'kyc' => __('أوراق النقابة معتمدة بالفعل. لتعديلها تواصل مع إدارة المنصة.'),
+                ]);
+            }
+
             $fileMap = [
                 'syndicate_card' => ['column' => 'syndicate_card_path', 'folder' => 'kyc/syndicate', 'required' => true, 'label' => __('كارنيه النقابة')],
                 'medical_license' => ['column' => 'medical_license_path', 'folder' => 'kyc/licenses', 'required' => true, 'label' => __('ترخيص مزاولة المهنة')],
@@ -622,10 +641,8 @@ class DoctorSubscriptionService
                 }
             }
 
-            if ($doctor->kyc_status !== 'approved') {
-                $updates['kyc_status'] = 'pending';
-                $updates['kyc_notes'] = null;
-            }
+            $updates['kyc_status'] = 'pending';
+            $updates['kyc_notes'] = null;
 
             $doctor->update($updates);
 
@@ -806,13 +823,55 @@ class DoctorSubscriptionService
             ->with('package:id,name,price,billing_cycle')
             ->orderByDesc('ends_at')
             ->orderByDesc('id')
+            ->get()
+            // Latest by the date the period really ends: an invoice paid during the trial runs
+            // from the KYC approval day (activation_metadata), not from its own dates.
+            ->sortByDesc(fn (ClinicBilling $billing): string => ($billing->effectiveEndsAt()?->toDateString() ?? '0000-00-00')
+                .'#'.str_pad((string) $billing->id, 12, '0', STR_PAD_LEFT))
             ->first();
+    }
+
+    /**
+     * Add-ons the clinic still has on that were bought inside a package invoice (the trial
+     * conversion) and are not part of the new package.
+     *
+     * @param  array<int, int>  $newPackageFeatureIds
+     * @return array<int, int>
+     */
+    private function carriedBundledAddonIds(int $clinicId, array $newPackageFeatureIds): array
+    {
+        $bundledIds = ClinicBilling::withoutGlobalScopes()
+            ->subscriptions()
+            ->where('clinic_id', $clinicId)
+            ->where('payment_status', 'paid')
+            ->where('activation_metadata', 'like', '%addon_feature_ids%')
+            ->get(['id', 'activation_metadata'])
+            ->flatMap(fn (ClinicBilling $billing): array => is_array($billing->activation_metadata['addon_feature_ids'] ?? null)
+                ? array_map('intval', $billing->activation_metadata['addon_feature_ids'])
+                : [])
+            ->unique()
+            ->diff($newPackageFeatureIds)
+            ->values()
+            ->all();
+
+        if ($bundledIds === []) {
+            return [];
+        }
+
+        return ClinicFeature::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where('is_enabled', true)
+            ->whereIn('feature_id', $bundledIds)
+            ->pluck('feature_id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     private function resolveSuggestedStartDate(Clinic $clinic, ?ClinicBilling $paidSubscription): Carbon
     {
         $today = now()->startOfDay();
-        $endRef = $paidSubscription?->ends_at ?? $clinic->ends_at;
+        $endRef = $paidSubscription?->effectiveEndsAt() ?? $clinic->ends_at;
 
         if ($endRef) {
             $endDate = Carbon::parse($endRef)->startOfDay();
@@ -858,11 +917,12 @@ class DoctorSubscriptionService
             ->whereNotNull('starts_at')
             ->whereNotNull('ends_at')
             ->lockForUpdate()
-            ->get(['id', 'starts_at', 'ends_at']);
+            ->get(['id', 'starts_at', 'ends_at', 'activation_metadata']);
 
         foreach ($existingSubscriptions as $existing) {
-            $existingStart = Carbon::parse($existing->starts_at)->startOfDay();
-            $existingEnd = Carbon::parse($existing->ends_at)->startOfDay();
+            // An invoice paid during the trial covers its period from the KYC approval day.
+            $existingStart = $existing->effectiveStartsAt() ?? Carbon::parse($existing->starts_at)->startOfDay();
+            $existingEnd = $existing->effectiveEndsAt() ?? Carbon::parse($existing->ends_at)->startOfDay();
 
             if ($existingStart->lt($newEnd) && $existingEnd->gt($newStart)) {
                 throw ValidationException::withMessages([

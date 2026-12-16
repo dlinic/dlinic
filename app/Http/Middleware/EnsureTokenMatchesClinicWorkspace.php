@@ -43,9 +43,12 @@ class EnsureTokenMatchesClinicWorkspace
 
         if ($user instanceof \Modules\Clinic\Models\ClinicStaff && $user->staff_type === 'doctor' && $user->kyc_status !== 'approved') {
             $staffClinic = $user->clinic_id ? \App\Models\Clinic::query()->find((int) $user->clinic_id) : null;
-            $isActiveTrialDoctor = $staffClinic && $staffClinic->isTrial() && ! $staffClinic->isAwaitingKycActivation();
+            // A trial doctor, or one who paid and waits for the KYC review, keeps the session: the
+            // app registers its push token right after sign-in and the approval notice comes by push.
+            $isTrialOrAwaitingKycDoctor = $staffClinic
+                && ($staffClinic->isTrial() || $staffClinic->isAwaitingKycActivation());
 
-            if (! $isActiveTrialDoctor) {
+            if (! $isTrialOrAwaitingKycDoctor) {
                 $user->currentAccessToken()->delete();
                 abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
             }

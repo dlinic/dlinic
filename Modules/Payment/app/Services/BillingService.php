@@ -249,12 +249,15 @@ class BillingService
             $monthlyPrice = $packageBasePrice + $activeFeaturesSum;
 
             // Last subscription billing invoice for date overlap check (exclude one-time add-on invoices)
+            // By the real end date: an invoice paid during the trial runs from the KYC approval day.
             $lastBilling = ClinicBilling::subscriptions()
-                ->select(['id', 'clinic_id', 'ends_at'])
+                ->select(['id', 'clinic_id', 'ends_at', 'activation_metadata'])
                 ->where('clinic_id', $clinic->id)
                 ->latest('ends_at')
+                ->get()
+                ->sortByDesc(fn (ClinicBilling $billing): string => $billing->effectiveEndsAt()?->toDateString() ?? '0000-00-00')
                 ->first();
-            $lastBillingEndsAt = $lastBilling && $lastBilling->ends_at ? $lastBilling->ends_at->format('Y-m-d') : null;
+            $lastBillingEndsAt = $lastBilling?->effectiveEndsAt()?->format('Y-m-d');
 
             return [
                 'clinic_id' => $clinic->id,
@@ -741,11 +744,12 @@ class BillingService
             ->whereNotNull('ends_at')
             ->orderBy('id')
             ->lockForUpdate()
-            ->get(['id', 'starts_at', 'ends_at']);
+            ->get(['id', 'starts_at', 'ends_at', 'activation_metadata']);
 
         foreach ($existingSubscriptions as $existing) {
-            $existingStart = Carbon::parse($existing->starts_at)->startOfDay();
-            $existingEnd = Carbon::parse($existing->ends_at)->startOfDay();
+            // An invoice paid during the trial covers its period from the KYC approval day.
+            $existingStart = $existing->effectiveStartsAt() ?? Carbon::parse($existing->starts_at)->startOfDay();
+            $existingEnd = $existing->effectiveEndsAt() ?? Carbon::parse($existing->ends_at)->startOfDay();
 
             if ($existingStart->lt($newEnd) && $existingEnd->gt($newStart)) {
                 throw ValidationException::withMessages([
@@ -913,21 +917,21 @@ class BillingService
         if (! $isMultiDb) {
             $clinicIds = $clinics->pluck('id')->all();
 
-            return ClinicBilling::subscriptions()
+            return $this->withEffectiveEndDates(ClinicBilling::subscriptions()
                 ->whereIn('clinic_id', $clinicIds)
                 ->select('clinic_id', DB::raw('MAX(ends_at) as max_ends_at'))
                 ->groupBy('clinic_id')
-                ->pluck('max_ends_at', 'clinic_id');
+                ->pluck('max_ends_at', 'clinic_id'), $clinicIds);
         }
 
         foreach ($clinics->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName()) as $dbName => $dbClinics) {
             $dbClinicIds = $dbClinics->pluck('id')->all();
             $rows = $tenantManager->runInDatabase((string) $dbName, function () use ($dbClinicIds) {
-                return ClinicBilling::subscriptions()
+                return $this->withEffectiveEndDates(ClinicBilling::subscriptions()
                     ->whereIn('clinic_id', $dbClinicIds)
                     ->select('clinic_id', DB::raw('MAX(ends_at) as max_ends_at'))
                     ->groupBy('clinic_id')
-                    ->pluck('max_ends_at', 'clinic_id');
+                    ->pluck('max_ends_at', 'clinic_id'), $dbClinicIds);
             });
             foreach ($rows as $cId => $maxEnd) {
                 $latestBillingEndDates->put($cId, $maxEnd);
@@ -935,6 +939,31 @@ class BillingService
         }
 
         return $latestBillingEndDates;
+    }
+
+    /**
+     * An invoice paid during the trial runs from the KYC approval day: its real end is in
+     * activation_metadata.effective_ends_at, later than its own ends_at. Use it when it is later.
+     *
+     * @param  \Illuminate\Support\Collection<int|string, mixed>  $maxEnds
+     * @param  array<int, int>  $clinicIds
+     * @return \Illuminate\Support\Collection<int|string, mixed>
+     */
+    private function withEffectiveEndDates($maxEnds, array $clinicIds)
+    {
+        ClinicBilling::subscriptions()
+            ->whereIn('clinic_id', $clinicIds)
+            ->where('activation_metadata', 'like', '%effective_ends_at%')
+            ->get(['id', 'clinic_id', 'ends_at', 'activation_metadata'])
+            ->each(function (ClinicBilling $billing) use ($maxEnds): void {
+                $effectiveEnd = $billing->effectiveEndsAt();
+                $current = $maxEnds->get($billing->clinic_id);
+                if ($effectiveEnd && (! $current || $effectiveEnd->gt(Carbon::parse($current)->startOfDay()))) {
+                    $maxEnds->put($billing->clinic_id, $effectiveEnd->toDateString());
+                }
+            });
+
+        return $maxEnds;
     }
 
     /**
