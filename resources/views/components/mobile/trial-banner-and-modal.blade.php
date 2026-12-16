@@ -7,7 +7,8 @@
 @endphp
 
 @if ($showTrialBar && ! request()->routeIs('mobile.doctor-admin.subscription*'))
-    <div class="px-3 py-2 border-b {{ $trialClinic->isAwaitingKycActivation() ? 'bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-200' : 'bg-sky-500/15 border-sky-500/30 text-sky-800 dark:text-sky-200' }} flex items-center justify-between gap-2 text-[11px] font-black z-30" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+    <div class="dlinic-trial-bar bg-clinic-card z-50" id="dlinic-trial-bar">
+    <div class="dlinic-trial-bar-inner px-3 py-2 border-b {{ $trialClinic->isAwaitingKycActivation() ? 'bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-200' : 'bg-sky-500/15 border-sky-500/30 text-sky-800 dark:text-sky-200' }} flex items-center justify-between gap-2 text-[11px] font-black z-30" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="flex items-center gap-1.5 min-w-0">
             <span class="material-symbols-outlined text-[16px] shrink-0">{{ $trialClinic->isAwaitingKycActivation() ? 'verified_user' : 'science' }}</span>
             <span class="truncate">
@@ -25,6 +26,18 @@
             {{ $trialClinic->isAwaitingKycActivation() ? __('متابعة الأوراق') : __('اشترك الآن') }}
         </a>
     </div>
+    </div>
+    <script nonce="{{ $cspNonce ?? '' }}">
+        (function () {
+            // The page header sticks right under the bar, so it needs the bar's height.
+            var bar = document.getElementById('dlinic-trial-bar');
+            var main = bar && bar.parentElement;
+            if (!bar || !main) return;
+            var sync = function () { main.style.setProperty('--dlinic-trial-bar-h', bar.offsetHeight + 'px'); };
+            sync();
+            if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
+        })();
+    </script>
 @endif
 
 @if ($showTrialBar || $trialBlockedMessage)

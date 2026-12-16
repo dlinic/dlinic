@@ -3931,3 +3931,134 @@ input[type="time"].form-control,
     padding-bottom: 0 !important;
     line-height: 38px !important;
 }
+
+/* ============================================================
+ * Admin forms (2026-12): fields in one row line up
+ * ============================================================ */
+
+/* A field label stays on one line, so every input in a row starts at the same
+   height; a label too long for its column ends with "…" and shows in full on
+   hover (admin layout script). Labels that hold a checkbox keep wrapping. */
+.app-content .form-group > label:not(:has(input)),
+.app-content .form-group > .control-label:not(:has(input)) {
+    display: block !important;
+    max-width: 100%;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Hints under a field: small, quiet and close to it */
+.app-content .form-group > small,
+.app-content .form-group > .form-text,
+.app-content .form-group > .help-block {
+    display: block;
+    margin-top: 5px !important;
+    font-size: 11.5px !important;
+    line-height: 1.55 !important;
+    color: #94a3b8 !important;
+}
+
+/* Every single-line field the same height, width and corners */
+.app-content input.form-control:not([type="file"]):not(.form-control-sm),
+.app-content select.form-control:not(.form-control-sm) {
+    width: 100% !important;
+    min-width: 0;
+    height: 40px !important;
+    border-radius: 10px !important;
+}
+.app-content input.form-control[type="date"],
+.app-content input.form-control[type="datetime-local"],
+.app-content input.form-control[type="time"],
+.app-content input.form-control[type="month"] {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: 38px !important;
+    font-variant-numeric: tabular-nums;
+}
+.app-content input.form-control[readonly]:not([type="file"]) {
+    background-color: #f1f5f9 !important;
+    color: #64748b !important;
+    cursor: not-allowed;
+}
+
+/* Color pickers: a rounded swatch that fills the field */
+.app-content input.form-control[type="color"] {
+    padding: 4px !important;
+    cursor: pointer;
+}
+.app-content input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.app-content input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 7px;
+}
+.app-content input[type="color"]::-moz-color-swatch {
+    border: 0;
+    border-radius: 7px;
+}
+
+/* ============================================================
+ * Admin forms (2026-12): one grid on every form
+ * Every saving form lays its fields out two per row, flowing from one
+ * Bootstrap row into the next, so no row is left with one, two or three
+ * fields of different widths. Big fields (text areas, full-width ones) take
+ * the whole row; a narrow form (a modal) or a small screen gets one per row.
+ * The classes are set by the admin layout script.
+ * ============================================================ */
+.app-content .dl-field-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    container-type: inline-size;
+}
+.app-content .dl-field-grid > :not(.dl-field-row) {
+    grid-column: 1 / -1;
+}
+.app-content .dl-field-row {
+    display: contents !important;
+}
+.app-content .dl-field-row > .form-group {
+    grid-column: auto;
+    flex: none !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+.app-content .dl-field-row > .form-group.dl-field-wide {
+    grid-column: 1 / -1;
+}
+@container (max-width: 280px) {
+    .app-content .dl-field-row > .form-group {
+        grid-column: 1 / -1;
+    }
+}
+
+/* A field with a button stuck to it (show password, copy): the field shares the row
+   with its button instead of taking the full width and pushing the button below. */
+.app-content .input-group > input.form-control:not([type="file"]):not(.form-control-sm),
+.app-content .input-group > select.form-control:not(.form-control-sm) {
+    width: 1% !important;
+    flex: 1 1 auto !important;
+    min-width: 0;
+}
+.app-content .input-group > .form-control:not(:last-child) {
+    border-radius: 10px 0 0 10px !important;
+}
+[dir="rtl"] .app-content .input-group > .form-control:not(:last-child) {
+    border-radius: 0 10px 10px 0 !important;
+}
+.app-content .input-group > .input-group-append > .btn,
+.app-content .input-group > .input-group-prepend > .btn,
+.app-content .input-group > .input-group-append > .input-group-text,
+.app-content .input-group > .input-group-prepend > .input-group-text {
+    height: 40px;
+}
+
+/* Toggle switches: a small gap between the switch and its text */
+.app-content .custom-switch .custom-control-label {
+    padding-inline-start: 8px;
+}

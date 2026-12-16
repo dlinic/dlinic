@@ -204,7 +204,7 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-3 form-group" id="package_id_wrapper">
+                            <div class="col-md-6 form-group" id="package_id_wrapper">
                                 <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger" id="package_required_star">*</span></strong></label>
                                 <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" {{ old('account_type') === 'trial' ? '' : 'required' }}>
                                     <option value="">{{ __('clinics.select_package') }}</option>
@@ -219,7 +219,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="app_type" class="control-label"><strong>{{ __('clinics.app_type') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('app_type') is-invalid @enderror" id="app_type" name="app_type" required>
                                     <option value="white_label" {{ old('app_type', 'white_label') === 'white_label' ? 'selected' : '' }}>{{ __('clinics.white_label') }}</option>
@@ -230,7 +230,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-2 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', date('Y-m-d')) }}" required>
                                 @error('starts_at')
@@ -238,7 +238,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-2 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger" id="ends_at_required_star">*</span></strong></label>
                                 <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}" {{ old('account_type') === 'trial' ? 'readonly' : 'required' }}>
                                 <small class="text-muted">{{ __('clinics.contract_end_note') }}</small>
@@ -247,7 +247,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-2 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="status" class="control-label"><strong>{{ __('clinics.status') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('status') is-invalid @enderror" id="status" name="status" required>
                                     <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>{{ __('clinics.active') }}</option>

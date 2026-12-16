@@ -766,6 +766,103 @@ class ClinicTrialLifecycleTest extends TestCase
         $this->assertSame($clinic->id, (int) $doctor->fresh()->clinic_id);
     }
 
+    public function test_trial_doctor_signs_in_to_the_app_from_a_phone_that_remembers_another_clinic(): void
+    {
+        ['clinic' => $otherClinic] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. عيادة سابقة',
+            'doctor_phone' => '01044443333',
+            'doctor_email' => 'previous.clinic@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'العيادة السابقة',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. دخول التطبيق',
+            'doctor_phone' => '01044442222',
+            'doctor_email' => 'app.signin@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة دخول التطبيق',
+            'specialty_id' => $this->specialty->id,
+        ]);
+
+        $login = $this->withHeader('X-Clinic-ID', (string) $otherClinic->id)
+            ->postJson('/api/v1/auth/staff-login', [
+                'phone' => $doctor->phone,
+                'password' => 'Secret1234!',
+                'clinic_id' => $otherClinic->id,
+            ])
+            ->assertOk();
+        $token = $login->json('data.token') ?? $login->json('token');
+        $this->assertNotEmpty($token);
+
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
+        // The app then opens its own session for the clinic the sign-in answered with.
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $clinic->id)
+            ->postJson('/mobile/auth/session', [
+                'clinic_id' => $clinic->id,
+                'user_type' => 'staff',
+            ])
+            ->assertOk();
+    }
+
+    public function test_patients_cannot_sign_up_or_sign_in_to_a_trial_clinic_even_by_direct_request(): void
+    {
+        config(['auth.otp_test_code' => '123456']);
+        ['clinic' => $clinic] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. تسجيل مريض',
+            'doctor_phone' => '01055554444',
+            'doctor_email' => 'probe.patient@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة تسجيل مريض',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        Patient::create([
+            'clinic_id' => $clinic->id,
+            'name' => 'مريض موجود قبل كده',
+            'phone' => '01277770002',
+            'password' => bcrypt('Pass123456!'),
+        ]);
+        $auth = app(UnifiedAuthService::class);
+
+        $signUp = $auth->patientRegisterStep1(['phone' => '01277770001', 'name' => 'مريض تجربة التسجيل كامل', 'password' => 'Pass123456!', 'birth_date' => '1995-01-01'], $clinic->id);
+        $this->assertFalse($signUp['success']);
+        $this->assertSame('CLINIC_INACTIVE', $signUp['error_code']);
+
+        $signIn = $auth->patientLogin('01277770002', 'Pass123456!', $clinic->id);
+        $this->assertFalse($signIn['success']);
+        $this->assertSame('CLINIC_INACTIVE', $signIn['error_code']);
+
+        $this->assertSame(1, Patient::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+    }
+
+    public function test_trial_doctor_cannot_add_or_change_staff_through_the_api_either(): void
+    {
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. بدون موظفين',
+            'doctor_phone' => '01066665555',
+            'doctor_email' => 'no.staff@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة بدون موظفين',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        $token = $doctor->createToken('test', ['clinic:'.$clinic->id])->plainTextToken;
+        $api = fn () => $this->withHeader('Authorization', 'Bearer '.$token)->withHeader('X-Clinic-ID', (string) $clinic->id);
+
+        $api()->postJson('/api/v1/doctor/staff', ['name' => 'سكرتيرة', 'phone' => '01112341235', 'staff_type' => 'receptionist', 'password' => 'Secret1234!'])
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+        $api()->postJson('/api/v1/workspace/staff/check-phone', ['phone' => '01112341235'])
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+        $api()->putJson('/api/v1/doctor/staff/'.$doctor->id.'/permissions', ['permissions' => []])
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+        $api()->patchJson('/api/v1/doctor/staff/'.$doctor->id.'/toggle-status')
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+
+        $this->assertSame(1, \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+    }
+
     private function fakePaymobCheckout(int $orderId): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory);

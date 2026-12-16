@@ -771,7 +771,8 @@ class UnifiedAuthService
         $appMode = config('clinicapps.app_mode', 'aggregator');
         if ($clinicId) {
             $clinic = Clinic::find($clinicId);
-            if (! $clinic || $clinic->status !== 'active') {
+            // A trial clinic (or one waiting for its papers) has no patients yet.
+            if (! $clinic || $clinic->status !== 'active' || $clinic->isHiddenFromPatients()) {
                 return $this->errorResponse(
                     'CLINIC_INACTIVE',
                     'العيادة المحددة غير موجودة أو معطلة حالياً.',
@@ -1212,7 +1213,8 @@ class UnifiedAuthService
         $appMode = config('clinicapps.app_mode', 'aggregator');
         if ($clinicId) {
             $clinic = Clinic::find($clinicId);
-            if (! $clinic || $clinic->status !== 'active') {
+            // A trial clinic (or one waiting for its papers) has no patients yet.
+            if (! $clinic || $clinic->status !== 'active' || $clinic->isHiddenFromPatients()) {
                 return $this->errorResponse(
                     'CLINIC_INACTIVE',
                     'العيادة المحددة غير موجودة أو معطلة حالياً.',

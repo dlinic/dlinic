@@ -89,7 +89,7 @@
                                 </small>
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="control-label font-weight-bold">{{ __('admin.push_templates.body_template_label') }} <small class="text-muted">{{ __('(اختياري — English)') }}</small></label>
+                                <label class="control-label font-weight-bold">{{ __('admin.push_templates.body_template_label') }} <small class="text-muted">(English)</small></label>
                                 <textarea name="body_template_en" rows="4" class="form-control @error('body_template_en') is-invalid @enderror" dir="ltr" placeholder="English body template">{{ old('body_template_en', $pushTemplate->body_template_en) }}</textarea>
                                 @error('body_template_en')
                                     <div class="invalid-feedback">{{ $message }}</div>

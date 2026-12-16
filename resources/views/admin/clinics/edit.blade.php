@@ -233,7 +233,7 @@
                         <!-- Section 3: Commercial Package & Subscription Dates -->
                         <h4 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscription_info') }}</h4>
                         <div class="row">
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }}</strong></label>
                                 <select class="form-control" id="package_id" disabled>
                                     @foreach($packages as $package)
@@ -245,7 +245,7 @@
                                 <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.package_edit_warning') }}</small>
                             </div>
 
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="app_type" class="control-label"><strong>{{ __('clinics.app_type') }}</strong></label>
                                 <select class="form-control" id="app_type" name="app_type" disabled>
                                     <option value="white_label" {{ $clinic->app_type === 'white_label' ? 'selected' : '' }}>{{ __('clinics.white_label') }}</option>
@@ -254,7 +254,7 @@
                                 <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.app_type_edit_warning') }}</small>
                             </div>
 
-                            <div class="col-md-2 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : date('Y-m-d')) }}" @readonly(! $canUpdateSubscription) required>
                                 @error('starts_at')
@@ -262,7 +262,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-2 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '') }}" @readonly(! $canUpdateSubscription) required>
                                 <small class="text-muted">{{ __('clinics.contract_end_note') }}</small>
@@ -271,7 +271,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-2 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="status" class="control-label"><strong>{{ __('clinics.status') }} <span class="text-danger">*</span></strong></label>
                                 @unless($canChangeStatus)
                                 <input type="hidden" name="status" value="{{ $clinic->status }}">
