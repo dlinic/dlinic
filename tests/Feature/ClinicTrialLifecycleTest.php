@@ -838,6 +838,31 @@ class ClinicTrialLifecycleTest extends TestCase
         $this->assertSame(1, Patient::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
     }
 
+    public function test_trial_doctor_cannot_add_or_change_staff_through_the_api_either(): void
+    {
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. بدون موظفين',
+            'doctor_phone' => '01066665555',
+            'doctor_email' => 'no.staff@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة بدون موظفين',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        $token = $doctor->createToken('test', ['clinic:'.$clinic->id])->plainTextToken;
+        $api = fn () => $this->withHeader('Authorization', 'Bearer '.$token)->withHeader('X-Clinic-ID', (string) $clinic->id);
+
+        $api()->postJson('/api/v1/doctor/staff', ['name' => 'سكرتيرة', 'phone' => '01112341235', 'staff_type' => 'receptionist', 'password' => 'Secret1234!'])
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+        $api()->postJson('/api/v1/workspace/staff/check-phone', ['phone' => '01112341235'])
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+        $api()->putJson('/api/v1/doctor/staff/'.$doctor->id.'/permissions', ['permissions' => []])
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+        $api()->patchJson('/api/v1/doctor/staff/'.$doctor->id.'/toggle-status')
+            ->assertStatus(403)->assertJsonPath('code', 'TRIAL_RESTRICTED');
+
+        $this->assertSame(1, \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+    }
+
     private function fakePaymobCheckout(int $orderId): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory);
