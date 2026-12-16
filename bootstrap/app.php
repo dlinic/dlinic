@@ -88,6 +88,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // after the session starts and before authentication, throttling and implicit route-model
         // binding (which query tenant databases).
         $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\IdentifyTenant::class);
+        $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\BlockClinicSubdomainOnCentralRoutes::class);
+        $middleware->prependToPriorityList(\Illuminate\Auth\Middleware\Authenticate::class, \App\Http\Middleware\BlockClinicSubdomainOnCentralRoutes::class);
         $middleware->appendToPriorityList(\App\Http\Middleware\IdentifyTenant::class, \App\Http\Middleware\EnforceMobilePlatformPolicies::class);
         $middleware->prependToPriorityList(\App\Http\Middleware\IdentifyTenant::class, \App\Http\Middleware\ApplyWhiteLabelAppContext::class);
         $middleware->encryptCookies(except: [
@@ -99,9 +101,19 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'active_clinic_id',
         ]);
 
-        $middleware->redirectGuestsTo(fn (\Illuminate\Http\Request $request) => route($request->routeIs('admin.*') ? 'admin.login' : 'login'));
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
+            if ($request->routeIs('clinic.*')) {
+                return route('clinic.login');
+            }
+
+            return route($request->routeIs('admin.*') ? 'admin.login' : 'login');
+        });
 
         $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
+            if ($request->routeIs('clinic.*') && auth('clinic_web')->check()) {
+                return route('clinic.dashboard');
+            }
+
             $user = $request->user('web');
             if ($user && $user->isSuperAdmin() && $request->routeIs('admin.*')) {
                 return route('admin.dashboard');
@@ -124,6 +136,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'identify.tenant' => \App\Http\Middleware\IdentifyTenant::class,
             'ensure.clinic.active' => \App\Http\Middleware\EnsureClinicIsActive::class,
             'clinic.feature' => \App\Http\Middleware\EnsureClinicFeatureEnabled::class,
+            'clinic.subdomain' => \App\Http\Middleware\ResolveClinicSubdomain::class,
+            'clinic.web.auth' => \App\Http\Middleware\EnsureClinicWebAccess::class,
+            'central.only' => \App\Http\Middleware\BlockClinicSubdomainOnCentralRoutes::class,
             'super.admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
             'admin.permission' => \App\Http\Middleware\EnsureAdminPermission::class,
         ]);

@@ -194,11 +194,20 @@
                             <div class="col-md-6 form-group">
                                 <label for="logo" class="control-label"><strong>{{ __('clinics.logo') }}</strong></label>
                                 <input class="form-control-file @error('logo') is-invalid @enderror" id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/jpg,image/webp">
-                                @if($clinic->logo)
-                                    <div class="mt-2">
-                                        <img src="{{ $clinic->logo_thumbnail_url }}" data-fallback-src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}" width="45" height="45" loading="lazy" decoding="async" style="width: 45px; height: 45px; object-fit: cover;" class="rounded border p-1">
-                                    </div>
-                                @endif
+                                @php
+                                    $fallbackEditLogo = asset('images/dlinic/Dlinic_Logo_Transparent.webp');
+                                    $rawEditLogo = ltrim((string) ($clinic->logo ?? ''), '/');
+                                    $hasEditLogo = $rawEditLogo !== '' && (
+                                        str_starts_with($rawEditLogo, 'http://') ||
+                                        str_starts_with($rawEditLogo, 'https://') ||
+                                        file_exists(public_path('storage/' . $rawEditLogo)) ||
+                                        file_exists(public_path($rawEditLogo))
+                                    );
+                                    $editPreviewLogo = $hasEditLogo ? ($clinic->logo_thumbnail_url ?: $clinic->logo_url) : $fallbackEditLogo;
+                                @endphp
+                                <div class="mt-2">
+                                    <img src="{{ $editPreviewLogo }}" data-fallback-src="{{ $fallbackEditLogo }}" alt="{{ $clinic->name }}" width="45" height="45" loading="lazy" decoding="async" style="width: 45px; height: 45px; object-fit: contain; background: #fff;" class="rounded border p-1">
+                                </div>
                                 @error('logo')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
                                 @enderror

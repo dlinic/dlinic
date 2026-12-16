@@ -70,6 +70,16 @@ class FeatureSeeder extends Seeder
                 'price_type' => 'monthly',
                 'is_active' => true,
             ],
+            [
+                'name' => 'لوحة تحكم العيادة للويب',
+                'name_en' => 'Clinic Web Dashboard',
+                'key' => 'clinic-web-dashboard',
+                'description' => 'إتاحة لوحة تحكم ويب متكاملة للطبيب وطاقم العيادة عبر نطاق فرعي (Subdomain) مخصص للعيادة.',
+                'description_en' => 'Full web dashboard for the doctor and clinic staff via a dedicated clinic subdomain.',
+                'price' => 500.00,
+                'price_type' => 'monthly',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($features as $feature) {

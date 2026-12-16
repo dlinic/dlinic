@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Services\Admin\AdminPermissionSetupService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class AdminTableSeeder extends Seeder
 {
@@ -40,6 +42,10 @@ class AdminTableSeeder extends Seeder
         foreach ($admins as $admin) {
             $user = User::firstOrNew(['email' => $admin['email']]);
             $user->forceFill($admin)->save();
+        }
+
+        if (Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('admin_roles')) {
+            app(AdminPermissionSetupService::class)->initialize(array_column($admins, 'email'));
         }
     }
 }

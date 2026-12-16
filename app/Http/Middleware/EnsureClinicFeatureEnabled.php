@@ -60,10 +60,14 @@ class EnsureClinicFeatureEnabled
                 'online-booking' => __('نظام الحجز المباشر'),
                 'online-payments' => __('بوابة الدفع الإلكتروني (Paymob)'),
                 'clinic-stories-video' => __('الفيديوهات التعريفية القصيرة'),
+                'clinic-web-dashboard' => __('لوحة تحكم العيادة للويب'),
             ];
 
-            return response()->view('mobile.feature-disabled', [
+            $view = $request->routeIs('clinic.*') ? 'clinic.feature-disabled' : 'mobile.feature-disabled';
+
+            return response()->view($view, [
                 'clinic' => $clinic,
+                'currentClinic' => $clinic,
                 'featureKey' => $featureKey,
                 'featureName' => $featureTitles[$featureKey] ?? $featureKey,
             ], 403);
@@ -79,7 +83,7 @@ class EnsureClinicFeatureEnabled
     {
         // A staff member works in one clinic: their own clinic's plan decides, never a clinic
         // number sent with the request (that would unlock a feature their clinic does not have).
-        $signedInStaff = auth('staff')->user();
+        $signedInStaff = auth('staff')->user() ?? auth('clinic_web')->user();
         if ($signedInStaff && ($signedInStaff instanceof \App\Models\ClinicStaff || $signedInStaff instanceof \Modules\Clinic\Models\ClinicStaff)
             && $signedInStaff->clinic_id) {
             return Clinic::query()->find((int) $signedInStaff->clinic_id);
