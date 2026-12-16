@@ -240,6 +240,14 @@ class BillingController extends Controller
             return redirect()->back()->with('error', $result['message'] ?? __('admin.messages.paymob_refund_unconfirmed'));
         }
 
+        // Started from the clinic's page: go back to its subscription tab.
+        if ($request->input('return_to') === 'clinic') {
+            $clinic = \App\Models\Clinic::find($clinicId);
+            if ($clinic) {
+                return redirect()->to(route('admin.clinics.show', $clinic).'#subscription')->with('success', $result['message']);
+            }
+        }
+
         return redirect()->route('admin.subscriptions.index')
             ->with('success', $result['message']);
     }

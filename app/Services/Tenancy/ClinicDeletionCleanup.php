@@ -17,18 +17,19 @@ final class ClinicDeletionCleanup
     public function additionalBlockers(Connection $db, int $clinicId): array
     {
         $schema = $db->getSchemaBuilder();
+        $layout = \App\Support\SchemaSnapshot::of($db);
         $blockers = [];
         foreach ($schema->getTableListing(null, false) as $table) {
             if (in_array($table, [...self::SETUP_TABLES, ...self::RETAINED_TABLES, ...self::CLEANUP_CHILDREN], true)) {
                 continue;
             }
-            if ($schema->hasColumn($table, 'clinic_id')) {
+            if ($layout->hasColumn($table, 'clinic_id')) {
                 $count = $db->table($table)->where('clinic_id', $clinicId)->count();
                 if ($count > 0) {
                     $blockers['table:'.$table] = ['label' => $table, 'count' => $count];
                 }
             }
-            foreach ($schema->getForeignKeys($table) as $foreignKey) {
+            foreach ($layout->foreignKeys($table) as $foreignKey) {
                 $parent = $foreignKey['foreign_table'];
                 if (! in_array($parent, self::SETUP_TABLES, true)
                     || $foreignKey['foreign_columns'] !== ['id'] || count($foreignKey['columns']) !== 1) {

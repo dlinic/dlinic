@@ -33,7 +33,9 @@ class PlatformBillingActivationOutboxTest extends TestCase
     {
         parent::setUp();
         $this->mainConnection = (string) config('database.default');
-        $this->clinic = Clinic::factory()->create(['database_name' => 'activation_test', 'status' => 'suspended', 'ends_at' => now()->subDay()]);
+        $this->clinic = Clinic::factory()->create(['database_name' => 'activation_test', 'status' => 'suspended', 'ends_at' => now()->subDay(),
+            // Stopped because the subscription ended (not by the admin), so a paid renewal brings it back.
+            'subscription_suspended_at' => now()->subDay()]);
         $this->tenantPath = tempnam(sys_get_temp_dir(), 'billing_activation_');
         config([
             'tenancy.central_connection' => $this->mainConnection, 'tenancy.tenant_connection' => 'tenant',
@@ -84,7 +86,9 @@ class PlatformBillingActivationOutboxTest extends TestCase
             }
         });
         $this->assertSame('activation_pending', $this->capture());
-        $this->assertSame('suspended', $this->clinic->fresh()->status);
+        // The paid renewal itself brings back a clinic stopped for an ended subscription
+        // (ClinicBilling's saved hook); only the central receipt waits for the retry.
+        $this->assertSame('active', $this->clinic->fresh()->status);
         $this->assertSame(0, PlatformBillingActivationReceipt::count());
         app(TenantManager::class)->runForRequiredClinicReadOnly($this->clinic->id, function (): void {
             $this->assertSame('paid', ClinicBilling::findOrFail($this->billingId)->payment_status);
@@ -147,8 +151,13 @@ class PlatformBillingActivationOutboxTest extends TestCase
             ClinicBilling::findOrFail($this->billingId)->update(['payment_status' => 'refunded']);
         });
         $fail = false;
+        // A refund never changes the clinic's status by itself (the admin decides); the
+        // reconciliation records it as refunded and does not activate anything.
+        $statusBefore = $this->clinic->fresh()->status;
+        $endsBefore = (string) $this->clinic->fresh()->ends_at;
         $this->assertSame(0, app(PlatformBillingActivationService::class)->reconcileClinic($this->clinic->id));
-        $this->assertSame('suspended', $this->clinic->fresh()->status);
+        $this->assertSame($statusBefore, $this->clinic->fresh()->status);
+        $this->assertSame($endsBefore, (string) $this->clinic->fresh()->ends_at);
         $this->assertSame('refunded', PlatformBillingActivationReceipt::sole()->outcome);
         app(TenantManager::class)->runForRequiredClinicReadOnly($this->clinic->id,
             fn () => $this->assertSame(0, PlatformBillingActivationOutbox::whereNull('completed_at')->count()));

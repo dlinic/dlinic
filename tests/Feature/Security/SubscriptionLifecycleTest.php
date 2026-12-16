@@ -72,6 +72,47 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertNull($clinic->subscription_suspended_at);
     }
 
+    public function test_a_full_refund_stops_the_clinic_and_paying_again_brings_it_back(): void
+    {
+        $clinic = $this->clinic();
+        $bill = $this->bill($clinic, now()->toDateString(), now()->addMonth()->toDateString());
+
+        // A partial refund leaves it running.
+        app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, fn () => $bill->update(['payment_status' => 'partially_refunded', 'refunded_amount' => 100]));
+        $this->assertSame('active', $clinic->fresh()->status);
+
+        // The whole amount back: it stops, as "subscription ended", so a new payment restarts it.
+        app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, fn () => $bill->update(['payment_status' => 'refunded', 'refunded_amount' => 500]));
+        $clinic->refresh();
+        $this->assertSame('suspended', $clinic->status);
+        $this->assertNotNull($clinic->subscription_suspended_at);
+
+        $this->bill($clinic, now()->toDateString(), now()->addMonth()->toDateString());
+        $this->assertSame('active', $clinic->fresh()->status);
+    }
+
+    public function test_a_full_refund_leaves_a_clinic_running_when_another_paid_subscription_covers_it(): void
+    {
+        $clinic = $this->clinic();
+        $this->bill($clinic, now()->subMonth()->toDateString(), now()->addMonths(2)->toDateString());
+        $extra = $this->bill($clinic, now()->toDateString(), now()->addMonth()->toDateString());
+
+        app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, fn () => $extra->update(['payment_status' => 'refunded']));
+        $this->assertSame('active', $clinic->fresh()->status);
+    }
+
+    public function test_a_full_refund_does_not_touch_a_clinic_the_admin_stopped(): void
+    {
+        $clinic = $this->clinic();
+        $bill = $this->bill($clinic, now()->toDateString(), now()->addMonth()->toDateString());
+        $clinic->update(['status' => 'suspended', 'subscription_suspended_at' => null]);
+
+        app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, fn () => $bill->update(['payment_status' => 'refunded']));
+        $clinic->refresh();
+        $this->assertSame('suspended', $clinic->status);
+        $this->assertNull($clinic->subscription_suspended_at, 'stays stopped by the admin, so paying does not restart it');
+    }
+
     public function test_a_clinic_with_time_left_or_no_subscription_is_left_running(): void
     {
         $running = $this->clinic();

@@ -375,10 +375,26 @@
                 @can('admin.subscriptions.view')<div class="tab-pane fade" id="subscription" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="text-primary mb-0"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
+                        <div class="d-flex flex-wrap gap-2">
+                        @adminRoute('admin.subscriptions.refund')
+                            @if(($refundableSubscription ?? null) && ! empty($refundableSubscription->paymob_transaction_id))
+                                <button type="button" class="btn btn-outline-danger btn-sm" data-toggle="modal" data-target="#refundLastSubscriptionModal">
+                                    <i class="fa fa-undo"></i> {{ __('clinics.refund_last_subscription') }}
+                                </button>
+                            @elseif($refundableSubscription ?? null)
+                                <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ __('clinics.refund_cash_hint') }}">
+                                    <i class="fa fa-undo"></i> {{ __('clinics.refund_last_subscription') }}
+                                </button>
+                            @endif
+                        @endadminRoute
                         @adminRoute('admin.clinics.change-package')<button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
                             <i class="fa fa-cubes"></i> {{ __('clinics.btn_package') }}
                         </button>@endadminRoute
+                        </div>
                     </div>
+                    @if(($refundableSubscription ?? null) && empty($refundableSubscription->paymob_transaction_id))
+                        <div class="alert alert-light border small mb-3"><i class="fa fa-info-circle"></i> {{ __('clinics.refund_cash_hint') }}</div>
+                    @endif
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -427,6 +443,95 @@
                         <div class="d-flex justify-content-center mt-3">
                             {{ $billings->fragment('subscription')->links() }}
                         </div>
+                    @endif
+
+                    {{-- Every refund made for this clinic: through the gateway or marked by hand. --}}
+                    <h5 class="text-primary mt-4 mb-3"><i class="fa fa-undo"></i> {{ __('clinics.refund_history') }}</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('clinics.refund_date') }}</th>
+                                    <th>{{ __('clinics.refund_invoice') }}</th>
+                                    <th>{{ __('clinics.amount') }}</th>
+                                    <th>{{ __('clinics.refund_reason') }}</th>
+                                    <th>{{ __('clinics.refund_how') }}</th>
+                                    <th>{{ __('clinics.refund_by') }}</th>
+                                    <th>{{ __('clinics.refund_result') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse(($refundHistory ?? collect()) as $refund)
+                                    <tr>
+                                        <td><small>{{ $refund['at'] ? $refund['at']->format('Y-m-d H:i') : '-' }}</small></td>
+                                        <td>#{{ $refund['billing_id'] }}</td>
+                                        <td>{{ number_format($refund['amount'], 2) }} {{ __('clinics.egp') }}</td>
+                                        <td><small>{{ $refund['reason'] !== '' ? $refund['reason'] : '-' }}</small></td>
+                                        <td>{{ $refund['via'] === 'gateway' ? __('clinics.refund_via_gateway') : __('clinics.refund_via_manual') }}</td>
+                                        <td>{{ $refund['by_id'] ? ($refundAdmins[$refund['by_id']] ?? '#'.$refund['by_id']) : '-' }}</td>
+                                        <td>
+                                            @if($refund['status'] === 'succeeded')
+                                                <span class="badge badge-success">{{ __('clinics.refund_status_succeeded') }}</span>
+                                            @elseif($refund['status'] === 'failed')
+                                                <span class="badge badge-danger" title="{{ $refund['error'] }}">{{ __('clinics.refund_status_failed') }}</span>
+                                            @else
+                                                <span class="badge badge-warning">{{ __('clinics.refund_status_pending') }}</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="text-center text-muted">{{ __('clinics.refund_history_empty') }}</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if(($refundableSubscription ?? null) && ! empty($refundableSubscription->paymob_transaction_id))
+                        @adminRoute('admin.subscriptions.refund')
+                        @php
+                            $refundTotal = (float) ($refundableSubscription->net_amount > 0 ? $refundableSubscription->net_amount : $refundableSubscription->amount);
+                            $refundLeft = max(0, $refundTotal - (float) ($refundableSubscription->refunded_amount ?? 0));
+                        @endphp
+                        <div class="modal fade" id="refundLastSubscriptionModal" tabindex="-1" role="dialog" aria-hidden="true">
+                            <div class="modal-dialog" role="document">
+                                <form class="modal-content" method="POST" action="{{ route('admin.subscriptions.refund', ['subscription' => $refundableSubscription->id, 'clinic_id' => $clinic->id]) }}" data-submit-once>
+                                    @csrf
+                                    <input type="hidden" name="clinic_id" value="{{ $clinic->id }}">
+                                    <input type="hidden" name="return_to" value="clinic">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title"><i class="fa fa-undo"></i> {{ __('clinics.refund_last_subscription') }}</h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('clinics.close') }}"><span aria-hidden="true">&times;</span></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="alert alert-warning small">{{ __('clinics.refund_modal_warning') }}</div>
+                                        <p class="mb-2">
+                                            #{{ $refundableSubscription->id }} -
+                                            <strong>{{ $refundableSubscription->package?->name ?? '-' }}</strong>
+                                            ({{ $refundableSubscription->starts_at?->format('Y-m-d') ?? '-' }} / {{ $refundableSubscription->ends_at?->format('Y-m-d') ?? '-' }})
+                                        </p>
+                                        <p class="mb-3">{{ __('clinics.refund_left') }}: <strong>{{ number_format($refundLeft, 2) }} {{ __('clinics.egp') }}</strong></p>
+                                        <div class="form-group">
+                                            <label for="refund_amount">{{ __('clinics.refund_amount_label') }}</label>
+                                            <input type="number" step="0.01" min="0.01" max="{{ $refundLeft }}" name="refund_amount" id="refund_amount" class="form-control" placeholder="{{ number_format($refundLeft, 2, '.', '') }}">
+                                            <small class="form-text text-muted">{{ __('clinics.refund_amount_hint') }}</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="refund_reason">{{ __('clinics.refund_reason') }} <span class="text-danger">*</span></label>
+                                            <textarea name="refund_reason" id="refund_reason" class="form-control" rows="3" maxlength="500" required></textarea>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input" id="refund_confirm" required>
+                                            <label class="custom-control-label" for="refund_confirm">{{ __('clinics.refund_confirm') }}</label>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.close') }}</button>
+                                        <button type="submit" class="btn btn-danger"><i class="fa fa-undo"></i> {{ __('clinics.refund_submit') }}</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        @endadminRoute
                     @endif
                 </div>@endcan
 

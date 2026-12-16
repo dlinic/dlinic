@@ -108,12 +108,13 @@ class PurgeClinicsCommand extends Command
     private function purgeConnection(Connection $db, int $clinicId, bool $force, string $label): void
     {
         $schema = $db->getSchemaBuilder();
+        $layout = \App\Support\SchemaSnapshot::of($db);
         $tables = array_values(array_filter($schema->getTableListing(null, false), static fn (string $table): bool => $table !== 'migrations'));
 
         // Rows owned directly by the clinic.
         $scopes = [];
         foreach ($tables as $table) {
-            if ($table !== 'clinics' && $schema->hasColumn($table, 'clinic_id')) {
+            if ($table !== 'clinics' && $layout->hasColumn($table, 'clinic_id')) {
                 $scopes[$table] = ['depth' => 0, 'query' => static fn () => $db->table($table)->where('clinic_id', $clinicId)];
             }
         }
@@ -121,7 +122,7 @@ class PurgeClinicsCommand extends Command
         // Rows that only point at clinic rows (messages of a conversation, pivot rows, ...).
         $foreignKeys = [];
         foreach ($tables as $table) {
-            foreach ($schema->getForeignKeys($table) as $foreignKey) {
+            foreach ($layout->foreignKeys($table) as $foreignKey) {
                 if (count($foreignKey['columns']) === 1 && $foreignKey['foreign_columns'] === ['id']) {
                     $foreignKeys[$table][] = [$foreignKey['columns'][0], $foreignKey['foreign_table']];
                 }
@@ -151,7 +152,7 @@ class PurgeClinicsCommand extends Command
         // Tokens and notifications of the clinic's staff and patients.
         $morphRules = [];
         foreach (self::MORPH_TABLES as $table => $morph) {
-            if (! in_array($table, $tables, true) || ! $schema->hasColumn($table, $morph.'_type')) {
+            if (! in_array($table, $tables, true) || ! $layout->hasColumn($table, $morph.'_type')) {
                 continue;
             }
             foreach ([
@@ -268,17 +269,18 @@ class PurgeClinicsCommand extends Command
         }
 
         $schema = $central->getSchemaBuilder();
+        $layout = \App\Support\SchemaSnapshot::of($central);
         $schema->disableForeignKeyConstraints();
         try {
-            $central->transaction(function () use ($central, $schema, $orphans): void {
+            $central->transaction(function () use ($central, $schema, $layout, $orphans): void {
                 foreach ($schema->getTableListing(null, false) as $table) {
-                    foreach ($schema->getForeignKeys($table) as $foreignKey) {
+                    foreach ($layout->foreignKeys($table) as $foreignKey) {
                         if ($foreignKey['foreign_table'] === 'patient_global_profiles' && count($foreignKey['columns']) === 1) {
                             $central->table($table)->whereIn($foreignKey['columns'][0], $orphans)->delete();
                         }
                     }
                     $morph = self::MORPH_TABLES[$table] ?? null;
-                    if ($morph !== null && $schema->hasColumn($table, $morph.'_type')) {
+                    if ($morph !== null && $layout->hasColumn($table, $morph.'_type')) {
                         $central->table($table)
                             ->whereIn($morph.'_type', [\Modules\Auth\Models\PatientGlobalProfile::class, \App\Models\PatientGlobalProfile::class])
                             ->whereIn($morph.'_id', $orphans)->delete();

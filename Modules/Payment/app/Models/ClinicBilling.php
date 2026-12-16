@@ -37,10 +37,22 @@ class ClinicBilling extends Model
     protected static function booted(): void
     {
         static::saved(function (self $billing): void {
-            if ($billing->payment_status !== 'paid' || $billing->feature_id || ($billing->invoice_type && $billing->invoice_type !== self::TYPE_SUBSCRIPTION)) {
+            if ($billing->feature_id || ($billing->invoice_type && $billing->invoice_type !== self::TYPE_SUBSCRIPTION)) {
                 return;
             }
             $clinicId = (int) $billing->clinic_id;
+
+            // Its money went back to the doctor in full: the clinic stops (unless still covered).
+            if ($billing->payment_status === 'refunded' && $billing->wasChanged('payment_status')) {
+                \Illuminate\Support\Facades\DB::connection($billing->getConnectionName())->afterCommit(
+                    static fn () => app(\Modules\Payment\Services\SubscriptionLifecycleService::class)->suspendIfRefunded($clinicId)
+                );
+
+                return;
+            }
+            if ($billing->payment_status !== 'paid') {
+                return;
+            }
             \Illuminate\Support\Facades\DB::connection($billing->getConnectionName())->afterCommit(
                 static fn () => app(\Modules\Payment\Services\SubscriptionLifecycleService::class)->reactivateIfRenewed($clinicId)
             );

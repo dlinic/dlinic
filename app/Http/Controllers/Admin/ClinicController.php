@@ -132,6 +132,53 @@ class ClinicController extends Controller
                     ->withQueryString()
                     : new \Illuminate\Pagination\Paginator([], 15);
 
+                // Refunds: the latest subscription that can still be refunded through the platform
+                // gateway, and every refund made for this clinic (through the gateway or by hand).
+                $refundableSubscription = null;
+                $refundHistory = collect();
+                if ($can('admin.subscriptions.view')) {
+                    $refundableSubscription = \Modules\Payment\Models\ClinicBilling::withoutGlobalScopes()
+                        ->subscriptions()
+                        ->where('clinic_id', $clinic->id)
+                        ->whereIn('payment_status', ['paid', 'partially_refunded'])
+                        ->with('package:id,name')
+                        ->latest('id')
+                        ->first(['id', 'clinic_id', 'package_id', 'amount', 'net_amount', 'refunded_amount', 'payment_status', 'paymob_transaction_id', 'starts_at', 'ends_at']);
+
+                    $attempts = \Modules\Payment\Models\ClinicBillingRefundAttempt::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic->id)
+                        ->latest('id')
+                        ->limit(50)
+                        ->get(['id', 'clinic_billing_id', 'amount', 'currency', 'reason', 'status', 'initiated_by_id', 'error_message', 'created_at']);
+                    $byHand = \Modules\Payment\Models\ClinicBilling::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic->id)
+                        ->whereIn('payment_status', ['refunded', 'partially_refunded'])
+                        ->whereNotIn('id', $attempts->pluck('clinic_billing_id')->filter()->all())
+                        ->latest('id')
+                        ->limit(50)
+                        ->get(['id', 'refunded_amount', 'net_amount', 'amount', 'refund_reason', 'refunded_at', 'updated_at']);
+
+                    $refundHistory = $attempts->map(fn ($a) => [
+                        'billing_id' => (int) $a->clinic_billing_id,
+                        'amount' => (float) $a->amount,
+                        'reason' => (string) $a->reason,
+                        'status' => (string) $a->status,
+                        'via' => 'gateway',
+                        'by_id' => $a->initiated_by_id ? (int) $a->initiated_by_id : null,
+                        'error' => $a->error_message,
+                        'at' => $a->created_at,
+                    ])->concat($byHand->map(fn ($b) => [
+                        'billing_id' => (int) $b->id,
+                        'amount' => (float) ($b->refunded_amount ?: ($b->net_amount > 0 ? $b->net_amount : $b->amount)),
+                        'reason' => (string) $b->refund_reason,
+                        'status' => 'succeeded',
+                        'via' => 'manual',
+                        'by_id' => null,
+                        'error' => null,
+                        'at' => $b->refunded_at ?: $b->updated_at,
+                    ]))->sortByDesc(fn ($row) => $row['at']?->getTimestamp() ?? 0)->values();
+                }
+
                 $activityLogs = $can('admin.clinics.activity')
                     ? $clinic->activityLogs()
                     ->select(['id', 'clinic_id', 'causer_type', 'causer_id', 'action', 'description', 'created_at'])
@@ -235,7 +282,9 @@ class ClinicController extends Controller
                     'selectedDoctorId',
                     'paymobGateway',
                     'paymobGatewayResolved',
-                    'hasOnlinePaymentFeature'
+                    'hasOnlinePaymentFeature',
+                    'refundableSubscription',
+                    'refundHistory'
                 );
             }
         );
@@ -250,7 +299,12 @@ class ClinicController extends Controller
             ? app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic)
             : null;
 
+        // Names of the admins who made the refunds (they live in the central database).
+        $refundAdminIds = collect($tenantData['refundHistory'] ?? [])->pluck('by_id')->filter()->unique()->values()->all();
+        $refundAdmins = $refundAdminIds !== [] ? \App\Models\User::whereIn('id', $refundAdminIds)->pluck('name', 'id') : collect();
+
         return view('admin.clinics.show', array_merge(
+            compact('refundAdmins'),
             compact('clinic', 'allFeatures', 'packages', 'workspaceQrSvg'),
             $tenantData
         ));

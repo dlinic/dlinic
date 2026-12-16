@@ -97,6 +97,45 @@ class SubscriptionLifecycleService
         }
     }
 
+    /**
+     * A subscription's money went back to the doctor in full: the clinic stops, unless another
+     * paid subscription still covers today. It is stopped as "subscription ended", so paying
+     * again brings it back. An archived clinic is left as it is.
+     */
+    public function suspendIfRefunded(?int $clinicId): bool
+    {
+        if (! $clinicId) {
+            return false;
+        }
+
+        try {
+            $clinic = Clinic::find($clinicId);
+            if (! $clinic || $clinic->status !== 'active' || $clinic->archived_at) {
+                return false;
+            }
+
+            $coveredUntil = $this->tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => ClinicBilling::withoutGlobalScopes()
+                ->subscriptions()
+                ->where('clinic_id', $clinic->id)
+                ->whereIn('payment_status', ['paid', 'partially_refunded'])
+                ->max('ends_at'));
+            if ($coveredUntil && Carbon::parse($coveredUntil)->startOfDay()->gt(now()->startOfDay())) {
+                return false;
+            }
+
+            $clinic->update(['status' => 'suspended', 'subscription_suspended_at' => now()]);
+            ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+            $this->log($clinic, 'subscription_refunded_suspension',
+                "تم إيقاف العيادة '{$clinic->name}' تلقائياً بعد استرداد قيمة اشتراكها بالكامل.");
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('[Subscription] Could not stop refunded clinic #'.$clinicId.': '.$e->getMessage());
+
+            return false;
+        }
+    }
+
     /** Clinics stopped for an ended subscription that have been paid since (a safety net for the daily run). */
     public function reactivateRenewed(): int
     {
