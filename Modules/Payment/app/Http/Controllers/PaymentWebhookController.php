@@ -282,6 +282,13 @@ class PaymentWebhookController extends Controller
         // On Android, checkout runs in the system browser, which can't open the app-only
         // booking screens. Tell the patient to switch back; the app checks the payment itself.
         if (! $this->isFromNativeApp($request)) {
+            // The system browser carries no app session, so show the page in the language
+            // the patient picked in the app (Arabic when none is saved).
+            $locale = \App\Models\Patient::withoutGlobalScopes()
+                ->whereKey($appointment->patient_id)
+                ->value('locale');
+            app()->setLocale(in_array($locale, ['ar', 'en'], true) ? $locale : 'ar');
+
             return response()->view('payment::paymob-return', [
                 'bookingCode' => $appointment->booking_code,
                 // Display only: the signed POST callback is what settles the payment.

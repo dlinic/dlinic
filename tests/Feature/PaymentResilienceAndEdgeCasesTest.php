@@ -777,6 +777,33 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertSame('pending', $appointment->fresh()->payment_status);
     }
 
+    public function test_browser_return_page_speaks_the_patients_app_language(): void
+    {
+        $orderId = '867530902';
+        [$appointment] = $this->createWebhookPayment($orderId);
+        $query = $this->validPaymobWebhookPayload($orderId);
+        $query['order'] = $orderId;
+        $query['hmac'] = $this->computePaymobHmac($query);
+        $url = '/api/v1/payments/paymob/response/'.$this->clinic->id.'/'.$this->doctor->id.'?'.http_build_query($query);
+
+        // Outside local/testing the system browser (no app headers) gets the return page.
+        $this->app['env'] = 'production';
+        try {
+            $this->patient->forceFill(['locale' => 'ar'])->save();
+            $this->get($url)->assertOk()
+                ->assertSee('dir="rtl"', false)
+                ->assertSee(trans('mobile.payment_return.open_app', [], 'ar'))
+                ->assertSee($appointment->booking_code);
+
+            $this->patient->forceFill(['locale' => 'en'])->save();
+            $this->get($url)->assertOk()
+                ->assertSee('dir="ltr"', false)
+                ->assertSee('Back to the Dlinic app');
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
+
     public function test_webhook_rejects_a_different_credential_generation_even_with_a_valid_signature(): void
     {
         $orderId = 'CREDENTIAL-GENERATION-MISMATCH';
