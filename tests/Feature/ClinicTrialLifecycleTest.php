@@ -808,6 +808,36 @@ class ClinicTrialLifecycleTest extends TestCase
             ->assertOk();
     }
 
+    public function test_patients_cannot_sign_up_or_sign_in_to_a_trial_clinic_even_by_direct_request(): void
+    {
+        config(['auth.otp_test_code' => '123456']);
+        ['clinic' => $clinic] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. تسجيل مريض',
+            'doctor_phone' => '01055554444',
+            'doctor_email' => 'probe.patient@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة تسجيل مريض',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        Patient::create([
+            'clinic_id' => $clinic->id,
+            'name' => 'مريض موجود قبل كده',
+            'phone' => '01277770002',
+            'password' => bcrypt('Pass123456!'),
+        ]);
+        $auth = app(UnifiedAuthService::class);
+
+        $signUp = $auth->patientRegisterStep1(['phone' => '01277770001', 'name' => 'مريض تجربة التسجيل كامل', 'password' => 'Pass123456!', 'birth_date' => '1995-01-01'], $clinic->id);
+        $this->assertFalse($signUp['success']);
+        $this->assertSame('CLINIC_INACTIVE', $signUp['error_code']);
+
+        $signIn = $auth->patientLogin('01277770002', 'Pass123456!', $clinic->id);
+        $this->assertFalse($signIn['success']);
+        $this->assertSame('CLINIC_INACTIVE', $signIn['error_code']);
+
+        $this->assertSame(1, Patient::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+    }
+
     private function fakePaymobCheckout(int $orderId): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory);
