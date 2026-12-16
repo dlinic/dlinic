@@ -180,3 +180,67 @@
     border: 0;
     border-radius: 7px;
 }
+
+/* ============================================================
+ * Admin forms (2026-12): one grid on every form
+ * Every saving form lays its fields out two per row, flowing from one
+ * Bootstrap row into the next, so no row is left with one, two or three
+ * fields of different widths. Big fields (text areas, full-width ones) take
+ * the whole row; a narrow form (a modal) or a small screen gets one per row.
+ * The classes are set by the admin layout script.
+ * ============================================================ */
+.app-content .dl-field-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    container-type: inline-size;
+}
+.app-content .dl-field-grid > :not(.dl-field-row) {
+    grid-column: 1 / -1;
+}
+.app-content .dl-field-row {
+    display: contents !important;
+}
+.app-content .dl-field-row > .form-group {
+    grid-column: auto;
+    flex: none !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+.app-content .dl-field-row > .form-group.dl-field-wide {
+    grid-column: 1 / -1;
+}
+@container (max-width: 280px) {
+    .app-content .dl-field-row > .form-group {
+        grid-column: 1 / -1;
+    }
+}
+
+/* A field with a button stuck to it (show password, copy): the field shares the row
+   with its button instead of taking the full width and pushing the button below. */
+.app-content .input-group > input.form-control:not([type="file"]):not(.form-control-sm),
+.app-content .input-group > select.form-control:not(.form-control-sm) {
+    width: 1% !important;
+    flex: 1 1 auto !important;
+    min-width: 0;
+}
+.app-content .input-group > .form-control:not(:last-child) {
+    border-radius: 10px 0 0 10px !important;
+}
+[dir="rtl"] .app-content .input-group > .form-control:not(:last-child) {
+    border-radius: 0 10px 10px 0 !important;
+}
+.app-content .input-group > .input-group-append > .btn,
+.app-content .input-group > .input-group-prepend > .btn,
+.app-content .input-group > .input-group-append > .input-group-text,
+.app-content .input-group > .input-group-prepend > .input-group-text {
+    height: 40px;
+}
+
+/* Toggle switches: a small gap between the switch and its text */
+.app-content .custom-switch .custom-control-label {
+    padding-inline-start: 8px;
+}
