@@ -416,6 +416,24 @@ class Clinic extends Model
     }
 
     /**
+     * Sign-in address of the clinic web dashboard ({slug}.{portal domain}/login), or null when
+     * the clinic does not have the feature. The scheme and port follow the current request.
+     */
+    public function webDashboardUrl(): ?string
+    {
+        $domain = trim((string) config('tenancy.web_portal_domain', ''));
+        if ($domain === '' || blank($this->slug) || ! $this->hasFeature('clinic-web-dashboard')) {
+            return null;
+        }
+
+        $request = request();
+        $port = (int) $request->getPort();
+        $portSuffix = $port && ! in_array($port, [80, 443], true) ? ':'.$port : '';
+
+        return $request->getScheme().'://'.$this->slug.'.'.$domain.$portSuffix.'/login';
+    }
+
+    /**
      * Check if a specific feature is enabled and active for the clinic.
      */
     public function hasFeature(string $featureKey): bool

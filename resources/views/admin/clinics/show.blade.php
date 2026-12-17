@@ -145,14 +145,10 @@
                                         @endif
                                     </td>
                                 </tr>
-                                @if($clinic->hasFeature('clinic-web-dashboard'))
-                                    @php
-                                        $portalDomain = config('tenancy.web_portal_domain', 'localhost');
-                                        $portalScheme = request()->getScheme();
-                                        $portalPort = request()->getPort();
-                                        $portSuffix = ($portalPort && ! in_array((int) $portalPort, [80, 443], true)) ? ':' . $portalPort : '';
-                                        $clinicPortalUrl = $portalScheme . '://' . $clinic->slug . '.' . $portalDomain . $portSuffix . '/login';
-                                    @endphp
+                                @php
+                                    $clinicPortalUrl = $clinic->webDashboardUrl();
+                                @endphp
+                                @if($clinicPortalUrl)
                                     <tr>
                                         <th style="white-space: normal !important;">{{ app()->getLocale() === 'ar' ? 'لوحة تحكم العيادة للويب' : 'Clinic Web Dashboard' }}:</th>
                                         <td style="white-space: normal !important;">

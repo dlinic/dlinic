@@ -68,6 +68,32 @@
                 </div>
             </div>
 
+            @if (! empty($webDashboardUrl))
+                <!-- 🌐 Clinic web dashboard link (shown only when the clinic has the feature) -->
+                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3 text-start" id="web-dashboard-card">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[22px]">computer</span>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-black text-clinic-text">{{ __('لوحة تحكم العيادة على الكمبيوتر') }}</h3>
+                            <p class="text-[11px] text-clinic-muted leading-relaxed">{{ __('افتح هذا الرابط من أي كمبيوتر وسجّل الدخول برقم هاتفك وكلمة المرور نفسها.') }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3 py-2.5 text-[12px] font-bold text-clinic-text break-all text-left" dir="ltr" id="web-dashboard-url">{{ $webDashboardUrl }}</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-on-click="copyWebDashboardUrl()" class="min-h-[40px] bg-clinic-primary text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform cursor-pointer">
+                            <span class="material-symbols-outlined text-[17px]">content_copy</span>
+                            <span>{{ __('نسخ الرابط') }}</span>
+                        </button>
+                        <button type="button" data-on-click="shareWebDashboardUrl()" class="min-h-[40px] bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform cursor-pointer">
+                            <span class="material-symbols-outlined text-[17px]">share</span>
+                            <span>{{ __('مشاركة') }}</span>
+                        </button>
+                    </div>
+                </div>
+            @endif
+
             <form action="{{ route('mobile.doctor-admin.settings.update') }}" method="POST" id="doctor-settings-form" class="space-y-4">
                 @csrf
 
@@ -728,6 +754,43 @@
 
     @push('scripts')
     <script nonce="{{ $cspNonce ?? '' }}">
+        function webDashboardUrlText() {
+            const el = document.getElementById('web-dashboard-url');
+            return el ? el.textContent.trim() : '';
+        }
+
+        function copyWebDashboardUrl() {
+            const url = webDashboardUrlText();
+            if (!url) return;
+            const done = () => window.showToast && window.showToast({{ \Illuminate\Support\Js::from(__('تم نسخ رابط لوحة العيادة')) }}, 'success');
+            const fallback = () => {
+                const area = document.createElement('textarea');
+                area.value = url;
+                area.setAttribute('readonly', '');
+                area.style.position = 'fixed';
+                area.style.opacity = '0';
+                document.body.appendChild(area);
+                area.select();
+                try { document.execCommand('copy'); done(); } catch (e) { window.showToast && window.showToast(url, 'info'); }
+                area.remove();
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(done).catch(fallback);
+            } else {
+                fallback();
+            }
+        }
+
+        function shareWebDashboardUrl() {
+            const url = webDashboardUrlText();
+            if (!url) return;
+            if (navigator.share) {
+                navigator.share({ title: {{ \Illuminate\Support\Js::from(__('لوحة تحكم العيادة على الكمبيوتر')) }}, url: url }).catch(() => {});
+            } else {
+                copyWebDashboardUrl();
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             const clinicId = '{{ session('active_clinic_id') ?? ($data['clinic_id'] ?? 0) }}';
             const sessionToken = '{{ $data['api_token'] ?? '' }}';

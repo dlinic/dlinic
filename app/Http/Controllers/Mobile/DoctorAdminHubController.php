@@ -150,8 +150,9 @@ class DoctorAdminHubController extends Controller
     public function settings(): View
     {
         $data = $this->adminHubService->getSettingsData();
+        $webDashboardUrl = $this->adminHubService->getActiveClinic()?->webDashboardUrl();
 
-        return view('mobile.doctor-admin.settings', compact('data'));
+        return view('mobile.doctor-admin.settings', compact('data', 'webDashboardUrl'));
     }
 
     public function updateSettings(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse

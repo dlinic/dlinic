@@ -231,4 +231,13 @@ class ClinicWebDashboardTest extends TestCase
             ->assertOk()
             ->assertSee((string) $clinic->logo_url, false);
     }
+
+    public function test_the_sign_in_link_is_given_only_to_clinics_with_the_feature(): void
+    {
+        [$withFeature] = $this->paidClinic('has-web-link');
+        [$withoutFeature] = $this->paidClinic('no-web-link', withWebDashboard: false);
+
+        $this->assertSame($this->host($withFeature).'/login', $withFeature->webDashboardUrl());
+        $this->assertNull($withoutFeature->webDashboardUrl());
+    }
 }
