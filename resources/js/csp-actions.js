@@ -20,6 +20,7 @@
  */
 
 import './csp-helpers.js';
+import './form-validity.js';
 
 const EVENTS = ['click', 'change', 'submit', 'input', 'keydown', 'keyup'];
 const NON_BUBBLING = ['load', 'error'];

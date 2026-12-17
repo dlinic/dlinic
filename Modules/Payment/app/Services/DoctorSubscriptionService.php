@@ -229,7 +229,9 @@ class DoctorSubscriptionService
             ? $overview['package']->features->pluck('id')->all()
             : [];
 
-        $features = Feature::active()
+        // Features off sale stay listed for the clinics that already have them.
+        $features = Feature::query()
+            ->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', $isTrial ? [] : $enabledFeatureIds))
             ->where('key', '!=', 'clinic-store')
             ->orderBy('price')
             ->orderBy('name')

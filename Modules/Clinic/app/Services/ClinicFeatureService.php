@@ -446,7 +446,6 @@ class ClinicFeatureService
                 }
 
                 try {
-                    $activeFeatureIds = Feature::where('is_active', true)->pluck('id', 'id');
                     // Item 6: Trial clinics preview all active platform features without rows in clinic_features.
                     if ($clinic->isTrial() && ! $clinic->isAwaitingKycActivation()) {
                         $configMap = [];
@@ -462,10 +461,11 @@ class ClinicFeatureService
                         return $configMap;
                     }
 
+                    // A feature switched off in the catalogue is only taken off sale; a clinic
+                    // that already has it keeps it.
                     $clinicFeatures = ClinicFeature::withoutGlobalScopes()
                         ->where('clinic_id', $clinic->id)
                         ->where('is_enabled', true)
-                        ->whereIn('feature_id', $activeFeatureIds->keys())
                         ->with('feature')
                         ->get();
 

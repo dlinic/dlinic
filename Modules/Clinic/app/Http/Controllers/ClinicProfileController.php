@@ -332,13 +332,13 @@ class ClinicProfileController extends Controller
      */
     protected function formatFeaturesData(Clinic $clinic): array
     {
-        // features (central DB) and clinic_features (tenant DB) can't be joined in one query.
-        $activeFeatureIds = \Modules\Clinic\Models\Feature::query()->where('is_active', true)->pluck('id');
+        // A feature switched off in the catalogue is only taken off sale; a clinic
+        // that already has it keeps it, so it is listed here too.
         $enabledClinicFeatures = $clinic->clinicFeatures()
             ->where('is_enabled', true)
-            ->whereIn('feature_id', $activeFeatureIds)
             ->with('feature')
-            ->get();
+            ->get()
+            ->filter(fn ($cf) => $cf->feature !== null);
 
         return $enabledClinicFeatures->map(function ($cf) {
             $feature = $cf->feature;

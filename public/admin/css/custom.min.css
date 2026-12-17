@@ -198,6 +198,11 @@
 .app-content .dl-field-grid > :not(.dl-field-row) {
     grid-column: 1 / -1;
 }
+/* A save button placed straight in the form keeps its own width */
+.app-content .dl-field-grid > .btn,
+.app-content .dl-field-grid > button {
+    justify-self: start;
+}
 .app-content .dl-field-row {
     display: contents !important;
 }

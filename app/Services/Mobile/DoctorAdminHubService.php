@@ -2166,14 +2166,13 @@ HTML;
                 }
             }
 
-            // features lives in the central database and clinic_features in the tenant
-            // one, so a whereHas sub-query can't join them; filter by active ids instead.
-            $activeFeatureIds = \Modules\Clinic\Models\Feature::query()->where('is_active', true)->pluck('id');
+            // A feature switched off in the catalogue is only taken off sale; a clinic
+            // that already has it keeps it, so it is listed here too.
             $enabledFeatures = $clinic->clinicFeatures()
                 ->where('is_enabled', true)
-                ->whereIn('feature_id', $activeFeatureIds)
                 ->with('feature')
                 ->get()
+                ->filter(fn ($cf) => $cf->feature !== null)
                 ->map(fn ($cf) => [
                     'id' => $cf->feature->id,
                     'key' => $cf->feature->key,

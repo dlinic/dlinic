@@ -253,5 +253,6 @@
     </script>
 
     @stack('scripts')
+    @include('layouts.partials.form-layout')
 </body>
 </html>

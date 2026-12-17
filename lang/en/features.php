@@ -44,7 +44,7 @@ return [
     'disabled' => 'Disabled',
     'system_disabled_notice' => 'Disabled at system catalog level',
     'toggle_flag' => 'Manage Clinic Feature',
-    'success_deactivated_instead_of_delete' => 'Cannot delete this feature because it is currently linked to packages or clinics; it has been deactivated instead.',
+    'success_deactivated_instead_of_delete' => 'Cannot delete this feature because it is currently linked to packages or clinics; it was taken off sale instead, and clinics that already have it keep it.',
     'status_update_error' => 'An error occurred while changing status.',
     'technical_key_hint' => '(e.g., booking, chat, video_call, payments)',
 ];

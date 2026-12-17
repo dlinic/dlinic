@@ -122,7 +122,7 @@
                     </div>
                     <div>
                         <h3 class="text-xs font-black text-clinic-text leading-tight" id="category-modal-title">{{ __('إضافة تصنيف خدمة جديد') }}</h3>
-                        <p class="text-[9.5px] text-clinic-muted" id="category-modal-subtitle">{{ __('أدخل اسم التصنيف المراد إضافته في جدول categories') }}</p>
+                        <p class="text-[9.5px] text-clinic-muted" id="category-modal-subtitle">{{ __('أدخل اسم التصنيف المراد إضافته') }}</p>
                     </div>
                 </div>
                 <button type="button" data-on-click="closeCategoryModal()" class="w-7 h-7 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors cursor-pointer">
@@ -137,7 +137,6 @@
                 <div class="space-y-1.5">
                     <label for="category-name-input" class="text-xs font-bold text-clinic-text flex items-center justify-between">
                         <span>{{ __('اسم التصنيف') }} <span class="text-rose-500">*</span></span>
-                        <span class="text-[10px] text-clinic-muted font-normal">{{ __('الحقل: name') }}</span>
                     </label>
                     <input type="text" id="category-name-input" name="name" required maxlength="255" placeholder="{{ __('مثال: كشوفات عامة، جراحات صغرى، استشارات أونلاين...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
 
@@ -406,7 +405,7 @@
                 const categoryNameEnInput = document.getElementById('category-name-en-input');
                 if (categoryNameEnInput) categoryNameEnInput.value = '';
                 document.getElementById('category-modal-title').textContent = {{ \Illuminate\Support\Js::from(__('إضافة تصنيف خدمة جديد')) }};
-                document.getElementById('category-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('أدخل اسم التصنيف في جدول categories')) }};
+                document.getElementById('category-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('أدخل اسم التصنيف')) }};
                 document.getElementById('category-modal-icon').textContent = 'add_circle';
                 document.getElementById('submit-category-btn-label').textContent = {{ \Illuminate\Support\Js::from(__('حفظ التصنيف')) }};
 
@@ -426,7 +425,7 @@
                 const categoryNameEnInput = document.getElementById('category-name-en-input');
                 if (categoryNameEnInput) categoryNameEnInput.value = cat.name_en || '';
                 document.getElementById('category-modal-title').textContent = `${ {{ \Illuminate\Support\Js::from(__('تعديل تصنيف:')) }} } ${cat.name}`;
-                document.getElementById('category-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('تعديل اسم التصنيف الحالي في جدول categories')) }};
+                document.getElementById('category-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('تعديل اسم التصنيف الحالي')) }};
                 document.getElementById('category-modal-icon').textContent = 'edit';
                 document.getElementById('submit-category-btn-label').textContent = {{ \Illuminate\Support\Js::from(__('حفظ التعديلات')) }};
 
