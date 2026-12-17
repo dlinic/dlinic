@@ -319,6 +319,9 @@ class LoginPage {
                         errMessage = null;
                     } else if (error.status === 403) {
                         errMessage = t('login.error_403', 'عذراً، هذا الحساب غير مصرح له أو معطل حالياً من قِبل الإدارة.');
+                    } else if (error.status === 429 && error.data?.error_code === 'LOGIN_LOCKED' && error.message) {
+                        // Locked after 5 wrong passwords: the server says how many minutes are left.
+                        errMessage = error.message;
                     } else if (error.status === 429) {
                         errMessage = t('login.error_429', 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                     }

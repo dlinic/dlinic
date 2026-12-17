@@ -241,7 +241,7 @@ class ClinicWebDashboardTest extends TestCase
         $this->assertNull($withoutFeature->webDashboardUrl());
     }
 
-    public function test_many_wrong_passwords_for_one_account_are_stopped_even_from_different_addresses(): void
+    public function test_five_wrong_passwords_lock_the_account_even_from_different_addresses(): void
     {
         [$clinic, $doctor] = $this->paidClinic('guessed-clinic');
 
@@ -251,8 +251,14 @@ class ClinicWebDashboardTest extends TestCase
                 ->assertStatus(302);
         }
 
+        // Locked: the right password from a new address is still refused, with the lock message.
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
-            ->post($this->host($clinic).'/login', ['login' => $doctor->phone, 'password' => 'wrong-again'])
-            ->assertStatus(429);
+            ->post($this->host($clinic).'/login', ['login' => $doctor->phone, 'password' => self::PASSWORD])
+            ->assertSessionHasErrors('login');
+        $this->assertGuest('clinic_web');
+
+        $this->travel(16)->minutes();
+        $this->post($this->host($clinic).'/login', ['login' => $doctor->phone, 'password' => self::PASSWORD]);
+        $this->assertAuthenticated('clinic_web');
     }
 }

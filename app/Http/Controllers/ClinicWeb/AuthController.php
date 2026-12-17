@@ -62,6 +62,16 @@ class AuthController extends Controller
         $rawLogin = trim($validated['login']);
         $normalizedPhone = PhoneNormalizer::normalize($rawLogin);
 
+        // Five wrong passwords lock this account's sign-in for 15 minutes (app and web alike).
+        $lockAccount = \App\Support\LoginLockout::account($rawLogin);
+        if (\App\Support\LoginLockout::secondsLeft($lockAccount) > 0) {
+            return back()
+                ->withErrors(['login' => app()->getLocale() === 'en'
+                    ? \App\Support\LoginLockout::messageEn($lockAccount)
+                    : \App\Support\LoginLockout::messageAr($lockAccount)])
+                ->withInput($request->only('login', 'remember'));
+        }
+
         $staff = ClinicStaff::withoutGlobalScopes()
             ->where('clinic_id', $clinic->id)
             ->where(function ($query) use ($rawLogin, $normalizedPhone): void {
@@ -74,6 +84,8 @@ class AuthController extends Controller
             ->first();
 
         if (! $staff || ! Hash::check($validated['password'], (string) $staff->password)) {
+            \App\Support\LoginLockout::failed($lockAccount);
+
             return back()
                 ->withErrors(['login' => __('بيانات الدخول غير صحيحة لهذه العيادة.')])
                 ->withInput($request->only('login', 'remember'));
@@ -99,6 +111,7 @@ class AuthController extends Controller
 
         // Signing in again on the same browser replaces the old session token instead of piling up.
         ClinicWebApiToken::revoke($request);
+        \App\Support\LoginLockout::clear($lockAccount);
         auth('clinic_web')->login($staff, $request->boolean('remember'));
         $request->session()->regenerate();
 

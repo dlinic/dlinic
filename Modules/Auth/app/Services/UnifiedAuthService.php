@@ -549,6 +549,49 @@ class UnifiedAuthService
         ?string $locale = null,
         ?string $themeMode = null
     ): array {
+        return $this->withLoginLockout($phone, fn () => $this->attemptStaffLogin($phone, $password, $clinicId, $deviceToken, $platform, $rememberMe, $locale, $themeMode));
+    }
+
+    /**
+     * Five wrong passwords lock the account's sign-in for 15 minutes (App\Support\LoginLockout);
+     * a right one clears the count.
+     *
+     * @param  callable(): array<string, mixed>  $attempt
+     * @return array<string, mixed>
+     */
+    private function withLoginLockout(string $login, callable $attempt): array
+    {
+        $account = \App\Support\LoginLockout::account($login);
+        if (\App\Support\LoginLockout::secondsLeft($account) > 0) {
+            return $this->errorResponse(
+                'LOGIN_LOCKED',
+                \App\Support\LoginLockout::messageAr($account),
+                \App\Support\LoginLockout::messageEn($account),
+                429,
+                ['retry_after' => \App\Support\LoginLockout::secondsLeft($account)]
+            );
+        }
+
+        $result = $attempt();
+        if (($result['error_code'] ?? null) === 'INVALID_CREDENTIALS') {
+            \App\Support\LoginLockout::failed($account);
+        } elseif (($result['success'] ?? false) === true) {
+            \App\Support\LoginLockout::clear($account);
+        }
+
+        return $result;
+    }
+
+    protected function attemptStaffLogin(
+        string $phone,
+        string $password,
+        ?int $clinicId,
+        ?string $deviceToken = null,
+        ?string $platform = null,
+        bool $rememberMe = false,
+        ?string $locale = null,
+        ?string $themeMode = null
+    ): array {
         $phone = self::normalizePhone($phone);
         if ($this->isPhoneBlocked($phone)) {
             return $this->errorResponse('PHONE_BLOCKED', __('تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.'), 'This phone number is blocked.', 403);
@@ -1203,6 +1246,19 @@ class UnifiedAuthService
         ?string $locale = null,
         ?string $themeMode = null
     ): array {
+        return $this->withLoginLockout($phone, fn () => $this->attemptPatientLogin($phone, $password, $clinicId, $deviceToken, $platform, $rememberMe, $locale, $themeMode));
+    }
+
+    protected function attemptPatientLogin(
+        string $phone,
+        string $password,
+        ?int $clinicId = null,
+        ?string $deviceToken = null,
+        ?string $platform = null,
+        bool $rememberMe = false,
+        ?string $locale = null,
+        ?string $themeMode = null
+    ): array {
         $phone = self::normalizePhone($phone);
         if ($this->isPhoneBlocked($phone)) {
             return $this->errorResponse('PHONE_BLOCKED', __('تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.'), 'This phone number is blocked.', 403);
@@ -1701,6 +1757,17 @@ class UnifiedAuthService
      * @return array<string, mixed>
      */
     public function resetPassword(string $phone, ?string $otpCode, string $password, int $clinicId, ?string $resetToken = null): array
+    {
+        $result = $this->performResetPassword($phone, $otpCode, $password, $clinicId, $resetToken);
+        if (($result['success'] ?? false) === true) {
+            // A new password opens a locked sign-in at once.
+            \App\Support\LoginLockout::clear(\App\Support\LoginLockout::account($phone));
+        }
+
+        return $result;
+    }
+
+    protected function performResetPassword(string $phone, ?string $otpCode, string $password, int $clinicId, ?string $resetToken = null): array
     {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -2303,6 +2370,11 @@ class UnifiedAuthService
      * @return array<string, mixed>
      */
     public function legacyStaffLogin(string $email, string $password): array
+    {
+        return $this->withLoginLockout($email, fn () => $this->attemptLegacyStaffLogin($email, $password));
+    }
+
+    protected function attemptLegacyStaffLogin(string $email, string $password): array
     {
         // Runs before any clinic is known; the email itself identifies the account.
         $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)

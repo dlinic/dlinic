@@ -5033,5 +5033,6 @@
     "افتح هذا الرابط من أي كمبيوتر وسجّل الدخول برقم هاتفك وكلمة المرور نفسها.": "Open this link on any computer and sign in with the same phone number and password.",
     "نسخ الرابط": "Copy link",
     "مشاركة": "Share",
-    "تم نسخ رابط لوحة العيادة": "Clinic dashboard link copied"
+    "تم نسخ رابط لوحة العيادة": "Clinic dashboard link copied",
+    "تم إيقاف الدخول لهذا الحساب مؤقتاً بعد 5 محاولات بكلمة مرور خاطئة. حاول مرة أخرى بعد :minutes دقيقة، أو استخدم «نسيت كلمة المرور».": "Sign-in to this account is paused after 5 wrong passwords. Try again in :minutes minutes, or use \"Forgot password\"."
 }
