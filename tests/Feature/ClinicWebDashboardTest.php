@@ -240,4 +240,19 @@ class ClinicWebDashboardTest extends TestCase
         $this->assertSame($this->host($withFeature).'/login', $withFeature->webDashboardUrl());
         $this->assertNull($withoutFeature->webDashboardUrl());
     }
+
+    public function test_many_wrong_passwords_for_one_account_are_stopped_even_from_different_addresses(): void
+    {
+        [$clinic, $doctor] = $this->paidClinic('guessed-clinic');
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])
+                ->post($this->host($clinic).'/login', ['login' => $doctor->phone, 'password' => 'wrong-'.$i])
+                ->assertStatus(302);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+            ->post($this->host($clinic).'/login', ['login' => $doctor->phone, 'password' => 'wrong-again'])
+            ->assertStatus(429);
+    }
 }

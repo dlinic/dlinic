@@ -21,7 +21,7 @@ Route::domain('{clinic_slug}.'.config('tenancy.web_portal_domain', 'localhost'))
         // Public clinic subdomain entry & auth
         Route::get('/', [AuthController::class, 'index'])->name('index');
         Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-        Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+        Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:clinic-web-login')->name('login.submit');
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/locale/{locale}', [AuthController::class, 'switchLocale'])
             ->whereIn('locale', ['ar', 'en'])

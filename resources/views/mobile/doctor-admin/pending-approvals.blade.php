@@ -350,7 +350,7 @@
             }`;
             toast.innerHTML = `
                 <span class="material-symbols-outlined text-[18px]">${isSuccess ? 'check_circle' : 'error'}</span>
-                <span class="flex-1">${message}</span>
+                <span class="flex-1">${dlEsc(message)}</span>
             `;
             container.appendChild(toast);
 

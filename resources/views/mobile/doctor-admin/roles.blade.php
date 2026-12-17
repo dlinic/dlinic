@@ -347,7 +347,7 @@
                 };
 
                 toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-start pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
-                toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
+                toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${dlEsc(message)}</span>`;
 
                 setTimeout(() => {
                     toast.classList.add('opacity-0', '-translate-y-2');

@@ -105,6 +105,17 @@ const helpers = {
         }
     },
 
+    /** Text made safe to put inside HTML built in a script (names, messages from the server). */
+    dlEsc(value) {
+        return String(value ?? '').replace(/[&<>"'`]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'}[ch]));
+    },
+
+    /** A link only when it is an http(s) address; anything else (javascript: …) gives ''. */
+    dlSafeUrl(value) {
+        const url = String(value ?? '').trim();
+        return /^https?:\/\//i.test(url) ? url : '';
+    },
+
     /** Select that opens a page with its value: url + value + suffix. */
     dlGoWithValue(select, url, suffix = '') {
         if (select.value) window.location.href = url + encodeURIComponent(select.value) + suffix;

@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::post('v1/telemetry/crash', [\Modules\Clinic\Http\Controllers\ClinicAppConfigController::class, 'reportCrash'])->name('api.v1.telemetry.crash');
+Route::post('v1/telemetry/crash', [\Modules\Clinic\Http\Controllers\ClinicAppConfigController::class, 'reportCrash'])->middleware('throttle:30,1')->name('api.v1.telemetry.crash');
 Route::get('v1/app/version-check', [\Modules\Clinic\Http\Controllers\AppVersionCheckController::class, 'check'])->name('api.v1.app.version-check');
 use Modules\Clinic\Http\Controllers\BranchController;
 use Modules\Clinic\Http\Controllers\ClinicAppConfigController;
@@ -55,7 +55,7 @@ Route::middleware('throttle:60,1')->group(function () {
 // Clinic App Config & Feature Flags
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
 Route::post('/v1/clinic-app/telemetry', [ClinicAppConfigController::class, 'reportTelemetry'])->middleware('throttle:60,1')->name('api.v1.clinic-app.telemetry');
-Route::post('/v1/clinic-app/crash-report', [ClinicAppConfigController::class, 'reportCrash'])->name('api.v1.clinic-app.crash-report');
+Route::post('/v1/clinic-app/crash-report', [ClinicAppConfigController::class, 'reportCrash'])->middleware('throttle:30,1')->name('api.v1.clinic-app.crash-report');
 
 // Doctor & Staff Protected Management APIs (Doctor or Staff with permission)
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {

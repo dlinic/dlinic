@@ -231,6 +231,24 @@ class AppServiceProvider extends ServiceProvider
 
             if ($phone !== '') {
                 $limits[] = Limit::perMinute(5)->by('login_phone:'.$phone)->response($responseCallback);
+                // A slow guesser from many addresses still meets a ceiling on the account itself.
+                $limits[] = Limit::perHour(30)->by('login_phone_hour:'.$phone)->response($responseCallback);
+            }
+
+            return $limits;
+        });
+
+        // Clinic web dashboard sign-in: per address, and per account on this clinic, so trying many
+        // passwords for one doctor from many addresses is still stopped.
+        RateLimiter::for('clinic-web-login', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+            $login = mb_strtolower(trim((string) $request->input('login', '')));
+            $account = sha1((string) $request->route('clinic_slug').'|'.$login);
+
+            $limits = [Limit::perMinute(10)->by('clinic_web_login_ip:'.$ip)];
+            if ($login !== '') {
+                $limits[] = Limit::perMinute(5)->by('clinic_web_login_acct:'.$account);
+                $limits[] = Limit::perHour(30)->by('clinic_web_login_acct_hour:'.$account);
             }
 
             return $limits;

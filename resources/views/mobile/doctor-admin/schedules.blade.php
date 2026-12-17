@@ -1098,8 +1098,8 @@
                             if (newBranch.google_maps_url || (newBranch.latitude && newBranch.longitude)) {
                                 mapsHtml = `
                                     <div class="flex items-center gap-2 pt-1 border-t border-clinic-border/40">
-                                        ${newBranch.google_maps_url ? `<a href="${newBranch.google_maps_url}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-clinic-primary hover:underline flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">map</span><span>${ {{ \Illuminate\Support\Js::from(__('خرائط جوجل')) }} }</span></a>` : ''}
-                                        ${(newBranch.latitude && newBranch.longitude) ? `<span class="text-[9px] font-mono text-clinic-muted" dir="ltr">(${newBranch.latitude}, ${newBranch.longitude})</span>` : ''}
+                                        ${dlSafeUrl(newBranch.google_maps_url) ? `<a href="${dlEsc(dlSafeUrl(newBranch.google_maps_url))}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-clinic-primary hover:underline flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">map</span><span>${ {{ \Illuminate\Support\Js::from(__('خرائط جوجل')) }} }</span></a>` : ''}
+                                        ${(newBranch.latitude && newBranch.longitude) ? `<span class="text-[9px] font-mono text-clinic-muted" dir="ltr">(${dlEsc(newBranch.latitude)}, ${dlEsc(newBranch.longitude)})</span>` : ''}
                                     </div>
                                 `;
                             }
@@ -1117,14 +1117,14 @@
                                                     <span class="material-symbols-outlined text-[18px]">domain</span>
                                                 </div>
                                                 <div>
-                                                    <h4 class="text-xs font-black text-clinic-text">${newBranch.name}</h4>
-                                                    <p class="text-[10px] text-clinic-muted font-medium mt-0.5">${newBranch.address}</p>
+                                                    <h4 class="text-xs font-black text-clinic-text">${dlEsc(newBranch.name)}</h4>
+                                                    <p class="text-[10px] text-clinic-muted font-medium mt-0.5">${dlEsc(newBranch.address)}</p>
                                                 </div>
                                             </div>
                                             ${newBranch.phone ? `
                                                 <div class="flex items-center gap-1 text-[10px] text-clinic-muted font-mono font-bold pt-0.5">
                                                     <span class="material-symbols-outlined text-[13px] text-clinic-primary">call</span>
-                                                    <span dir="ltr">${newBranch.phone}</span>
+                                                    <span dir="ltr">${dlEsc(newBranch.phone)}</span>
                                                 </div>
                                             ` : ''}
                                         </div>
@@ -1255,7 +1255,7 @@
                                     </span>
                                     <div class="space-y-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="text-xs font-black text-clinic-text">${reason}</span>
+                                            <span class="text-xs font-black text-clinic-text">${dlEsc(reason)}</span>
                                             ${isClosed ? `
                                                 <span class="text-[9px] font-bold px-2 py-0.2 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                                     ${ {{ \Illuminate\Support\Js::from(__('إغلاق كامل / إيقاف الحجز')) }} }
@@ -1269,7 +1269,7 @@
                                         <div class="flex items-center gap-2 text-[10px] text-clinic-muted font-bold flex-wrap">
                                             ${branchText ? `
                                                 <span class="text-[9px] font-bold px-2 py-0.5 rounded-lg bg-clinic-card border border-clinic-border/60 text-clinic-primary">
-                                                    ${branchText}
+                                                    ${dlEsc(branchText)}
                                                 </span>
                                                 <span>•</span>
                                             ` : ''}
