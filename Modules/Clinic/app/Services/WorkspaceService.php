@@ -163,7 +163,10 @@ class WorkspaceService
                     ->orWhere('is_trial', true)
                     ->orWhere('awaiting_kyc_activation', true);
             })
-            ->whereNull('archived_at')
+            // An ended trial the system archived stays listed for its doctor, who can still subscribe.
+            ->where(function ($q): void {
+                $q->whereNull('archived_at')->orWhere('archive_reason', 'trial_expired');
+            })
             ->select('id', 'name', 'name_en', 'logo', 'primary_color')
             ->get()
             ->keyBy('id');

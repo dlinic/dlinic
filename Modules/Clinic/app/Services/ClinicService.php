@@ -1322,6 +1322,7 @@ class ClinicService
         $updates = ['status' => $status, 'subscription_suspended_at' => null];
         if ($status === 'active') {
             $updates['archived_at'] = null;
+            $updates['archive_reason'] = null;
         }
 
         $clinic->update($updates);
@@ -1355,6 +1356,7 @@ class ClinicService
         $clinic->update([
             'status' => 'suspended',
             'archived_at' => $clinic->archived_at ?? now(),
+            'archive_reason' => 'admin',
         ]);
 
         app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, function () use ($clinic): void {

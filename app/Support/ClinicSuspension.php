@@ -14,7 +14,8 @@ final class ClinicSuspension
     public static function isStoppedByAdmin(Clinic $clinic): bool
     {
         if ($clinic->archived_at) {
-            return true;
+            // An ended trial the system archived after 90 days: the doctor may still subscribe.
+            return $clinic->archive_reason !== 'trial_expired';
         }
 
         return $clinic->status === 'suspended' && $clinic->subscription_suspended_at === null;

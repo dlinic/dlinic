@@ -106,6 +106,15 @@ class LandingTrialSignupController extends Controller
             ], 422);
         }
 
+        // A number whose earlier free trial ended and was deleted cannot start another one.
+        if (\App\Models\TrialPhoneBlock::isBlocked($phone)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'TRIAL_ALREADY_USED',
+                'message' => __('هذا الرقم استخدم التجربة المجانية من قبل. للاشتراك في المنصة تواصل معنا وسنساعدك.'),
+            ], 422);
+        }
+
         RateLimiter::hit($phoneRateKey, 900);
         RateLimiter::hit($ipRateKey, 900);
 
@@ -188,7 +197,12 @@ class LandingTrialSignupController extends Controller
 
         $validated = $request->validate([
             'doctor_name' => ['required', 'string', 'min:2', 'max:255'],
-            'doctor_phone' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique(Clinic::class, 'doctor_phone')],
+            'doctor_phone' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique(Clinic::class, 'doctor_phone'),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (\App\Models\TrialPhoneBlock::isBlocked((string) $value)) {
+                        $fail(__('هذا الرقم استخدم التجربة المجانية من قبل. للاشتراك في المنصة تواصل معنا وسنساعدك.'));
+                    }
+                }],
             'doctor_email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'name' => ['required', 'string', 'min:2', 'max:255'],

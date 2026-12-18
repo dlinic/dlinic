@@ -57,6 +57,8 @@ class Clinic extends Model
         'trial_ends_at' => 'datetime',
         'trial_expired_at' => 'datetime',
         'trial_converted_at' => 'datetime',
+        'trial_archive_warned_at' => 'datetime',
+        'trial_purge_warned_at' => 'datetime',
         'awaiting_kyc_activation' => 'boolean',
         'awaiting_kyc_billing_id' => 'integer',
     ];
@@ -142,6 +144,15 @@ class Clinic extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    /**
+     * Archived and closed: by an admin, not an ended free trial the system archived after 90 days
+     * (that one comes back when the doctor subscribes).
+     */
+    public function isArchivedByAdmin(): bool
+    {
+        return $this->archived_at !== null && $this->archive_reason !== 'trial_expired';
     }
 
     public function isWriteFrozen(): bool

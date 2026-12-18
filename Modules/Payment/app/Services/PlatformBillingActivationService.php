@@ -59,7 +59,7 @@ class PlatformBillingActivationService
                 }
 
                 $outcome = $billing->payment_status === 'refunded' ? 'refunded' : 'archived';
-                if ($billing->payment_status !== 'refunded' && ! $clinic->isArchived()) {
+                if ($billing->payment_status !== 'refunded' && ! $clinic->isArchivedByAdmin()) {
                     if (! $billing->isAddon() && ! $billing->feature_id && $billing->ends_at) {
                         $metadata = is_array($billing->activation_metadata ?? null) ? $billing->activation_metadata : [];
                         $reasonText = (string) ($billing->collection_reason ?? '');
@@ -99,6 +99,11 @@ class PlatformBillingActivationService
                                 $updateData['trial_converted_at'] = $clinic->trial_converted_at ?? now();
                                 $updateData['trial_expired_at'] = null;
                                 $updateData['awaiting_kyc_activation'] = false;
+                                // Paying brings back an ended trial the system archived (never one an admin archived).
+                                if ($clinic->archive_reason === 'trial_expired') {
+                                    $updateData += ['archived_at' => null, 'archive_reason' => null];
+                                }
+                                $updateData += ['trial_archive_warned_at' => null, 'trial_purge_warned_at' => null];
                                 $updateData['awaiting_kyc_billing_id'] = null;
                                 if ($billing->starts_at) {
                                     $updateData['starts_at'] = $billing->starts_at->toDateString();
@@ -124,7 +129,7 @@ class PlatformBillingActivationService
 
             if ($applied) {
                 $clinic = Clinic::query()->whereKey($clinicId)->first();
-                if ($clinic && $billing && $billing->payment_status !== 'refunded' && ! $clinic->isArchived()) {
+                if ($clinic && $billing && $billing->payment_status !== 'refunded' && ! $clinic->isArchivedByAdmin()) {
                     if ($awaitingKycApproval || $clinic->isAwaitingKycActivation()) {
                         $this->markBillingAwaitingKyc($clinic, $billing);
                     } else {
@@ -315,7 +320,7 @@ class PlatformBillingActivationService
     private function activateAwaitingKycClinicOnce(Clinic $clinic, ?int $approvedByAdminId): ?ClinicBilling
     {
         $freshClinic = Clinic::query()->whereKey($clinic->id)->first();
-        if (! $freshClinic || ! $freshClinic->isAwaitingKycActivation() || $freshClinic->isArchived()) {
+        if (! $freshClinic || ! $freshClinic->isAwaitingKycActivation() || $freshClinic->isArchivedByAdmin()) {
             return null;
         }
 
@@ -398,6 +403,9 @@ class PlatformBillingActivationService
                     'trial_expired_at' => null,
                     'awaiting_kyc_activation' => false,
                     'awaiting_kyc_billing_id' => null,
+                    'trial_archive_warned_at' => null,
+                    'trial_purge_warned_at' => null,
+                    ...($lockedClinic->archive_reason === 'trial_expired' ? ['archived_at' => null, 'archive_reason' => null] : []),
                     'starts_at' => $activatedOn->toDateString(),
                     'ends_at' => $effectiveEndsAt->toDateString(),
                     'status' => 'active',

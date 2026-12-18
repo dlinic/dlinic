@@ -863,6 +863,138 @@ class ClinicTrialLifecycleTest extends TestCase
         $this->assertSame(1, \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
     }
 
+    public function test_an_ended_trial_is_warned_archived_warned_and_deleted_and_its_number_gets_no_second_trial(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-01 09:00:00'));
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. منتهي',
+            'doctor_phone' => '01031313131',
+            'doctor_email' => 'ended.trial@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة تجربة منتهية',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        $cleanup = app(\Modules\Payment\Services\TrialCleanupService::class);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00'));
+        $this->assertSame(1, app(TrialLifecycleService::class)->suspendEndedTrials());
+
+        // Day 82 after the end: nothing yet. Day 83: one warning, sent once.
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(82));
+        $this->assertSame(['archive_warned' => 0, 'archived' => 0, 'purge_warned' => 0, 'purged' => 0], $cleanup->run());
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(83));
+        $this->assertSame(1, $cleanup->warnBeforeArchive());
+        $this->assertSame(0, $cleanup->warnBeforeArchive());
+        $this->assertNotNull($doctor->notifications()->where('data->type', 'trial_archive_warning')->first());
+
+        // Day 90: archived, and the doctor can still sign in and reach the subscription screen.
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(90));
+        $this->assertSame(1, $cleanup->archiveEndedTrials());
+        $clinic->refresh();
+        $this->assertNotNull($clinic->archived_at);
+        $this->assertSame('trial_expired', $clinic->archive_reason);
+        $this->assertFalse($clinic->isArchivedByAdmin());
+        $this->assertFalse(\App\Support\ClinicSuspension::isStoppedByAdmin($clinic));
+        $this->assertTrue(app(UnifiedAuthService::class)->staffLogin($doctor->phone, 'Secret1234!', $clinic->id)['success']);
+        $this->actingAs($doctor->fresh(), 'staff')
+            ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
+            ->get('/mobile/doctor-admin/subscription')
+            ->assertOk();
+
+        // Day 173: the last warning. Day 180: deleted with its staff, and only the phone's hash is kept.
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(173));
+        $this->assertSame(1, $cleanup->warnBeforePurge());
+        $this->assertNotNull($doctor->notifications()->where('data->type', 'trial_purge_warning')->first());
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(180));
+        $this->assertSame(1, $cleanup->purgeArchivedTrials());
+        $this->assertNull(Clinic::find($clinic->id));
+        $this->assertSame(0, ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+        $this->assertSame(0, ClinicFeature::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+        $this->assertTrue(\App\Models\TrialPhoneBlock::isBlocked('01031313131'));
+        $this->assertSame(0, \App\Models\TrialPhoneBlock::where('phone_hash', 'like', '%01031313131%')->count());
+
+        $this->postJson('/join/send-otp', ['doctor_phone' => '01031313131'])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'TRIAL_ALREADY_USED');
+        $this->postJson('/join/send-otp', ['doctor_phone' => '01031313132'])
+            ->assertJsonMissing(['code' => 'TRIAL_ALREADY_USED']);
+    }
+
+    public function test_paying_brings_back_an_archived_trial_with_its_setup(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-01 09:00:00'));
+        ['clinic' => $clinic, 'doctor' => $doctor] = app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. راجع',
+            'doctor_phone' => '01032323232',
+            'doctor_email' => 'came.back@example.com',
+            'password' => 'Secret1234!',
+            'name' => 'عيادة رجعت',
+            'specialty_id' => $this->specialty->id,
+        ]);
+        $doctor->update(['kyc_status' => 'approved']);
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00'));
+        app(TrialLifecycleService::class)->suspendEndedTrials();
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(95));
+        app(\Modules\Payment\Services\TrialCleanupService::class)->run();
+        $this->assertSame('trial_expired', $clinic->fresh()->archive_reason);
+
+        $this->fakePaymobCheckout(556001);
+        $billing = app(DoctorSubscriptionService::class)->initiatePackageSwitchCheckout($clinic->fresh(), [
+            'package_id' => $this->basicPackage->id,
+            'months_count' => 1,
+            'payment_method' => 'card',
+        ], $doctor->fresh())['billing'];
+        $this->sendPlatformWebhook($this->buildWebhookPayload($billing, 50000))->assertOk();
+
+        $clinic->refresh();
+        $this->assertNull($clinic->archived_at);
+        $this->assertNull($clinic->archive_reason);
+        $this->assertFalse($clinic->isTrial());
+        $this->assertSame('active', $clinic->status);
+        $this->assertSame(1, ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count());
+
+        // A paid clinic is never touched again, however long ago its trial ended.
+        Carbon::setTestNow(now()->addDays(400));
+        app(\Modules\Payment\Services\TrialCleanupService::class)->run();
+        $this->assertNotNull(Clinic::find($clinic->id));
+    }
+
+    public function test_trials_with_patients_or_archived_by_an_admin_are_not_deleted(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-01 09:00:00'));
+        $make = fn (string $phone, string $email) => app(ClinicService::class)->createSelfServiceTrialClinic([
+            'doctor_name' => 'د. محفوظ',
+            'doctor_phone' => $phone,
+            'doctor_email' => $email,
+            'password' => 'Secret1234!',
+            'name' => 'عيادة محفوظة '.$phone,
+            'specialty_id' => $this->specialty->id,
+        ])['clinic'];
+        $withPatient = $make('01033333331', 'kept.one@example.com');
+        $adminArchived = $make('01033333332', 'kept.two@example.com');
+        Patient::withoutGlobalScopes()->create([
+            'clinic_id' => $withPatient->id,
+            'name' => 'مريض',
+            'phone' => '01033333339',
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00'));
+        app(TrialLifecycleService::class)->suspendEndedTrials();
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(30));
+        app(ClinicService::class)->archive($adminArchived->fresh());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00:00')->addDays(200));
+        app(\Modules\Payment\Services\TrialCleanupService::class)->run();
+        app(\Modules\Payment\Services\TrialCleanupService::class)->run();
+
+        $this->assertNotNull(Clinic::find($withPatient->id));
+        $this->assertSame('trial_expired', $withPatient->fresh()->archive_reason);
+        $this->assertNotNull(Clinic::find($adminArchived->id));
+        $this->assertSame('admin', $adminArchived->fresh()->archive_reason);
+        $this->assertTrue($adminArchived->fresh()->isArchivedByAdmin());
+        $this->assertFalse(\App\Models\TrialPhoneBlock::isBlocked('01033333331'));
+    }
+
     private function fakePaymobCheckout(int $orderId): void
     {
         Http::swap(new \Illuminate\Http\Client\Factory);

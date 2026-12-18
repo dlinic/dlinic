@@ -30,6 +30,8 @@ class CheckExpiringSubscriptionsJob implements ShouldQueue
         // Daily trial reminders (Day 3 through Day 7) and auto-suspension of ended trials.
         $trialLifecycle->suspendEndedTrials();
         $trialLifecycle->sendDailyReminders();
+        // Ended trials that never subscribed: archived after 90 days, deleted after 180 (warned a week before each).
+        app(\Modules\Payment\Services\TrialCleanupService::class)->run();
         // Daily reminders while the paid subscription is ending (and the notice on its last day)...
         $billingService->checkExpiringSubscriptions();
         // ...then the clinic stops on the day its paid subscription ends.
